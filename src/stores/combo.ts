@@ -325,6 +325,7 @@ export const useComboStore = defineStore('combo', () => {
     const next = { ...c, legs };
     refreshStatus(next);
     await persistLegs(id, legs, next.status);
+    return legs;
   }
 
   /** 🔁 Change l'unité de comptage d'UN exo en place (séries ↔ durée pour une tenue, séries ↔ reps

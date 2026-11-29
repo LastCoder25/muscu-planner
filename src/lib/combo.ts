@@ -2444,6 +2444,30 @@ function freshHold(from: ComboLeg, e: ComboNewExercise): { hold?: boolean } {
   return from.hold !== undefined ? { hold: from.hold } : {};
 }
 
+/** ⇄ Le message après une bascule : il dit CE QUI a bougé. Sans série faite à déplacer (bascule
+ *  du reste, ou exo pas commencé), seul l'objectif passe : « N séries à faire ajoutées ». Annoncer
+ *  « tes séries sont passées » faisait croire à des séries validées. `legs` = le défi APRÈS. */
+export function comboTransferMessage(
+  legs: readonly ComboLeg[],
+  to: ComboTransferTarget,
+  plan: ComboTransferPlan,
+  name: string,
+): string {
+  const id = 'leg' in to ? to.leg : to.exercise.exercise_id;
+  const dest = legs.find((l) => l.exercise_id === id);
+  const progress = dest ? ` : ${legDone(dest)}/${dest.target}` : '';
+  const moved = plan.sets.length;
+  if (moved > 0) {
+    const what = moved > 1 ? 'séries faites passées' : 'série faite passée';
+    return `⇄ ${moved} ${what} sur ${name}${progress}.`;
+  }
+  const n = Math.max(1, Math.round(plan.target));
+  const mode = dest ? legMode(dest) : 'sets';
+  const unit = mode === 'sets' ? 'série' : mode === 'time' ? 'seconde' : 'rep';
+  const s = n > 1 ? 's' : '';
+  return `⇄ ${n} ${unit}${s} à faire ajoutée${s} sur ${name}${progress}.`;
+}
+
 /** Les exos du défi après la bascule (`plan.scope` = `rest` : cf. `transferRest`). L'exo quitté disparaît ; la cible porte son objectif
  *  en plus du sien et toutes ses séries, converties selon `plan` (par défaut les valeurs
  *  proposées) et marquées de leur origine. Lève si c'est bloqué. */

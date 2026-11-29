@@ -830,8 +830,8 @@ function openSwap(leg: ComboLeg) {
   swapId.value = leg.exercise_id;
   swapOpen.value = true;
 }
-function onSwapped(name: string) {
-  $q.notify({ type: 'positive', message: `⇄ Tes séries sont passées sur ${name}.` });
+function onSwapped(message: string) {
+  $q.notify({ type: 'positive', message });
 }
 /** Ce qu’arrêter le 360 en cours fera — même source que l’écran de détail, donc les deux
  *  ne peuvent pas annoncer deux choses différentes pour le même geste. */

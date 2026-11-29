@@ -13,7 +13,8 @@
            (dernière série, sinon milieu de sa fourchette), corrigeables une par une. -->
       <template v-if="pending && plan && plan.scope === 'rest'">
         <p class="sw-note">
-          <b>{{ plan.moved ?? restCount }} {{ unitWord }}</b> de {{ leg.exercise_name }} passent sur
+          <b>{{ plan.moved ?? restCount }} {{ unitWord }} à faire</b> de {{ leg.exercise_name }} passent
+          sur
           <b>{{ pending.name }}</b
           >.
           <template v-if="(plan.moved ?? restCount) < restCount">
@@ -401,6 +402,7 @@ import { comboSlot, groupVariantFamilies } from '@/data/combo';
 import { exoAvailability, occupantsOf } from '@/lib/exoExclusivity';
 import {
   comboTransferBlocker,
+  comboTransferMessage,
   comboTransferPlan,
   comboUnitBlocker,
   legUnitChoices,
@@ -440,7 +442,7 @@ const props = defineProps<{
   /** Exo à quitter (son id). */
   exerciseId: string | null;
 }>();
-const emit = defineEmits<{ 'update:modelValue': [v: boolean]; done: [name: string] }>();
+const emit = defineEmits<{ 'update:modelValue': [v: boolean]; done: [message: string] }>();
 
 const $q = useQuasar();
 const library = useLibraryStore();
@@ -797,8 +799,8 @@ async function apply(
 ) {
   busy.value = true;
   try {
-    await combo.transferLeg(id, fromId, to, chosen);
-    emit('done', name);
+    const legs = await combo.transferLeg(id, fromId, to, chosen);
+    if (legs) emit('done', comboTransferMessage(legs, to, chosen, name));
     // 🔀 Une PART du reste est passée : il en reste sur l'exo, la feuille reste ouverte pour la
     // répartir sur un second exo d'un seul geste. Sinon elle se ferme.
     if (chosen.scope === 'rest' && leg.value && restCount.value > 0) {

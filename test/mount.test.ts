@@ -5541,6 +5541,68 @@ describe('⇄ ComboSwapSheet — changer d’exo en cours de Défi 360', () => {
     expect(out).toContain('reste dans ton défi avec ses 4 séries');
     expect(out).not.toContain('Toutes les séries');
   }, 30_000);
+
+  it('après la bascule du reste, le message annonce des séries à faire', async () => {
+    const { default: ComboSwapSheet } = await import('@/components/ComboSwapSheet.vue');
+    const { transferComboLeg } = await import('@/lib/combo');
+    const leg = (id: string, name: string, n: number) => ({
+      slot: 'push',
+      exercise_id: id,
+      exercise_name: name,
+      muscle_primary: 'pectoraux',
+      rep_weight: 1,
+      target: 6,
+      count_mode: 'sets',
+      sets: Array.from({ length: n }, () => ({ date: '2099-01-05', reps: 10 })),
+    });
+    const said: string[] = [];
+    let out = '';
+    const err = await mountIt(
+      ComboSwapSheet,
+      {
+        modelValue: true,
+        comboId: 'c1',
+        exerciseId: 'ex_bench_barbell',
+        onDone: (m: string) => said.push(m),
+      },
+      undefined,
+      async () => {
+        const { useComboStore } = await import('@/stores/combo');
+        const { useChallengesStore } = await import('@/stores/challenges');
+        const { useLibraryStore } = await import('@/stores/library');
+        const store = useComboStore();
+        store.list = [
+          {
+            id: 'c1',
+            name: '360',
+            start_date: '2099-01-05',
+            duration_days: 7,
+            status: 'active',
+            legs: [leg('ex_bench_barbell', 'Développé couché', 4), leg('ex_dips', 'Dips', 1)],
+          },
+        ] as never;
+        store.transferLeg = ((_id: string, from: string, to: never, plan: never) =>
+          Promise.resolve(
+            transferComboLeg(store.list[0] as never, from, to, plan),
+          )) as never;
+        useChallengesStore().list = [{ status: 'done', exercise_id: 'x' }] as never;
+        useLibraryStore().fetchAll = () => Promise.resolve([]);
+      },
+      '/',
+      (h) => (out = h),
+      async (host) => {
+        (host.querySelector('button.sw-tile') as HTMLButtonElement).click();
+        await new Promise((r) => setTimeout(r, 0));
+        out = host.innerHTML;
+        // L'écran de confirmation dit déjà que ce sont des séries à faire.
+        expect(host.textContent!.replace(/\s+/g, ' ')).toContain('2 séries à faire de');
+        (host.querySelector('q-btn[label="Basculer le reste"]') as HTMLElement).click();
+        await new Promise((r) => setTimeout(r, 0));
+      },
+    );
+    expect(err).toBeNull();
+    expect(said).toEqual(['⇄ 2 séries à faire ajoutées sur Dips : 1/8.']);
+  }, 30_000);
 });
 
 describe('⇄ ComboLegHead — le bouton « changer d’exo »', () => {

@@ -401,8 +401,8 @@ function openSwap(leg: ComboLeg) {
   swapId.value = leg.exercise_id;
   swapOpen.value = true;
 }
-function onSwapped(name: string) {
-  $q.notify({ type: 'positive', message: `⇄ Tes séries sont passées sur ${name}.` });
+function onSwapped(message: string) {
+  $q.notify({ type: 'positive', message });
 }
 const pct = computed(() => (c.value ? comboProgressPct(c.value) : 0));
 // Paliers (secondaire / objectif) par exo.
