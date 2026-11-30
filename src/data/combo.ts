@@ -1,6 +1,21 @@
 // combo.ts — données du Défi 360 (défi combiné hebdo full-body).
 // Emplacements par PATTERN musculaire → couverture complète (= 3-4 séances/sem).
 // Les composés couvrent plusieurs muscles ; les optionnels ajoutent de l'isolation.
+import type { Objective } from '@/lib/types';
+
+/** 🎯 Les objectifs d'un Défi 360 : choisis à la création, rappelés sur le défi. */
+export const COMBO_OBJECTIVES: { id: Objective; emoji: string; label: string; sub: string }[] = [
+  { id: 'hypertrophie', emoji: '🏛️', label: 'Me sculpter', sub: 'prise de muscle' },
+  { id: 'force', emoji: '🥋', label: 'Gagner en force', sub: 'lourd, peu de reps' },
+  { id: 'endurance', emoji: '🏃', label: 'Booster mes sports', sub: 'léger, beaucoup de reps' },
+  { id: 'perte_de_gras', emoji: '🔥', label: 'Perdre du gras', sub: 'volume et peu de repos' },
+  {
+    id: 'remise_en_forme',
+    emoji: '⚖️',
+    label: 'Me remettre en forme',
+    sub: 'tout le corps, en douceur',
+  },
+];
 
 export interface ComboSlot {
   key: string;

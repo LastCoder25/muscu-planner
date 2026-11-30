@@ -4,6 +4,9 @@
        d'objectif propre : on répartit les séries du groupe comme on veut. Partagé par l'onglet 🎯
        et la fiche du défi. Le mode « par exercice » ne passe pas par ici (il reste tel quel). -->
   <div class="cgb">
+    <p v-if="objective" class="cgb-objective" data-test="objective">
+      <span aria-hidden="true">{{ objective.emoji }}</span> Objectif : <b>{{ objective.label }}</b>
+    </p>
     <section
       v-for="g in rows"
       :key="g.key"
@@ -43,7 +46,12 @@
                 <span class="cgb-fb">{{ g.emoji }}</span>
               </ExerciseDemo>
             </span>
-            <span class="cgb-leg-name">{{ l.exercise_name }}</span>
+            <span class="cgb-leg-name">
+              {{ l.exercise_name }}
+              <span class="cgb-leg-range" :data-test="'range-' + l.exercise_id">{{
+                rangeLabel(l)
+              }}</span>
+            </span>
             <span class="cgb-leg-n" :data-test="'n-' + l.exercise_id">{{ nLabel(l) }}</span>
           </button>
           <button
@@ -71,13 +79,17 @@ import ComboGroupBalance from './ComboGroupBalance.vue';
 import { comboGroupBalance } from '@/lib/comboBalance';
 import {
   comboGoals,
+  comboObjective,
   goalComplete,
+  legIsHold,
+  legRepRange,
   legSetsDone,
   legsByGroup,
   type ComboChallenge,
   type ComboLeg,
 } from '@/lib/combo';
-import { comboSlot, comboSlotRank } from '@/data/combo';
+import { comboSlot, comboSlotRank, COMBO_OBJECTIVES } from '@/data/combo';
+import { repRangeLabel } from '@/lib/repScheme';
 import { comboLegColor } from '@/lib/volume';
 
 const props = defineProps<{
@@ -89,6 +101,16 @@ const emit = defineEmits<{
   (e: 'add', leg: ComboLeg): void;
   (e: 'history', leg: ComboLeg): void;
 }>();
+
+const objective = computed(() => {
+  const id = comboObjective(props.combo);
+  return COMBO_OBJECTIVES.find((o) => o.id === id) ?? null;
+});
+
+/** La fourchette conseillée de l'exo (figée à la création, selon l'objectif du défi). */
+function rangeLabel(l: ComboLeg): string {
+  return repRangeLabel(legRepRange(l, objective.value?.id), legIsHold(l));
+}
 
 function nLabel(l: ComboLeg): string {
   const n = legSetsDone(l);
@@ -133,6 +155,15 @@ const rows = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.cgb-objective {
+  align-self: flex-start;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  font-size: 13px;
 }
 .cgb-group {
   border: 1px solid var(--line);
@@ -231,6 +262,13 @@ const rows = computed(() => {
   font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+.cgb-leg-range {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
 .cgb-leg-n {
   flex: none;

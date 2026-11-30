@@ -99,7 +99,7 @@
           </div>
           <div class="opt-list">
             <button
-              v-for="o in OBJ_OPTS"
+              v-for="o in COMBO_OBJECTIVES"
               :key="o.id"
               type="button"
               class="obj-tile"
@@ -617,6 +617,7 @@ import { useComboStore } from '@/stores/combo';
 import { useChallengesStore, isCardioChallengeRow } from '@/stores/challenges';
 import {
   COMBO_SLOTS,
+  COMBO_OBJECTIVES,
   groupVariantFamilies,
   variantFamilyKey,
   type ComboSlot,
@@ -774,18 +775,6 @@ const volume = ref<ComboVolume>('moderate');
 // distinction qui décide de la fourchette (4-6 contre 15-20). Le triplet reste utilisé
 // pour le volume, dérivé de ce choix.
 const objective = ref<Objective>(DEFAULT_OBJECTIVE);
-const OBJ_OPTS: { id: Objective; emoji: string; label: string; sub: string }[] = [
-  { id: 'hypertrophie', emoji: '🏛️', label: 'Me sculpter', sub: 'prise de muscle' },
-  { id: 'force', emoji: '🥋', label: 'Gagner en force', sub: 'lourd, peu de reps' },
-  { id: 'endurance', emoji: '🏃', label: 'Booster mes sports', sub: 'léger, beaucoup de reps' },
-  { id: 'perte_de_gras', emoji: '🔥', label: 'Perdre du gras', sub: 'volume et peu de repos' },
-  {
-    id: 'remise_en_forme',
-    emoji: '⚖️',
-    label: 'Me remettre en forme',
-    sub: 'tout le corps, en douceur',
-  },
-];
 // La fourchette suit le choix en direct → on VOIT ce que l’objectif change.
 const objRange = computed(() => repRangeFor(objective.value));
 // Sports pratiqués + muscles prioritaires (profil) → complémentarité (allège les
@@ -1183,6 +1172,7 @@ function applyRepeatFromQuery() {
   keepRepeat = true;
   duration.value = d.duration;
   createMode.value = d.mode;
+  if (d.objective) objective.value = d.objective;
   for (const slot of COMBO_SLOTS) {
     const p = d.picks[slot.key];
     enabled[slot.key] = !!p;
@@ -1280,7 +1270,9 @@ async function createCombo() {
       start_date: startDate.value,
       duration_days: duration.value,
       legs,
-      ...(isGroupMode.value ? { config: { mode: 'group' as const, groups } } : {}),
+      ...(isGroupMode.value
+        ? { config: { mode: 'group' as const, groups, objective: objective.value } }
+        : {}),
     });
     $q.notify({ type: 'positive', message: 'Défi 360 lancé 💪' });
     await router.replace(`/combo/${c.id}`);

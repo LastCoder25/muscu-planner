@@ -140,8 +140,28 @@ describe('création du Défi 360 : le choix du mode', () => {
     expect(input.config.groups.every((g: any) => g.target >= 1)).toBe(true);
     expect(input.legs.length).toBeGreaterThan(1);
     expect(input.legs.every((l: any) => l.target === 0 && l.count_mode === 'sets')).toBe(true);
+    // 🎯 L'objectif choisi (ici celui du profil) est gardé avec le défi.
+    expect(input.config.objective).toBe('hypertrophie');
     // Chaque groupe de la config a au moins un exo au menu.
     for (const s of slots) expect(input.legs.some((l: any) => l.slot === s)).toBe(true);
+  }, 30_000);
+});
+
+describe('🎯 l’objectif choisi est enregistré avec le défi', () => {
+  it('changer d’objectif aux réglages : le défi garde ce choix, et ses fourchettes', async () => {
+    const { created, err } = await run(async (h) => {
+      await click(h, '[data-test="mode-group"]');
+      const tile = [...h.querySelectorAll<HTMLElement>('.obj-tile')].find((b) =>
+        b.textContent?.includes('Gagner en force'),
+      );
+      tile!.click();
+      await tick();
+      await click(h, '.cta-auto');
+    });
+    expect(err).toBeNull();
+    expect(created.input.config.objective).toBe('force');
+    const bench = created.input.legs.find((l: any) => l.exercise_id === 'bench');
+    expect([bench.rep_min, bench.rep_max]).toEqual([4, 6]);
   }, 30_000);
 });
 
@@ -396,6 +416,21 @@ describe('✏️ « Ajuster avant » : l’écran de création rouvert sur le de
       { slot: 'push', target: 9 },
       { slot: 'pull', target: 6 },
     ]);
+  }, 30_000);
+
+  it('« Ajuster avant » reprend l’objectif du dernier défi, pas celui du profil', async () => {
+    const g = last({
+      legs: [
+        { slot: 'push', exercise_id: 'bench', exercise_name: 'Développé couché', rep_weight: 1, target: 0, count_mode: 'sets', sets: [] },
+      ],
+      config: { mode: 'group', groups: [{ slot: 'push', target: 9 }], objective: 'force' },
+    });
+    const { created, err } = await runRepeat(g, '?repeat=last', async (h) => {
+      await click(h, '.foot-bar q-btn');
+    });
+    expect(err).toBeNull();
+    expect(created.input.config.objective).toBe('force');
+    expect([created.input.legs[0].rep_min, created.input.legs[0].rep_max]).toEqual([4, 6]);
   }, 30_000);
 
   it('sans paramètre, l’écran s’ouvre aux réglages comme avant', async () => {

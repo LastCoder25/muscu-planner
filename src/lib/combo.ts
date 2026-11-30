@@ -21,6 +21,7 @@ import {
   correctForExercise,
   prescribedReps,
   TIME_RANGE,
+  OBJECTIVE_SCHEME,
   type RepRange,
 } from './repScheme';
 
@@ -161,6 +162,9 @@ interface ComboConfig {
    *  groupe (`target` 0, sans objectif propre) et `groups` porte l'objectif de chacun. */
   mode?: ComboMode;
   groups?: ComboGroupGoal[];
+  /** 🎯 L'objectif choisi à la création (mode groupe, depuis la v1.374) : lu par
+   *  `comboObjective`, qui sait le déduire des fourchettes pour les défis d'avant. */
+  objective?: Objective;
   /** Le joueur a CLÔTURÉ lui-même (bouton retiré en v1.53 : le 360 se ferme seul à
    *  l'objectif). Encore lu pour les 360 clôturés ainsi avant. */
   closed_by_user?: boolean;
@@ -585,6 +589,23 @@ export function legRepRange(leg: ComboLeg, objective?: Objective | null): RepRan
     muscle_primary: leg.muscle_primary,
     id: leg.exercise_id,
   });
+}
+
+/** 🎯 L'objectif d'un 360 : celui enregistré à la création ; sinon (défis d'avant) le SEUL
+ *  objectif qui explique toutes les fourchettes figées de ses exos en reps. `null` si aucun
+ *  ou plusieurs : mieux vaut ne rien afficher qu'afficher un objectif jamais choisi. */
+export function comboObjective(c: ComboChallenge): Objective | null {
+  const saved = c.config?.objective;
+  if (saved && Object.hasOwn(OBJECTIVE_SCHEME, saved)) return saved;
+  const legs = c.legs.filter((l) => !legIsHold(l) && l.rep_min != null && l.rep_max != null);
+  if (!legs.length) return null;
+  const matches = (Object.keys(OBJECTIVE_SCHEME) as Objective[]).filter((o) =>
+    legs.every((l) => {
+      const r = repRangeForExercise(o, { muscle_primary: l.muscle_primary, id: l.exercise_id });
+      return r.min === l.rep_min && r.max === l.rep_max;
+    }),
+  );
+  return matches.length === 1 ? matches[0]! : null;
 }
 
 // ── 🧩 LES OBJECTIFS DU DÉFI : UN PAR EXO, OU UN PAR GROUPE (v1.357.0) ─────────────────

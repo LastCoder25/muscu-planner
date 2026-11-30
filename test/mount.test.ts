@@ -6225,6 +6225,48 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
     expect(closed.shoulders).toBeNull();
   }, 30_000);
 
+  it('ComboGroupBlock : l’objectif en tête et la fourchette de chaque exercice', async () => {
+    const { default: ComboGroupBlock } = await import('@/components/ComboGroupBlock.vue');
+    const render = async (config: Record<string, unknown>) => {
+      const base = groupCombo();
+      const combo = {
+        ...base,
+        config: { ...base.config, ...config },
+        legs: [
+          { ...base.legs[0], rep_min: 8, rep_max: 12 },
+          { ...base.legs[2], exercise_id: 'plank', hold: true, rep_min: 30, rep_max: 60 },
+        ],
+      };
+      let out = '';
+      expect(
+        await mountIt(
+          ComboGroupBlock,
+          { combo, editable: true },
+          undefined,
+          undefined,
+          '/',
+          (h) => (out = h),
+        ),
+      ).toBeNull();
+      const host = document.createElement('div');
+      host.innerHTML = out;
+      const text = (sel: string) =>
+        host.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+      return {
+        objective: text('[data-test="objective"]'),
+        reps: text('[data-test="range-bench"]'),
+        hold: text('[data-test="range-plank"]'),
+      };
+    };
+    const known = await render({ objective: 'hypertrophie' });
+    expect(known.objective).toContain('Objectif : Me sculpter');
+    expect(known.reps).toBe('8–12 reps');
+    expect(known.hold).toBe('30–60 s');
+    // L'objectif enregistré avec le défi fait foi.
+    const other = await render({ objective: 'endurance' });
+    expect(other.objective).toContain('Booster mes sports');
+  }, 30_000);
+
   it('ComboDetailPage : le bloc par groupe remplace la liste d’exos à cible', async () => {
     const { default: ComboDetailPage } = await import('@/pages/ComboDetailPage.vue');
     let out = '';

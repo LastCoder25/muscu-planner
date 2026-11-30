@@ -53,9 +53,52 @@ describe('⚖️ de quel côté tombe un exo', () => {
   });
 });
 
+const ham = (exercise_id: string, sets = 0): ComboBalanceEntry => ({
+  exercise_id,
+  muscle_primary: 'ischio-jambiers',
+  sets,
+});
+
+describe('⚖️ Charnière : fessiers ou ischios', () => {
+  it('ponts, hip thrust, machine fessiers et abducteurs vont aux fessiers', () => {
+    for (const id of [
+      'ex_glute_bridge',
+      'ex_glute_bridge_hold',
+      'ex_glute_bridge_single',
+      'ex_glute_bridge_single_hold',
+      'ex_hip_thrust',
+      'ex_glute_machine',
+      'ex_abductors',
+    ])
+      expect(comboSideOf('hinge', ham(id)), id).toBe('glutes');
+  });
+  it('soulevés de terre et leg curl vont aux ischios', () => {
+    for (const id of ['ex_romanian_deadlift', 'ex_rdl_single', 'ex_deadlift', 'ex_leg_curl'])
+      expect(comboSideOf('hinge', ham(id)), id).toBe('hamstrings');
+  });
+  it('un exercice qui sollicite les deux (swing) ne compte d’aucun côté', () => {
+    expect(comboSideOf('hinge', ham('ex_kb_swing'))).toBeNull();
+  });
+  it('signale les ischios absents du menu, avec des exemples', () => {
+    const offered = [ham('ex_glute_bridge'), ham('ex_leg_curl')];
+    const b = comboGroupBalance('hinge', [ham('ex_glute_bridge')], { when: 'create', offered })!;
+    expect(b.sides.map((s) => [s.label, s.menu])).toEqual([
+      ['Fessiers', 1],
+      ['Ischios', 0],
+    ]);
+    expect(b.advice).toContain('soulevé de terre roumain');
+  });
+  it('pendant le défi, conseille le côté délaissé', () => {
+    const both = [ham('ex_hip_thrust', 8), ham('ex_romanian_deadlift', 1)];
+    expect(comboGroupBalance('hinge', both, run(13))!.advice).toContain('ischios');
+    const other = [ham('ex_hip_thrust', 1), ham('ex_romanian_deadlift', 8)];
+    expect(comboGroupBalance('hinge', other, run(13))!.advice).toContain('fessiers');
+  });
+});
+
 describe('⚖️ les groupes concernés', () => {
-  it('seuls le tirage et « épaules & mollets » ont un repère', () => {
-    for (const slot of ['push', 'squat', 'hinge', 'core', 'biceps', 'triceps', 'arms'])
+  it('seuls le tirage, la charnière et « épaules & mollets » ont un repère', () => {
+    for (const slot of ['push', 'squat', 'core', 'biceps', 'triceps', 'arms'])
       expect(comboGroupBalance(slot, [pull('ex_pullup', 3)], create), slot).toBeNull();
     expect(comboGroupBalance('pull', [pull('ex_pullup')], create)).not.toBeNull();
     expect(comboGroupBalance('shoulders', [delts()], create)).not.toBeNull();

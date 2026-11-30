@@ -6,7 +6,15 @@
 // s'est passé dedans : ni séries, ni coffre, ni clôture. On garde en revanche le dernier poids
 // utilisé (la première série d'une nouvelle semaine se préremplit) et la fourchette de reps figée.
 import { occupantsOf, exoAvailability, occupantReason } from '@/lib/exoExclusivity';
-import { COMBO_HOLD_SEC, comboMode, legIsHold, legLastWeight, legMode } from '@/lib/combo';
+import {
+  COMBO_HOLD_SEC,
+  comboMode,
+  comboObjective,
+  legIsHold,
+  legLastWeight,
+  legMode,
+} from '@/lib/combo';
+import type { Objective } from '@/lib/types';
 import type { ComboChallenge, ComboCountMode, ComboLeg, ComboMode } from '@/lib/combo';
 import type { Challenge } from '@/lib/challenges';
 
@@ -109,6 +117,8 @@ interface RepeatPick {
 export interface RepeatDraft {
   duration: number;
   mode: ComboMode;
+  /** L'objectif du dernier défi, s'il est connu : sans lui, celui du profil le remplacerait. */
+  objective: Objective | null;
   /** Par emplacement. Un groupe sans aucun exo encore disponible est absent. */
   picks: Record<string, RepeatPick>;
   /** Noms des exos du dernier défi qu'on ne peut plus reprendre (retirés, pris par un challenge…). */
@@ -170,5 +180,11 @@ export function comboRepeatDraft(last: ComboChallenge, available: ReadonlySet<st
       alloc,
     };
   }
-  return { duration: last.duration_days, mode, picks, missing };
+  return {
+    duration: last.duration_days,
+    mode,
+    objective: comboObjective(last),
+    picks,
+    missing,
+  };
 }

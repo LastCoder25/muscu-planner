@@ -1,8 +1,9 @@
 // comboBalance.ts — ⚖️ L'ÉQUILIBRE À L'INTÉRIEUR D'UN GROUPE (Défi 360 « par groupe »).
 //
 // Dans ce mode, les séries d'un groupe se répartissent librement entre ses exos : rien
-// n'empêche de tout faire dans un seul sens. Deux groupes mêlent deux travaux différents :
+// n'empêche de tout faire dans un seul sens. Trois groupes mêlent deux travaux différents :
 //  • le TIRAGE : vertical (tractions, tirage vertical) et horizontal (rowings) ;
+//  • la CHARNIÈRE : fessiers (ponts, hip thrust) et ischios (soulevés de terre, leg curl) ;
 //  • « ÉPAULES & MOLLETS » : deux muscles sans rapport sous un même objectif.
 // On les COMPTE et on conseille, sans rien bloquer : ni l'avancement ni l'XP n'en dépendent.
 //
@@ -10,7 +11,8 @@
 // même tirage. Pur/testable.
 import { variantFamilyKey } from '@/data/combo';
 
-export type ComboSide = 'vertical' | 'horizontal' | 'shoulders' | 'calves';
+export type ComboSide =
+  'vertical' | 'horizontal' | 'glutes' | 'hamstrings' | 'shoulders' | 'calves';
 
 export interface ComboBalanceEntry {
   exercise_id: string;
@@ -55,6 +57,27 @@ const RULES: Record<string, SlotRule> = {
     ],
     neither: 'Ni traction ni rowing au menu : le dos travaillera peu.',
   },
+  hinge: {
+    sides: [
+      {
+        key: 'glutes',
+        label: 'Fessiers',
+        icon: '🍑',
+        missing:
+          'Aucun pont fessier ni hip thrust au menu : les fessiers travailleront moins.',
+        catchUp: 'pense aux fessiers (pont fessier, hip thrust)',
+      },
+      {
+        key: 'hamstrings',
+        label: 'Ischios',
+        icon: '🦵',
+        missing:
+          'Aucun soulevé de terre ni leg curl au menu (soulevé de terre roumain, par exemple) : l’arrière des cuisses travaillera moins.',
+        catchUp: 'pense aux ischios (soulevé de terre roumain, leg curl)',
+      },
+    ],
+    neither: 'Rien au menu ne cible les fessiers ni les ischios.',
+  },
   shoulders: {
     sides: [
       {
@@ -76,6 +99,11 @@ const RULES: Record<string, SlotRule> = {
   },
 };
 
+/** Charnière : les familles de variantes, plus les exos isolés. Un exo qui sollicite les deux
+ *  à parts comparables (swing) n'est d'aucun côté. */
+const GLUTE_EXOS = ['ex_glute_machine', 'ex_abductors'];
+const HAMSTRING_EXOS = ['ex_deadlift', 'ex_leg_curl'];
+
 /** Au-delà de cette part des séries d'un seul côté, on le dit. */
 const LOPSIDED_SHARE = 0.75;
 
@@ -86,6 +114,13 @@ export function comboSideOf(slot: string, entry: ComboBalanceEntry): ComboSide |
     const family = variantFamilyKey(entry.exercise_id);
     if (family === 'ex_pullup') return 'vertical';
     if (family === 'ex_row_barbell') return 'horizontal';
+    return null;
+  }
+  if (slot === 'hinge') {
+    const family = variantFamilyKey(entry.exercise_id);
+    if (family === 'ex_glute_bridge' || GLUTE_EXOS.includes(entry.exercise_id)) return 'glutes';
+    if (family === 'ex_romanian_deadlift' || HAMSTRING_EXOS.includes(entry.exercise_id))
+      return 'hamstrings';
     return null;
   }
   if (slot === 'shoulders') {
