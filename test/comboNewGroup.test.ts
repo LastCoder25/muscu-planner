@@ -250,6 +250,192 @@ describe('⚖️ récap : équilibre du menu d’un groupe', () => {
   }, 30_000);
 });
 
+describe('📊 récap : volume par muscle', () => {
+  const m = (id: string, name: string, muscle: string, secondary: string[] = []) => ({
+    ...ex(id, name, muscle),
+    muscle_secondary: secondary,
+  });
+  const lib = [
+    m('ex_row_barbell', 'Rowing barre', 'dos', ['biceps']),
+    m('ex_squat_barbell', 'Squat barre', 'quadriceps'),
+    m('ex_curl_ez', 'Curl EZ', 'biceps'),
+  ];
+  const chip = (h: HTMLElement, muscle: string) =>
+    h.querySelector(`[data-test="muscle-${muscle}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+  const targetsOf = (input: any) =>
+    Object.fromEntries(input.config.groups.map((g: any) => [g.slot, g.target]));
+
+  it('mode groupe : une pastille par muscle, et les muscles que rien ne vise', async () => {
+    const { err } = await run(
+      async (h) => {
+        await click(h, '[data-test="mode-group"]');
+        await toRecap(h);
+        expect(h.querySelector('[data-test="muscle-volume"]')).not.toBeNull();
+        // Biceps : le groupe Biceps + la moitié des séries de tirage.
+        const groups = (key: string) =>
+          Number(
+            h.querySelector(`[data-test="group-note-${key}"]`)!.textContent!.match(/de (\d+) séries/)![1],
+          );
+        const biceps = groups('biceps') + groups('pull') / 2;
+        expect(chip(h, 'biceps')).toContain(String(biceps).replace('.', ','));
+        expect(h.querySelector('[data-test="volume-unreached"]')!.textContent).toContain(
+          'mollets',
+        );
+        expect(h.innerHTML.indexOf('muscle-volume')).toBeLessThan(h.innerHTML.indexOf('slot-card'));
+      },
+      { lib },
+    );
+    expect(err).toBeNull();
+  }, 30_000);
+
+  it('« Appliquer » déplace des séries à total égal ; « Revenir » rend les volumes', async () => {
+    let before: Record<string, number> = {};
+    const read = (h: HTMLElement) =>
+      Object.fromEntries(
+        ['pull', 'squat', 'biceps'].map((k) => [
+          k,
+          Number(
+            h.querySelector(`[data-test="group-note-${k}"]`)!.textContent!.match(/de (\d+) séries/)![1],
+          ),
+        ]),
+      );
+    const sum = (v: Record<string, number>) => Object.values(v).reduce((a, b) => a + b, 0);
+    const { created, err } = await run(
+      async (h) => {
+        await click(h, '[data-test="mode-group"]');
+        await toRecap(h);
+        before = read(h);
+        await click(h, '[data-test="volume-apply"]');
+        const after = read(h);
+        expect(after).not.toEqual(before);
+        expect(sum(after)).toBe(sum(before));
+        expect(h.querySelector('[data-test="volume-applied"]')).not.toBeNull();
+        await click(h, '[data-test="volume-undo"]');
+        expect(read(h)).toEqual(before);
+        expect(h.querySelector('[data-test="volume-undo"]')).toBeNull();
+        await click(h, '[data-test="volume-apply"]');
+        await click(h, '.foot-bar q-btn');
+      },
+      { lib },
+    );
+    expect(err).toBeNull();
+    const t = targetsOf(created.input);
+    expect(t).not.toEqual(before);
+    expect(sum(t)).toBe(sum(before));
+  }, 30_000);
+
+  it('zone « Haut » : aucun repère des jambes, ni signalé comme absent', async () => {
+    const { err } = await run(
+      async (h) => {
+        const haut = [...h.querySelectorAll<HTMLElement>('.obj-tile')].find((b) =>
+          b.textContent?.includes('buste & bras'),
+        );
+        haut!.click();
+        await tick();
+        await click(h, '[data-test="mode-group"]');
+        await toRecap(h);
+        expect(chip(h, 'biceps')).toBeTruthy();
+        expect(h.querySelector('[data-test="muscle-quadriceps"]')).toBeNull();
+        expect(h.querySelector('[data-test="muscle-volume"]')!.textContent).not.toContain(
+          'mollets',
+        );
+      },
+      { lib },
+    );
+    expect(err).toBeNull();
+  }, 30_000);
+
+  it('mode par exercice : une part déplacée vers un tirage qui fait les biceps les augmente', async () => {
+    const { err } = await run(
+      async (h) => {
+        await toRecap(h);
+        const share = () =>
+          Number(h.querySelector('[data-test="share-ex_row_barbell"]')!.textContent);
+        const bicepsSets = () =>
+          Number(
+            h.querySelector('[data-test="muscle-biceps"] b')!.textContent!.replace(',', '.'),
+          );
+        const [s0, b0] = [share(), bicepsSets()];
+        for (let i = 0; i < 3; i++) await click(h, '[data-test="more-ex_row_barbell"]');
+        expect(share()).toBeGreaterThan(s0);
+        expect(bicepsSets()).toBeCloseTo(b0 + (share() - s0) / 2, 5);
+      },
+      { lib: [...lib, m('ex_pullover', 'Pull-over', 'dos')] },
+    );
+    expect(err).toBeNull();
+  }, 30_000);
+
+  it('un volume changé à la main après « Appliquer » retire « Revenir »', async () => {
+    const { err } = await run(
+      async (h) => {
+        await click(h, '[data-test="mode-group"]');
+        await toRecap(h);
+        await click(h, '[data-test="volume-apply"]');
+        expect(h.querySelector('[data-test="volume-undo"]')).not.toBeNull();
+        const note = h.querySelector('[data-test="group-note-pull"]')!;
+        const plus = note.parentElement!.querySelectorAll<HTMLElement>(
+          '.cfg-row .stepper button',
+        )[1]!;
+        plus.click();
+        await tick();
+        expect(h.querySelector('[data-test="volume-undo"]')).toBeNull();
+      },
+      { lib },
+    );
+    expect(err).toBeNull();
+  }, 30_000);
+
+  it('une seule retouche : une fois appliquée, aucune autre n’est proposée par-dessus', async () => {
+    const { default: ComboMuscleVolume } = await import('@/components/ComboMuscleVolume.vue');
+    const solo = (slot: string, muscle: string) => ({
+      slot,
+      sets: 10,
+      exos: [{ primary: muscle, secondary: [], weight: 1 }],
+    });
+    const shown = (canUndo: boolean) => {
+      const host = document.createElement('div');
+      const app = createApp(ComboMuscleVolume, {
+        groups: [solo('biceps', 'biceps'), solo('squat', 'quadriceps')],
+        targets: { biceps: 4, quadriceps: 20 },
+        minSets: 3,
+        even: false,
+        canUndo,
+      });
+      app.mount(host);
+      const has = (id: string) => !!host.querySelector(`[data-test="${id}"]`);
+      const res = [has('volume-apply'), has('volume-applied'), has('volume-undo')];
+      app.unmount();
+      return res;
+    };
+    expect(shown(false)).toEqual([true, false, false]);
+    expect(shown(true)).toEqual([false, true, true]);
+  });
+
+  it('mode par exercice : la vue suit les cibles, « Appliquer » garde le total', async () => {
+    const { created, err } = await run(
+      async (h) => {
+        await toRecap(h);
+        await click(h, '[data-test="volume-apply"]');
+        await click(h, '.foot-bar q-btn');
+      },
+      { lib },
+    );
+    expect(err).toBeNull();
+    const plain = await run(
+      async (h) => {
+        await toRecap(h);
+        await click(h, '.foot-bar q-btn');
+      },
+      { lib },
+    );
+    const total = (i: any) => i.legs.reduce((a: number, l: any) => a + l.target, 0);
+    expect(total(created.input)).toBe(total(plain.created.input));
+    expect(created.input.legs.map((l: any) => l.target)).not.toEqual(
+      plain.created.input.legs.map((l: any) => l.target),
+    );
+  }, 30_000);
+});
+
 describe('récap : répartition éditable en mode exo (total du groupe fixe)', () => {
   const targets = (input: any, slot: string) =>
     Object.fromEntries(

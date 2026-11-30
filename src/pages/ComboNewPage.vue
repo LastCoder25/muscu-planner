@@ -407,6 +407,16 @@
           :duration="duration"
           :groups="adviceGroups"
         />
+        <ComboMuscleVolume
+          v-if="recapKeys.length && muscleTargets"
+          :groups="planGroups"
+          :targets="muscleTargets"
+          :min-sets="targetMin('sets')"
+          :even="isGroupMode"
+          :can-undo="canUndoRebalance"
+          @apply="applyRebalance"
+          @undo="undoRebalance"
+        />
         <div v-if="!recapKeys.length" class="no-ex">
           Aucun exercice choisi.
           <button class="link-btn" @click="step = 'draft'">Revenir au choix</button>
@@ -662,6 +672,8 @@ import {
 import { exerciseImage, exerciseFrames } from '@/data/exerciseImages';
 import ExerciseAnim from '@/components/ExerciseAnim.vue';
 import ComboVolumeAdvice from '@/components/ComboVolumeAdvice.vue';
+import ComboMuscleVolume from '@/components/ComboMuscleVolume.vue';
+import { balanceTargets, type PlanGroup } from '@/lib/muscleVolume';
 import ComboGroupBalance from '@/components/ComboGroupBalance.vue';
 import { comboGroupBalance, type ComboGroupBalance as GroupBalance } from '@/lib/comboBalance';
 import type { Level } from '@/lib/types';
@@ -1113,6 +1125,64 @@ const adviceGroups = computed(() =>
 const recapKeys = computed(() =>
   COMBO_SLOTS.filter((s) => enabled[s.key] && pickCount(s.key) > 0).map((s) => s.key),
 );
+
+// ── 📊 Volume par muscle (indirect compris) et proposition à total égal ──
+const planGroups = computed<PlanGroup[]>(() =>
+  recapKeys.value.map((key) => {
+    const p = picks[key]!;
+    const reps = p.count_mode === 'reps';
+    // Par exercice : chaque exo pèse sa part ; par groupe : parts égales (rien n'est fixé).
+    const part = !isGroupMode.value && !reps ? shares(key) : null;
+    return {
+      slot: key,
+      sets: reps ? p.setsTarget : p.target,
+      locked: reps,
+      ...(part ? { min: p.exercise_ids.length } : {}),
+      exos: selectedExos(key).map((e) => ({
+        primary: e.muscle_primary,
+        secondary: e.muscle_secondary,
+        weight: part ? (part[e.id] ?? 0) : 1,
+      })),
+    };
+  }),
+);
+/** Les repères par muscle pour les CHOIX de l'écran (objectif, niveau), ramenés à la durée et
+ *  limités à la zone du corps. `null` sans profil. */
+const muscleTargets = computed(() => {
+  const p = profileStore.profile;
+  if (!p?.experience) return null;
+  const week = balanceTargets({
+    ...p,
+    objective: objective.value,
+    experience: { ...p.experience, level: level.value },
+  });
+  return Object.fromEntries(
+    Object.entries(week)
+      .filter(([m]) => comboMuscleInZone(m, zone.value))
+      .map(([m, t]) => [m, comboProrata(t, duration.value)]),
+  );
+});
+/** Les volumes d'avant la proposition et ceux qu'elle a posés : « Revenir » n'existe que tant
+ *  que rien d'autre n'a changé depuis. */
+const rebalanced = ref<{ before: Record<string, number>; after: string } | null>(null);
+const volumeStamp = () => recapKeys.value.map((k) => `${k}:${picks[k]?.target}`).join('|');
+const canUndoRebalance = computed(() => rebalanced.value?.after === volumeStamp());
+function setVolumes(sets: Record<string, number>) {
+  for (const key of recapKeys.value) {
+    const p = picks[key];
+    const n = sets[key];
+    if (p && n != null && p.count_mode !== 'reps' && n !== p.target) bumpTarget(key, n - p.target);
+  }
+}
+function applyRebalance(sets: Record<string, number>) {
+  const before = Object.fromEntries(recapKeys.value.map((k) => [k, picks[k]!.target]));
+  setVolumes(sets);
+  rebalanced.value = { before, after: volumeStamp() };
+}
+function undoRebalance() {
+  if (rebalanced.value) setVolumes(rebalanced.value.before);
+  rebalanced.value = null;
+}
 
 // (Re)génère le volume/variété full-body selon niveau + volume + variété.
 function applyPlan() {

@@ -15,8 +15,9 @@
 // eux, le développé couché ne créditerait pas les triceps, et le graphe réclamerait des
 // bras qui travaillent déjà — le résultat le plus trompeur possible.
 //
-// ⚠️ LA CIBLE est celle du programme (`computeMuscleTargets` : objectif, niveau, sports,
-// priorités) — jamais un ratio neutre, qui signalerait comme défaut une emphase voulue.
+// ⚠️ LA CIBLE est celle du programme (objectif, niveau, sports, priorités), relevée du travail
+// indirect attendu (`balanceTargets`, `muscleVolume.ts`) puisque le fait compte les ½ séries —
+// jamais un ratio neutre, qui signalerait comme défaut une emphase voulue.
 //
 // Forme : chaque source (séances, 360, challenges, boss) se traduit en ÉLÉMENTS de volume
 // {jour, exo, muscle principal, séries} ; une seule boucle les crédite par muscle.
@@ -68,7 +69,7 @@ export interface BalanceInput {
    *  finit par être oubliée, et le muscle travaillé disparaît du graphe sans bruit
    *  (leçon `ActivitySources`, v0.755 — le défaut que ce champ vient réparer). */
   bossHits: readonly BossAgendaEntry[];
-  /** Séries/semaine cibles par muscle (`computeMuscleTargets`). */
+  /** Séries/semaine cibles par muscle, indirect compris (`balanceTargets`). */
   targets: Readonly<Record<string, number>>;
   objective?: Objective | null;
   secondaries: SecondaryLookup;
@@ -339,19 +340,28 @@ function comboItems(
     );
 }
 
-/** Mode « par groupe » : la cible d'un GROUPE est créditée aux muscles de son emplacement (à parts
- *  égales s'il en a plusieurs : « Épaules & mollets »), moins ce que ses exos ont déjà fait avant
- *  `day`. ⚠️ Pas de muscles secondaires sur la CIBLE (aucun exo précis n'est visé) alors que le
- *  FAIT, lui, crédite les secondaires de l'exo réellement choisi : la cible est donc prudente. */
+/** Mode « par groupe » : la cible d'un GROUPE, moins ce que ses exos ont déjà fait avant `day`,
+ *  se partage à parts ÉGALES entre les exos de son menu — muscles secondaires compris, comme la
+ *  vue « volume par muscle » de la création (`muscleVolume.ts`) et comme le FAIT. Un groupe sans
+ *  exo au menu crédite les muscles de son emplacement. */
 function groupTargetItems(
   c: ComboChallenge,
   day: string,
   already: (leg: ComboLeg) => number,
 ): VolumeItem[] {
   return comboGoals(c).flatMap((g) => {
-    const muscles = comboSlot(g.slot)?.muscles ?? [];
-    if (!muscles.length) return [];
     const sets = g.target - g.legs.reduce((a, leg) => a + already(leg), 0);
+    if (g.legs.length)
+      return g.legs.map((leg) => ({
+        source: 'combo' as const,
+        day,
+        exerciseId: leg.exercise_id,
+        name: leg.exercise_name,
+        primary: leg.muscle_primary,
+        sets: sets / g.legs.length,
+        reps: 0,
+      }));
+    const muscles = comboSlot(g.slot)?.muscles ?? [];
     return muscles.map((m) => ({
       source: 'combo' as const,
       day,

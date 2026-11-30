@@ -120,7 +120,8 @@
       <p class="bb-legend">
         <span class="bb-lg lg-done" /> fait · <span class="bb-lg lg-plan" /> prévu ·
         <span class="bb-lg lg-mark" /> cible — séries/sem. ; « fait/cible → avec le prévu » ; un
-        muscle secondaire compte ½ série. La pastille ronde est le niveau du groupe.
+        muscle secondaire compte ½ série, et la cible en tient compte. La pastille ronde est le
+        niveau du groupe.
       </p>
     </template>
   </section>
@@ -145,7 +146,7 @@ import {
 import { muscleColor, fmtSets } from '@/lib/volume';
 import { muscleLabel, normMuscle } from '@/lib/muscles';
 import { useMuscleLevels } from '@/composables/useMuscleLevels';
-import { computeMuscleTargets } from '@/lib/programBuilder';
+import { balanceTargets } from '@/lib/muscleVolume';
 
 const PERIODS: { key: BalancePeriod; label: string }[] = [
   { key: 'week', label: 'Semaine' },
@@ -197,7 +198,7 @@ function toggle(muscle: string) {
 const rows = computed(() => {
   const profile = profileStore.profile;
   if (!profile) return [];
-  return bodyBalance({ ...input.value, targets: computeMuscleTargets(profile) }, period.value).map(
+  return bodyBalance({ ...input.value, targets: balanceTargets(profile) }, period.value).map(
     (r) => ({
       ...r,
       act: needsChallenge(r),
@@ -211,7 +212,7 @@ const detail = computed(() => {
   const profile = profileStore.profile;
   if (!profile || !open.value) return [];
   return muscleBreakdown(
-    { ...input.value, targets: computeMuscleTargets(profile) },
+    { ...input.value, targets: balanceTargets(profile) },
     open.value,
     period.value,
   );
