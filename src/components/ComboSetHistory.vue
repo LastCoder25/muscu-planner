@@ -45,6 +45,48 @@
           <span class="hist-date">{{ fmtDay(l.kind === 'mini' ? l.date : l.set.date) }}</span>
         </div>
       </div>
+      <!-- 🗑 Un exo ajouté en trop (défi « par groupe » en cours) : retrait en DEUX gestes. -->
+      <div v-if="removal" class="hist-remove">
+        <p v-if="removal.reason" class="hist-remove-note" data-test="hist-remove-reason">
+          🗑 {{ removal.reason }}
+        </p>
+        <template v-else-if="confirming">
+          <p class="hist-remove-note" role="status">
+            L’objectif du groupe ne change pas. Tant que ce défi dure, tu ne pourras pas l’y
+            remettre.
+          </p>
+          <div class="hist-remove-row">
+            <q-btn
+              class="hist-remove-btn"
+              flat
+              no-caps
+              label="Garder"
+              data-test="hist-remove-cancel"
+              @click="confirming = false"
+            />
+            <q-btn
+              class="hist-remove-btn"
+              unelevated
+              no-caps
+              color="negative"
+              label="Oui, le retirer"
+              :loading="removing"
+              data-test="hist-remove-confirm"
+              @click="remove"
+            />
+          </div>
+        </template>
+        <q-btn
+          v-else
+          class="hist-remove-btn full-width"
+          outline
+          no-caps
+          color="negative"
+          label="🗑 Retirer l’exercice du défi"
+          data-test="hist-remove"
+          @click="confirming = true"
+        />
+      </div>
       <div class="hist-actions">
         <q-btn flat no-caps label="Fermer" @click="emit('update:modelValue', false)" />
       </div>
@@ -53,8 +95,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useQuasar } from 'quasar';
+import { useComboStore } from '@/stores/combo';
 import {
+  comboLegRemoveReason,
+  comboMode,
   groupSetLines,
   holdLestLabel,
   legIsHold,
@@ -62,6 +108,7 @@ import {
   miniLineLabel,
   setOriginLabel,
   elasticBandLabel,
+  type ComboChallenge,
   type ComboLeg,
 } from '@/lib/combo';
 
@@ -70,9 +117,45 @@ const props = defineProps<{
   leg: ComboLeg | null;
   /** Défi en cours : une série de TENUE se corrige en touchant sa ligne (événement `edit`). */
   editable?: boolean;
+  /** Le défi de cet exo : « par groupe » et en cours, la fenêtre propose de retirer l'exo. */
+  combo?: ComboChallenge | null;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [boolean]; edit: [index: number] }>();
 const isHold = computed(() => !!props.editable && !!props.leg && legIsHold(props.leg));
+
+/** La section « retirer » : absente hors défi « par groupe » en cours, et dès que l'exo est parti
+ *  (la fenêtre se ferme encore). `reason` = pourquoi c'est refusé, `null` si c'est possible. */
+const removal = computed(() => {
+  const c = props.combo;
+  const id = props.leg?.exercise_id;
+  if (!c || !id || c.status !== 'active' || comboMode(c) !== 'group') return null;
+  if (!c.legs.some((l) => l.exercise_id === id)) return null;
+  return { reason: comboLegRemoveReason(c, id) };
+});
+const $q = useQuasar();
+const store = useComboStore();
+const confirming = ref(false);
+const removing = ref(false);
+// Une nouvelle ouverture (ou un autre exo) repart de la demande, jamais de la confirmation.
+watch(
+  () => [props.modelValue, props.leg?.exercise_id],
+  () => (confirming.value = false),
+);
+async function remove() {
+  const c = props.combo;
+  const leg = props.leg;
+  if (!c || !leg || removing.value) return;
+  removing.value = true;
+  try {
+    await store.removeLeg(c.id, leg.exercise_id);
+    emit('update:modelValue', false);
+    $q.notify({ type: 'positive', message: `« ${leg.exercise_name} » retiré du défi.` });
+  } catch {
+    $q.notify({ type: 'negative', message: 'Retrait impossible, réessaie dans un instant.' });
+  } finally {
+    removing.value = false;
+  }
+}
 
 // Les plus récentes en tête : c'est la dernière série qu'on vient vérifier.
 // Mini-séries du fractionné regroupées par jour : une ligne « 7 reps · 6 prises ».
@@ -183,6 +266,25 @@ function fmtDay(iso: string): string {
 .hist-date {
   font-size: 11px;
   color: var(--dim);
+}
+.hist-remove {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.hist-remove-note {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--dim);
+}
+.hist-remove-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.hist-remove-btn {
+  min-height: 44px;
 }
 .hist-actions {
   display: flex;

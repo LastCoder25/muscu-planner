@@ -6336,6 +6336,38 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
     expect(visible(out)).not.toMatch(/\d\/0 /);
   }, 30_000);
 
+  // 🗑 La fenêtre des séries ne propose le retrait d'un exo que si l'écran lui donne le défi.
+  it.each([
+    ['ComboDetailPage', () => import('@/pages/ComboDetailPage.vue'), '/session/g1'],
+    ['ChallengesPage', () => import('@/pages/ChallengesPage.vue'), '/?mode=combo'],
+  ] as const)('%s : toucher un exo du groupe ouvre ses séries, avec le retrait', async (_, load, at) => {
+    const { default: Page } = await load();
+    const seed = async () => {
+      await seedCombo();
+      const { useChallengesStore } = await import('@/stores/challenges');
+      const { useCharacterStore } = await import('@/stores/character');
+      const ch = useChallengesStore() as unknown as Record<string, unknown>;
+      ch.fetchMine = async () => [];
+      ch.fetchAchievements = async () => undefined;
+      ch.unlock = async () => undefined;
+      (useCharacterStore() as unknown as Record<string, unknown>).fetchMine = async () => undefined;
+    };
+    let out = '';
+    expect(
+      await mountIt(Page, {}, undefined, seed, at, (h) => (out = h), async (host) => {
+        await settle();
+        host
+          .querySelector('[data-test="n-pushup"]')!
+          .closest('button')!
+          .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await settle();
+      }),
+    ).toBeNull();
+    // Les Pompes ont une série : la fenêtre dit pourquoi elles restent.
+    expect(out).toContain('data-test="hist-remove-reason"');
+    expect(visible(out)).toContain('enlève d’abord sa série');
+  }, 30_000);
+
   it('ChallengesPage (onglet 🎯) : les groupes, sans « Générer une séance »', async () => {
     const { default: ChallengesPage } = await import('@/pages/ChallengesPage.vue');
     const seed = async () => {

@@ -2567,3 +2567,51 @@ export function transferComboLeg(
   // À la place de l'exo quitté : la liste garde son ordre.
   return c.legs.map((l) => (l === from ? fresh : l));
 }
+
+// ── 🗑 RETIRER UN EXO DU MENU (mode « par groupe ») ─────────────────────────────────────
+// Pour un exo ajouté en trop. Les objectifs sont ceux des GROUPES (`config.groups`) : ils ne
+// bougent pas. En mode « par exercice » chaque exo porte son objectif : pas de retrait.
+
+type ComboRemoveBlock = 'notActive' | 'noLeg' | 'notGroup' | 'lastInGroup' | 'hasSets';
+
+/** Pourquoi cet exo ne peut pas être retiré — `null` si c'est possible. */
+export function comboLegRemoveBlocker(
+  c: ComboChallenge,
+  exerciseId: string,
+): ComboRemoveBlock | null {
+  if (c.status !== 'active') return 'notActive';
+  const leg = c.legs.find((l) => l.exercise_id === exerciseId);
+  if (!leg) return 'noLeg';
+  if (comboMode(c) !== 'group') return 'notGroup';
+  // Un groupe sans aucun exo garderait son objectif : le défi ne pourrait plus se boucler.
+  if (c.legs.filter((l) => l.slot === leg.slot).length <= 1) return 'lastInGroup';
+  // Ses séries ont rapporté de l'XP et de l'énergie : on ne les efface pas en silence.
+  if (legSetsDone(leg) > 0) return 'hasSets';
+  return null;
+}
+
+/** La raison du refus, en clair — `null` si le retrait est possible. Source unique de l'écran
+ *  et de l'erreur levée par `removeComboLeg`. */
+export function comboLegRemoveReason(c: ComboChallenge, exerciseId: string): string | null {
+  const block = comboLegRemoveBlocker(c, exerciseId);
+  if (!block) return null;
+  if (block === 'notActive') return 'Le défi n’est plus en cours.';
+  if (block === 'noLeg') return 'Exo introuvable dans le défi.';
+  if (block === 'notGroup') return 'En mode « par exercice », chaque exo porte son objectif.';
+  if (block === 'lastInGroup')
+    return 'Impossible de le retirer : c’est le seul exercice de son groupe, dont l’objectif ne pourrait plus être atteint.';
+  const leg = c.legs.find((l) => l.exercise_id === exerciseId)!;
+  const n = legSetsDone(leg);
+  const its = n > 1 ? `ses ${n} séries` : 'sa série';
+  // Groupe bouclé : le ＋ est grisé, la fenêtre de saisie (et son « Retirer ») ne s'ouvre plus.
+  if (comboLegBlocked(c, leg))
+    return `Il reste au menu : ${its} compte${n > 1 ? 'nt' : ''} dans l’objectif du groupe, déjà atteint.`;
+  return `Pour le retirer, enlève d’abord ${its} (＋, puis « Retirer la dernière »).`;
+}
+
+/** Le menu sans cet exo. Pur (ne modifie pas `c`) ; lève avec la raison si c'est refusé. */
+export function removeComboLeg(c: ComboChallenge, exerciseId: string): ComboLeg[] {
+  const reason = comboLegRemoveReason(c, exerciseId);
+  if (reason) throw new Error(reason);
+  return c.legs.filter((l) => l.exercise_id !== exerciseId);
+}

@@ -602,6 +602,7 @@
     <ComboSetHistory
       v-model="histOpen"
       :leg="histLeg"
+      :combo="activeCombo"
       :editable="activeCombo?.status === 'active'"
       @edit="onHistoryEdit"
     />
