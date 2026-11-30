@@ -1090,13 +1090,13 @@ function setMode(key: string, mode: SlotMode) {
 const menuBalance = computed(() => {
   const out: Record<string, GroupBalance> = {};
   if (!isGroupMode.value) return out;
-  for (const key of recapKeys.value) {
-    const b = comboGroupBalance(
-      key,
-      selectedExos(key).map((e) => ({ exercise_id: e.id, muscle_primary: e.muscle_primary })),
-      { when: 'create' },
-    );
-    if (b) out[key] = b;
+  const entry = (e: ExerciseRow) => ({ exercise_id: e.id, muscle_primary: e.muscle_primary });
+  for (const slot of COMBO_SLOTS.filter((s) => recapKeys.value.includes(s.key))) {
+    const b = comboGroupBalance(slot.key, selectedExos(slot.key).map(entry), {
+      when: 'create',
+      offered: candidates(slot).map(entry),
+    });
+    if (b) out[slot.key] = b;
   }
   return out;
 });

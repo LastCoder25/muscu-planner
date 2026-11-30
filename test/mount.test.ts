@@ -6209,13 +6209,16 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
         horizontal: text('[data-test="group-pull"] [data-test="side-horizontal"]'),
         pull: text('[data-test="group-pull"] [data-test="balance-advice"]'),
         shoulders: text('[data-test="group-shoulders"] [data-test="balance-advice"]'),
+        calves: text('[data-test="group-shoulders"] [data-test="side-calves"]'),
       };
     };
     const live = await render(true);
     expect(live.vertical).toContain('Vertical 4');
     expect(live.horizontal).toContain('Horizontal 0');
     expect(live.pull).toContain('des rowings');
-    expect(live.shoulders).toContain('Aucun exercice de mollets');
+    // Mollets absents du menu : la pastille le montre, aucun conseil (rien à y faire).
+    expect(live.shoulders).toBeNull();
+    expect(live.calves).toContain('Mollets 0');
     const closed = await render(false);
     expect(closed.vertical).toContain('Vertical 4');
     expect(closed.pull).toBeNull();

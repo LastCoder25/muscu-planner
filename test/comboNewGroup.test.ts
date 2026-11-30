@@ -165,6 +165,9 @@ describe('⚖️ récap : équilibre du menu d’un groupe', () => {
     ex('ex_pullup', 'Tractions', 'dos'),
     ex('ex_row_barbell', 'Rowing barre', 'dos'),
     ex('ex_lateral_raise', 'Élévations latérales', 'épaules'),
+    // Deux exos d'épaules d'abord : la présélection du groupe ne prend pas les mollets.
+    ex('ex_shoulder_press_db', 'Développé épaules', 'épaules'),
+    ex('ex_calf_raise', 'Mollets debout', 'mollets'),
   ];
   const card = (h: HTMLElement, key: string) =>
     h.querySelector<HTMLElement>(`[data-test="balance-${key}"]`);
@@ -188,6 +191,30 @@ describe('⚖️ récap : équilibre du menu d’un groupe', () => {
     );
     expect(err).toBeNull();
     expect(created.input.config.mode).toBe('group');
+  }, 30_000);
+
+  it('zone « haut » ou « bas » : un sens qu’on ne peut pas choisir n’est pas réclamé', async () => {
+    for (const zone of ['Haut', 'Bas']) {
+      const { err } = await run(
+        async (h) => {
+          await click(h, '[data-test="mode-group"]');
+          const tile = [...h.querySelectorAll<HTMLElement>('.obj-tile')].find(
+            (b) => b.querySelector('.ot-lbl')?.textContent?.trim() === zone,
+          );
+          expect(tile, zone).toBeTruthy();
+          tile!.click();
+          await tick();
+          await toRecap(h);
+          expect(h.querySelector('.slot-card'), zone).not.toBeNull();
+          expect(card(h, 'shoulders'), zone).toBeNull();
+          expect(h.innerHTML, zone).not.toContain('au menu :');
+          // Le tirage est un groupe du haut : son repère n'existe que là.
+          expect(!!card(h, 'pull'), zone).toBe(zone === 'Haut');
+        },
+        { lib },
+      );
+      expect(err).toBeNull();
+    }
   }, 30_000);
 
   it('mode par exercice : aucun repère', async () => {

@@ -18,7 +18,9 @@ const calves = (sets = 0): ComboBalanceEntry => ({
 });
 const run = (target: number, complete = false) =>
   ({ when: 'run', target, complete }) as const;
-const create = { when: 'create' } as const;
+/** Tout est proposé au choix : les deux sens de chaque groupe. */
+const OFFERED = [pull('ex_pullup'), pull('ex_row_barbell'), delts(), calves()];
+const create = { when: 'create', offered: OFFERED } as const;
 
 describe('⚖️ de quel côté tombe un exo', () => {
   it('les tractions, quelle que soit la prise, sont verticales ; les rowings horizontaux', () => {
@@ -91,6 +93,14 @@ describe('⚖️ à la création : le menu', () => {
   it('un menu vide ne conseille rien', () => {
     expect(comboGroupBalance('pull', [], create)!.advice).toBeNull();
   });
+  it('un sens qu’on ne peut pas choisir (zone du corps, exos pris) : aucun repère', () => {
+    const upper = { when: 'create', offered: [delts()] } as const;
+    expect(comboGroupBalance('shoulders', [delts()], upper)).toBeNull();
+    const lower = { when: 'create', offered: [calves()] } as const;
+    expect(comboGroupBalance('shoulders', [calves()], lower)).toBeNull();
+    const noRow = { when: 'create', offered: [pull('ex_pullup')] } as const;
+    expect(comboGroupBalance('pull', [pull('ex_pullup')], noRow)).toBeNull();
+  });
 });
 
 describe('⚖️ pendant le défi : les séries faites', () => {
@@ -131,10 +141,16 @@ describe('⚖️ pendant le défi : les séries faites', () => {
       'épaules',
     );
   });
-  it('un sens absent du menu se dit dès le départ, sans parler de « Modifier »', () => {
-    const b = comboGroupBalance('shoulders', [delts(0)], run(8))!;
-    expect(b.advice).toContain('Aucun exercice de mollets');
-    expect(b.advice).not.toContain('Modifier');
+  it('un sens absent du menu : le décompte à zéro, sans conseil (le menu ne se change plus)', () => {
+    const none = comboGroupBalance('shoulders', [delts(0)], run(8))!;
+    expect(none.sides.map((s) => [s.label, s.menu, s.sets])).toEqual([
+      ['Épaules', 1, 0],
+      ['Mollets', 0, 0],
+    ]);
+    expect(none.advice).toBeNull();
+    // Même avec toutes les séries d'un côté : on ne demande pas ce que le menu ne permet pas.
+    expect(comboGroupBalance('shoulders', [delts(6)], run(8))!.advice).toBeNull();
+    expect(comboGroupBalance('pull', [pull('ex_pullup', 12)], run(14))!.advice).toBeNull();
   });
   it('groupe bouclé ou défi clos : le décompte reste, plus de conseil', () => {
     const b = comboGroupBalance('pull', both(14, 0), run(14, true))!;

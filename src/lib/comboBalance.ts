@@ -102,10 +102,10 @@ export interface ComboGroupBalance {
   advice: string | null;
 }
 
-/** `create` : on compose le menu. `run` : on lit les séries faites vers l'objectif du groupe ;
- *  `complete` = groupe bouclé ou défi clos, il n'y a plus rien à corriger. */
+/** `create` : on compose le menu, parmi les exos `offered` au choix. `run` : on lit les séries
+ *  faites vers l'objectif du groupe ; `complete` = groupe bouclé ou défi clos. */
 export type ComboBalanceWhen =
-  | { when: 'create' }
+  | { when: 'create'; offered: readonly ComboBalanceEntry[] }
   | { when: 'run'; target: number; complete: boolean };
 
 /** Le repère d'un groupe, ou `null` si ce groupe n'en a pas. */
@@ -116,6 +116,13 @@ export function comboGroupBalance(
 ): ComboGroupBalance | null {
   const rule = RULES[slot];
   if (!rule) return null;
+  // ⚠️ Un sens qu'on ne PEUT pas choisir (zone « haut » ou « bas », exos pris par un autre
+  // défi) : réclamer des mollets à qui a exclu les jambes serait faux — aucun repère.
+  if (
+    moment.when === 'create' &&
+    rule.sides.some((r) => !moment.offered.some((e) => comboSideOf(slot, e) === r.key))
+  )
+    return null;
   const sides = rule.sides.map((r) => {
     const mine = entries.filter((e) => comboSideOf(slot, e) === r.key);
     return {
@@ -140,10 +147,12 @@ function adviceFor(
   if (!menuSize || (moment.when === 'run' && moment.complete)) return null;
   const absent = sides.flatMap((s, i) => (s.menu ? [] : [rule.sides[i]!]));
   if (absent.length) {
+    // ⚠️ Pendant le défi, le menu ne se change plus (et la zone choisie n'est pas gardée) : un
+    // conseil resterait affiché sans rien à faire. La pastille à zéro suffit.
+    if (moment.when === 'run') return null;
     const text = absent.length > 1 ? rule.neither : absent[0]!.missing;
-    // Le menu ne se change qu'avant le lancement : le geste n'est proposé qu'à ce moment-là.
     // Espaces insécables : les guillemets ne se séparent pas du mot à la coupure de ligne.
-    return moment.when === 'create' ? `${text} «\u00a0Modifier\u00a0» permet d’en ajouter.` : text;
+    return `${text} «\u00a0Modifier\u00a0» permet d’en ajouter.`;
   }
   if (moment.when !== 'run') return null;
   const counted = sides[0]!.sets + sides[1]!.sets;
