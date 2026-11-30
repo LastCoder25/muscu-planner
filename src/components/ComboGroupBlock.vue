@@ -29,6 +29,7 @@
       >
         <i :style="{ width: g.pct + '%' }" />
       </div>
+      <ComboGroupBalance v-if="g.balance" :balance="g.balance" of="sets" />
       <ul class="cgb-legs">
         <li v-for="l in g.legs" :key="l.exercise_id" class="cgb-leg">
           <button
@@ -66,6 +67,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ExerciseDemo from './ExerciseDemo.vue';
+import ComboGroupBalance from './ComboGroupBalance.vue';
+import { comboGroupBalance } from '@/lib/comboBalance';
 import {
   comboGoals,
   goalComplete,
@@ -108,6 +111,15 @@ const rows = computed(() => {
         complete: goalComplete(g),
         pct: g.target > 0 ? Math.min(100, (g.done / g.target) * 100) : 0,
         legs: legsByGroup(g.legs),
+        balance: comboGroupBalance(
+          g.slot,
+          g.legs.map((l) => ({
+            exercise_id: l.exercise_id,
+            muscle_primary: l.muscle_primary,
+            sets: legSetsDone(l),
+          })),
+          { when: 'run', target: g.target, complete: goalComplete(g) || !props.editable },
+        ),
         rank: comboSlotRank(g.slot),
       };
     })

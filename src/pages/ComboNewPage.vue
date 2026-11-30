@@ -507,6 +507,12 @@
               {{ pickCount(key) }} exo{{ pickCount(key) > 1 ? 's' : '' }} au menu · pas d’objectif
               par exo : seul le total de {{ picks[key]?.target }} séries compte.
             </div>
+            <ComboGroupBalance
+              v-if="menuBalance[key]"
+              :balance="menuBalance[key]!"
+              of="exos"
+              :data-test="'balance-' + key"
+            />
             <div class="cfg-range">🎯 {{ slotRangeLabel(key) }} par série</div>
             <!-- 🍰 Répartition entre les exos : parts égales par défaut, ajustables une à une. -->
             <div
@@ -655,6 +661,8 @@ import {
 import { exerciseImage, exerciseFrames } from '@/data/exerciseImages';
 import ExerciseAnim from '@/components/ExerciseAnim.vue';
 import ComboVolumeAdvice from '@/components/ComboVolumeAdvice.vue';
+import ComboGroupBalance from '@/components/ComboGroupBalance.vue';
+import { comboGroupBalance, type ComboGroupBalance as GroupBalance } from '@/lib/comboBalance';
 import type { Level } from '@/lib/types';
 
 const router = useRouter();
@@ -1077,6 +1085,21 @@ function setMode(key: string, mode: SlotMode) {
   // Depuis les séries : l'objectif part de l'habitude (ou du repli séries × fourchette).
   if (fromSets) p.target = slotProposal(key).target;
 }
+// ⚖️ Mode groupe : le menu de chaque groupe couvre-t-il ses deux travaux ? (tirage vertical /
+// horizontal, épaules / mollets). Indicatif : rien n'empêche de lancer le défi.
+const menuBalance = computed(() => {
+  const out: Record<string, GroupBalance> = {};
+  if (!isGroupMode.value) return out;
+  for (const key of recapKeys.value) {
+    const b = comboGroupBalance(
+      key,
+      selectedExos(key).map((e) => ({ exercise_id: e.id, muscle_primary: e.muscle_primary })),
+      { when: 'create' },
+    );
+    if (b) out[key] = b;
+  }
+  return out;
+});
 const activeCount = computed(() => COMBO_SLOTS.filter((s) => enabled[s.key]).length);
 const totalSets = computed(() =>
   COMBO_SLOTS.reduce((a, s) => a + (enabled[s.key] ? (picks[s.key]?.target ?? 0) : 0), 0),

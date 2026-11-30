@@ -159,6 +159,50 @@ describe('récap : mode groupe', () => {
   }, 30_000);
 });
 
+describe('⚖️ récap : équilibre du menu d’un groupe', () => {
+  const lib = [
+    ex('bench', 'Développé couché', 'pectoraux'),
+    ex('ex_pullup', 'Tractions', 'dos'),
+    ex('ex_row_barbell', 'Rowing barre', 'dos'),
+    ex('ex_lateral_raise', 'Élévations latérales', 'épaules'),
+  ];
+  const card = (h: HTMLElement, key: string) =>
+    h.querySelector<HTMLElement>(`[data-test="balance-${key}"]`);
+
+  it('mode groupe : tirage équilibré sans conseil, mollets absents signalés, rien ailleurs', async () => {
+    const { created, err } = await run(
+      async (h) => {
+        await click(h, '[data-test="mode-group"]');
+        await toRecap(h);
+        const pull = card(h, 'pull')!;
+        expect(pull.querySelector('[data-test="side-vertical"]')!.textContent).toContain('1 exo');
+        expect(pull.querySelector('[data-test="side-horizontal"]')!.textContent).toContain('1 exo');
+        expect(pull.querySelector('[data-test="balance-advice"]')).toBeNull();
+        expect(card(h, 'shoulders')!.textContent).toContain('Aucun exercice de mollets au menu');
+        expect(card(h, 'shoulders')!.textContent).toContain('Modifier');
+        expect(card(h, 'push')).toBeNull();
+        // Un conseil ne bloque rien : le défi se lance tel quel.
+        await click(h, '.foot-bar q-btn');
+      },
+      { lib },
+    );
+    expect(err).toBeNull();
+    expect(created.input.config.mode).toBe('group');
+  }, 30_000);
+
+  it('mode par exercice : aucun repère', async () => {
+    const { err } = await run(
+      async (h) => {
+        await toRecap(h);
+        expect(h.querySelector('[data-test="balance"]')).toBeNull();
+        expect(h.querySelector('[data-test^="balance-"]')).toBeNull();
+      },
+      { lib },
+    );
+    expect(err).toBeNull();
+  }, 30_000);
+});
+
 describe('récap : répartition éditable en mode exo (total du groupe fixe)', () => {
   const targets = (input: any, slot: string) =>
     Object.fromEntries(

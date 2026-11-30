@@ -6160,6 +6160,68 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
     expect(visible(out)).not.toMatch(/\d\/0 /);
   }, 30_000);
 
+  it('ComboGroupBlock : repère d’équilibre pendant le défi, sans conseil une fois clos', async () => {
+    const { default: ComboGroupBlock } = await import('@/components/ComboGroupBlock.vue');
+    const sets = (n: number) => Array.from({ length: n }, () => ({ date: D0, reps: 8 }));
+    const leg = (slot: string, id: string, muscle: string, n: number) => ({
+      slot,
+      exercise_id: id,
+      exercise_name: id,
+      muscle_primary: muscle,
+      rep_weight: 1,
+      target: 0,
+      count_mode: 'sets',
+      sets: sets(n),
+    });
+    const combo = {
+      ...groupCombo(),
+      config: {
+        mode: 'group',
+        groups: [
+          { slot: 'pull', target: 8 },
+          { slot: 'shoulders', target: 6 },
+        ],
+      },
+      legs: [
+        leg('pull', 'ex_pullup', 'dos', 4),
+        leg('pull', 'ex_row_barbell', 'dos', 0),
+        leg('shoulders', 'ex_lateral_raise', 'épaules', 0),
+      ],
+    };
+    const render = async (editable: boolean) => {
+      let out = '';
+      expect(
+        await mountIt(
+          ComboGroupBlock,
+          { combo, editable },
+          undefined,
+          undefined,
+          '/',
+          (h) => (out = h),
+        ),
+      ).toBeNull();
+      const host = document.createElement('div');
+      host.innerHTML = out;
+      const text = (sel: string) =>
+        host.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+      return {
+        vertical: text('[data-test="group-pull"] [data-test="side-vertical"]'),
+        horizontal: text('[data-test="group-pull"] [data-test="side-horizontal"]'),
+        pull: text('[data-test="group-pull"] [data-test="balance-advice"]'),
+        shoulders: text('[data-test="group-shoulders"] [data-test="balance-advice"]'),
+      };
+    };
+    const live = await render(true);
+    expect(live.vertical).toContain('Vertical 4');
+    expect(live.horizontal).toContain('Horizontal 0');
+    expect(live.pull).toContain('des rowings');
+    expect(live.shoulders).toContain('Aucun exercice de mollets');
+    const closed = await render(false);
+    expect(closed.vertical).toContain('Vertical 4');
+    expect(closed.pull).toBeNull();
+    expect(closed.shoulders).toBeNull();
+  }, 30_000);
+
   it('ComboDetailPage : le bloc par groupe remplace la liste d’exos à cible', async () => {
     const { default: ComboDetailPage } = await import('@/pages/ComboDetailPage.vue');
     let out = '';
