@@ -35,24 +35,34 @@
       <ComboGroupBalance v-if="g.balance" :balance="g.balance" of="sets" />
       <ul class="cgb-legs">
         <li v-for="l in g.legs" :key="l.exercise_id" class="cgb-leg">
+          <!-- Même forme sur toutes les lignes : vignette · nom (toute la largeur, place pour deux
+               lignes) au-dessus de la fourchette et du compteur · ＋. Le compteur à droite du nom
+               lui prenait une largeur variable : les lignes faisaient de 1 à 5 lignes. -->
+          <span class="cgb-thumb">
+            <ExerciseDemo :exercise-id="l.exercise_id" :name="l.exercise_name" :size="36">
+              <span class="cgb-fb" aria-hidden="true">{{ g.emoji }}</span>
+            </ExerciseDemo>
+          </span>
           <button
             type="button"
             class="cgb-main"
-            :aria-label="`Séries faites : ${l.exercise_name}`"
+            :aria-label="`Séries faites : ${l.exercise_name}, ${nLabel(l)}`"
             @click="emit('history', l)"
           >
-            <span class="cgb-thumb">
-              <ExerciseDemo :exercise-id="l.exercise_id" :name="l.exercise_name" :size="36">
-                <span class="cgb-fb">{{ g.emoji }}</span>
-              </ExerciseDemo>
-            </span>
             <span class="cgb-leg-name">
-              {{ l.exercise_name }}
+              <span class="cgb-leg-text">{{ l.exercise_name }}</span>
+            </span>
+            <span class="cgb-leg-meta">
               <span class="cgb-leg-range" :data-test="'range-' + l.exercise_id">{{
                 rangeLabel(l)
               }}</span>
+              <span
+                class="cgb-leg-n"
+                :class="{ none: !legSetsDone(l) }"
+                :data-test="'n-' + l.exercise_id"
+                >{{ nLabel(l) }}</span
+              >
             </span>
-            <span class="cgb-leg-n" :data-test="'n-' + l.exercise_id">{{ nLabel(l) }}</span>
           </button>
           <button
             v-if="editable"
@@ -114,7 +124,7 @@ function rangeLabel(l: ComboLeg): string {
 
 function nLabel(l: ComboLeg): string {
   const n = legSetsDone(l);
-  return n === 0 ? 'aucune série' : `${n} série${n > 1 ? 's' : ''}`;
+  return `${n} série${n > 1 ? 's' : ''}`;
 }
 
 /** Les groupes dans l'ordre des emplacements, ceux qui sont BOUCLÉS en bas (comme les exos finis
@@ -233,14 +243,14 @@ const rows = computed(() => {
 .cgb-main {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 48px;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
   background: none;
   border: 0;
   color: var(--text);
+  font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -248,34 +258,63 @@ const rows = computed(() => {
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 8px;
-  overflow: hidden;
+}
+/* Sans photo : la même case que les vignettes, pour que toutes les lignes commencent pareil. */
+.cgb-fb {
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
-}
-.cgb-fb {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
   font-size: 18px;
 }
+/* La place de DEUX lignes est toujours réservée (un nom court y est centré) : toutes les
+   lignes ont la même hauteur. Le nom n'est jamais tronqué. */
 .cgb-leg-name {
-  flex: 1 1 auto;
-  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 2.5em;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.25;
+}
+.cgb-leg-text {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.cgb-leg-range {
-  display: block;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--dim);
-  font-variant-numeric: tabular-nums;
+.cgb-leg-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
 }
-.cgb-leg-n {
-  flex: none;
-  font-size: 12.5px;
+.cgb-leg-range {
+  font-size: 12px;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+/* Pastille de largeur fixe : les compteurs forment une colonne. */
+.cgb-leg-n {
+  flex: none;
+  min-width: 68px;
+  padding: 0 6px;
+  border: 1.5px solid var(--mc, var(--line));
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cgb-leg-n.none {
+  border-color: var(--line);
+  font-weight: 400;
+  color: var(--dim);
 }
 .cgb-add {
   flex: none;

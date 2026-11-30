@@ -6156,8 +6156,58 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
     expect(out).toContain('0 / 4 séries');
     expect(out).toContain('2 séries');
     expect(out).toContain('1 série');
-    expect(out).toContain('aucune série');
+    expect(out).toContain('0 série');
     expect(visible(out)).not.toMatch(/\d\/0 /);
+  }, 30_000);
+
+  it('ComboGroupBlock : toutes les lignes d’exo ont la même forme, le compteur à côté de la fourchette', async () => {
+    const { default: ComboGroupBlock } = await import('@/components/ComboGroupBlock.vue');
+    const base = groupCombo();
+    const combo = {
+      ...base,
+      legs: [
+        // Un exo illustré (vignette cliquable) et un exo sans photo (emoji de repli).
+        { ...base.legs[0], exercise_id: 'ex_pullup', rep_min: 8, rep_max: 12 },
+        { ...base.legs[2], exercise_id: 'sans_photo', rep_min: 8, rep_max: 12 },
+      ],
+    };
+    let out = '';
+    expect(
+      await mountIt(
+        ComboGroupBlock,
+        { combo, editable: true },
+        undefined,
+        undefined,
+        '/',
+        (h) => (out = h),
+      ),
+    ).toBeNull();
+    const host = document.createElement('div');
+    host.innerHTML = out;
+    const rows = [...host.querySelectorAll('.cgb-leg')];
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      // Trois cases dans le même ordre : vignette, texte, bouton ＋.
+      expect([...row.children].map((c) => c.className.split(' ')[0])).toEqual([
+        'cgb-thumb',
+        'cgb-main',
+        'cgb-add',
+      ]);
+      // Le compteur partage la ligne de la fourchette : il ne prend plus de largeur au nom.
+      const meta = row.querySelector('.cgb-leg-meta')!;
+      expect(meta.querySelector('.cgb-leg-range')).not.toBeNull();
+      expect(meta.querySelector('.cgb-leg-n')).not.toBeNull();
+      expect(row.querySelector('.cgb-leg-name .cgb-leg-range')).toBeNull();
+    }
+    // La vignette (un bouton) n'est pas imbriquée dans le bouton de la ligne.
+    expect(host.querySelector('button button')).toBeNull();
+    expect(host.querySelector('.cgb-main .cgb-thumb')).toBeNull();
+    const counts = [...host.querySelectorAll('.cgb-leg-n')];
+    expect(counts.map((c) => c.classList.contains('none'))).toEqual(
+      counts.map((c) => c.textContent!.trim() === '0 série'),
+    );
+    expect(counts.some((c) => c.classList.contains('none'))).toBe(true);
+    expect(counts.some((c) => !c.classList.contains('none'))).toBe(true);
   }, 30_000);
 
   it('ComboGroupBlock : repère d’équilibre pendant le défi, sans conseil une fois clos', async () => {
