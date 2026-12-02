@@ -61,6 +61,7 @@ Stratégie de stockage : **JSONB canonique + colonnes indexées extraites**. On 
 
 ## Conventions de code
 
+- **Réfléchis avant de faire et ne suppose pas. Va au plus simple.** (règle de l'utilisateur) : lire le code et mesurer avant d'affirmer ou d'agir, jamais d'hypothèse présentée comme un fait ; entre deux solutions, prendre la plus simple qui répond à la demande.
 - TypeScript strict. Named exports. Composition API `<script setup lang="ts">`.
 - Toute la logique métier vit dans `src/lib/` (pur, testable), jamais dans les composants.
 - State partagé via Pinia stores (`src/stores/`). Accès Supabase centralisé (pas d'appels bruts éparpillés).
