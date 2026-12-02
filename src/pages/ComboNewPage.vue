@@ -124,41 +124,11 @@
           </div>
         </section>
 
-        <section class="set-card">
-          <div class="set-head">
-            <span class="set-num">5</span>
-            <span class="set-title">Volume d'entraînement</span>
-          </div>
-          <div class="opt-list">
-            <button
-              v-for="o in VOLUME_OPTS"
-              :key="o.id"
-              type="button"
-              class="obj-tile"
-              :class="{ on: volume === o.id }"
-              @click="volume = o.id"
-            >
-              <span class="obj-emo">{{ o.emoji }}</span>
-              <span class="obj-txt"
-                ><span class="ot-lbl">{{ o.label }}</span></span
-              >
-              <span class="obj-val"
-                ><b class="font-display">{{ volSets(o.id) }}</b> séries</span
-              >
-            </button>
-          </div>
-
-          <div class="set-hint">
-            Séries par groupe musculaire et par semaine. Tu choisiras tes exercices à l’étape
-            suivante, autant que tu veux par groupe : le volume du groupe est réparti entre eux.
-          </div>
-        </section>
-
         <!-- Départ : caler le 360 sur un lundi, ou attendre la fin du précédent.
              Jamais dans le passé (les jours écoulés compteraient comme perdus). -->
         <section class="set-card">
           <div class="set-head">
-            <span class="set-num">6</span>
+            <span class="set-num">5</span>
             <span class="set-title">Départ et durée</span>
           </div>
           <div class="start-row">
@@ -206,6 +176,40 @@
               >🧳 objectifs et récompenses à {{ sharePct }} %</span
             >
           </div>
+        </section>
+        <section class="set-card">
+          <div class="set-head">
+            <span class="set-num">6</span>
+            <span class="set-title">Volume d'entraînement</span>
+          </div>
+          <div class="opt-list">
+            <button
+              v-for="o in VOLUME_OPTS"
+              :key="o.id"
+              type="button"
+              class="obj-tile"
+              :class="{ on: volume === o.id }"
+              @click="volume = o.id"
+            >
+              <span class="obj-emo">{{ o.emoji }}</span>
+              <span class="obj-txt"
+                ><span class="ot-lbl">{{ o.label }}</span></span
+              >
+              <span class="obj-val"
+                ><b class="font-display">{{ volSetsFor(o.id) }}</b> séries<small
+                  v-if="duration < COMBO_MAX_DAYS"
+                  class="obj-week"
+                  >≈ {{ volSets(o.id) }}/sem.</small
+                ></span
+              >
+            </button>
+          </div>
+
+          <div class="set-hint">
+            Séries par groupe musculaire sur
+            {{ periodLong === 'semaine' ? 'une semaine' : periodLong }}. Tu choisiras tes exercices à l’étape
+            suivante, autant que tu veux par groupe : le volume du groupe est réparti entre eux.
+          </div>
           <!-- 🧭 Repère de volume (jamais un blocage) : léger = bien pour une reprise, soutenu = bien
                si tu charges moins lourd. Suit le volume et la durée en direct. -->
           <ComboVolumeAdvice
@@ -215,6 +219,7 @@
             :groups="adviceGroups"
           />
         </section>
+
         <div class="foot-bar cta-bar">
           <div class="cta-stack">
             <!-- Le récap suit chaque réglage en direct, toujours sous les yeux. -->
@@ -818,6 +823,10 @@ const VOLUME_OPTS: { id: ComboVolume; emoji: string; label: string }[] = [
 // Séries/sem d'un groupe essentiel selon le volume choisi (affiché sur les tuiles).
 function volSets(v: ComboVolume): number {
   return comboWeeklySets(level.value, v, true);
+}
+// Le même volume ramené à la durée choisie à l'étape précédente (prorata, jamais sous 1).
+function volSetsFor(v: ComboVolume): number {
+  return comboProrata(volSets(v), duration.value);
 }
 
 const enabled = reactive<Record<string, boolean>>({}); // emplacement inclus dans le défi
@@ -1586,6 +1595,11 @@ onMounted(async () => {
 }
 .obj-tile.on .obj-val b {
   color: var(--accent);
+}
+.obj-week {
+  display: block;
+  font-size: 10.5px;
+  text-align: right;
 }
 .sum-chips {
   display: flex;
