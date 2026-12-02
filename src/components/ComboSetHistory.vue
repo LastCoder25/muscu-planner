@@ -10,17 +10,27 @@
         <template v-if="miniReps"> · {{ miniReps }} reps en mini-séries</template>
       </div>
       <div v-if="!lines.length" class="hist-empty">Aucune série enregistrée.</div>
-      <div v-else class="hist-list">
+      <p v-else-if="tappable" class="hist-hint" data-test="hist-hint">
+        Touche une série pour la corriger ou la retirer.
+      </p>
+      <div v-if="lines.length" class="hist-list">
         <div
           v-for="(l, i) in lines"
           :key="i"
           class="hist-row"
-          :class="{ tap: isHold && l.kind === 'set' }"
-          :role="isHold && l.kind === 'set' ? 'button' : undefined"
-          :tabindex="isHold && l.kind === 'set' ? 0 : undefined"
-          :data-test="isHold && l.kind === 'set' ? 'hist-hold-row' : undefined"
-          @click="isHold && l.kind === 'set' && emit('edit', l.index)"
-          @keydown.enter="isHold && l.kind === 'set' && emit('edit', l.index)"
+          :class="{ tap: tappable && l.kind === 'set' }"
+          :role="tappable && l.kind === 'set' ? 'button' : undefined"
+          :tabindex="tappable && l.kind === 'set' ? 0 : undefined"
+          :aria-label="
+            tappable && l.kind === 'set'
+              ? `Corriger ou retirer la série ${l.index + 1} : ${leg?.exercise_name}`
+              : undefined
+          "
+          :data-test="
+            tappable && l.kind === 'set' ? (isHold ? 'hist-hold-row' : 'hist-set-row') : undefined
+          "
+          @click="tappable && l.kind === 'set' && emit('edit', l.index)"
+          @keydown.enter="tappable && l.kind === 'set' && emit('edit', l.index)"
         >
           <span class="hist-n">{{ lines.length - i }}</span>
           <!-- Mini-séries (« +1 ») d'un jour : UNE ligne, pas une par prise. -->
@@ -41,7 +51,7 @@
             >
             <span v-if="l.set.origin" class="hist-origin">↪ {{ setOriginLabel(leg!, l.set) }}</span>
           </span>
-          <span v-if="isHold && l.kind === 'set'" class="hist-edit" aria-hidden="true">✏️</span>
+          <span v-if="tappable && l.kind === 'set'" class="hist-edit" aria-hidden="true">✏️</span>
           <span class="hist-date">{{ fmtDay(l.kind === 'mini' ? l.date : l.set.date) }}</span>
         </div>
       </div>
@@ -141,6 +151,15 @@ const emit = defineEmits<{
   add: [leg: ComboLeg];
 }>();
 const isHold = computed(() => !!props.editable && !!props.leg && legIsHold(props.leg));
+/** Une série se touche pour être corrigée ou retirée : toujours pour une tenue, et pour toute série
+ *  d'un défi « par groupe » (sa ligne n'a plus de case de série à toucher : seul le ＋ retirait la
+ *  dernière, grisé dès que le groupe est bouclé). Le mode « par exercice » garde ses bulles. */
+const tappable = computed(
+  () =>
+    !!props.editable &&
+    !!props.leg &&
+    (legIsHold(props.leg) || (!!props.combo && comboMode(props.combo) === 'group')),
+);
 
 /** La section « retirer » : absente hors défi « par groupe » en cours, et dès que l'exo est parti
  *  (la fenêtre se ferme encore). `reason` = pourquoi c'est refusé, `null` si c'est possible. */
@@ -220,6 +239,11 @@ function fmtDay(iso: string): string {
   font-size: 12.5px;
   color: var(--dim);
   margin: 4px 0 14px;
+}
+.hist-hint {
+  margin: -6px 0 10px;
+  font-size: 12px;
+  color: var(--dim);
 }
 .hist-empty {
   color: var(--dim);

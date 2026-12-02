@@ -6528,6 +6528,108 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
     30_000,
   );
 
+  // ✏️ Toucher une série dans la fenêtre des séries ouvre la fenêtre de saisie EN CORRECTION de cette
+  // série (c'est là que vit « 🗑 Retirer »), sur les deux écrans.
+  it.each([
+    ['ComboDetailPage', () => import('@/pages/ComboDetailPage.vue'), '/session/g1'],
+    ['ChallengesPage', () => import('@/pages/ChallengesPage.vue'), '/?mode=combo'],
+  ] as const)(
+    '%s : toucher une série d’un exo en reps l’ouvre en correction',
+    async (_, load, at) => {
+      const { default: Page } = await load();
+      const seed = async () => {
+        await seedCombo();
+        const { useChallengesStore } = await import('@/stores/challenges');
+        const { useCharacterStore } = await import('@/stores/character');
+        const ch = useChallengesStore() as unknown as Record<string, unknown>;
+        ch.fetchMine = async () => [];
+        ch.fetchAchievements = async () => undefined;
+        ch.unlock = async () => undefined;
+        (useCharacterStore() as unknown as Record<string, unknown>).fetchMine = async () => undefined;
+      };
+      const state = { before: '', after: '', desc: '', title: '' };
+      const entry = (host: HTMLElement) => host.querySelector('.setlog-card')?.closest('q-dialog');
+      const err = await mountIt(Page, {}, undefined, seed, at, undefined, async (host) => {
+        await settle();
+        state.before = entry(host)?.getAttribute('model-value') ?? '';
+        (host.querySelector('[data-test="n-pushup"]')!.closest('button') as HTMLElement).click();
+        await settle();
+        (host.querySelector('[data-test="hist-set-row"]') as HTMLElement).click();
+        await settle();
+        state.after = entry(host)?.getAttribute('model-value') ?? '';
+        state.desc = host.querySelector('.setlog-card .sl-desc')?.textContent ?? '';
+        state.title = host.querySelector('.setlog-card .sl-title')?.textContent ?? '';
+      });
+      expect(err).toBeNull();
+      expect(state.before).toBe('false');
+      expect(state.after).toBe('true');
+      expect(state.title).toBe('Pompes');
+      expect(state.desc).toContain('Série 1 · corriger');
+    },
+    30_000,
+  );
+
+  // ✏️ Une série de TENUE, touchée dans la fenêtre des séries, s'ouvre dans l'éditeur de tenue
+  // (secondes + lest) — jamais dans la fenêtre des reps.
+  it.each([
+    ['ComboDetailPage', () => import('@/pages/ComboDetailPage.vue'), '/session/g1'],
+    ['ChallengesPage', () => import('@/pages/ChallengesPage.vue'), '/?mode=combo'],
+  ] as const)(
+    '%s : toucher une tenue l’ouvre dans l’éditeur de tenue',
+    async (_, load, at) => {
+      const { default: Page } = await load();
+      const seed = async () => {
+        const { useComboStore } = await import('@/stores/combo');
+        const { useChallengesStore } = await import('@/stores/challenges');
+        const { useCharacterStore } = await import('@/stores/character');
+        const s = useComboStore() as unknown as Record<string, unknown>;
+        s.list = [
+          {
+            ...groupCombo(),
+            config: { mode: 'group', groups: [{ slot: 'core', target: 6 }] },
+            legs: [
+              {
+                slot: 'core',
+                exercise_id: 'plank',
+                exercise_name: 'Gainage',
+                muscle_primary: 'abdominaux',
+                rep_weight: 1,
+                target: 0,
+                count_mode: 'sets',
+                hold: true,
+                sets: [{ date: D0, reps: 40, weight: null }],
+              },
+            ],
+          },
+        ];
+        s.loaded = true;
+        s.fetchMine = async () => s.list;
+        const ch = useChallengesStore() as unknown as Record<string, unknown>;
+        ch.fetchMine = async () => [];
+        ch.fetchAchievements = async () => undefined;
+        ch.unlock = async () => undefined;
+        (useCharacterStore() as unknown as Record<string, unknown>).fetchMine = async () => undefined;
+      };
+      const state = { hold: '', reps: '', secs: '' };
+      const err = await mountIt(Page, {}, undefined, seed, at, undefined, async (host) => {
+        await settle();
+        (host.querySelector('[data-test="n-plank"]')!.closest('button') as HTMLElement).click();
+        await settle();
+        (host.querySelector('[data-test="hist-hold-row"]') as HTMLElement).click();
+        await settle();
+        const dlg = (sel: string) => host.querySelector(sel)?.closest('q-dialog');
+        state.hold = dlg('.hse-card')?.getAttribute('model-value') ?? '';
+        state.reps = dlg('.setlog-card')?.getAttribute('model-value') ?? '';
+        state.secs = (host.querySelector('[data-test="hold-edit-sec"]') as HTMLInputElement | null)?.value ?? '';
+      });
+      expect(err).toBeNull();
+      expect(state.hold).toBe('true');
+      expect(state.reps).toBe('false');
+      expect(state.secs).toBe('40');
+    },
+    30_000,
+  );
+
   it('ChallengesPage (onglet 🎯) : les groupes, sans « Générer une séance »', async () => {
     const { default: ChallengesPage } = await import('@/pages/ChallengesPage.vue');
     const seed = async () => {

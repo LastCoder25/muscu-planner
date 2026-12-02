@@ -1120,7 +1120,10 @@ function onHistoryEdit(index: number) {
   const leg = histLeg.value;
   if (!leg) return;
   histOpen.value = false;
-  openHoldEdit(leg, index);
+  // Une tenue s'ouvre dans son éditeur (secondes + lest), une série de reps dans la fenêtre de
+  // saisie en correction (« 🗑 Retirer » y vit).
+  if (legIsHold(leg)) openHoldEdit(leg, index);
+  else openEdit(leg, index);
 }
 function openHistory(leg: ComboLeg) {
   histLeg.value = leg;

@@ -98,17 +98,15 @@ describe('comboLegRemoveBlocker', () => {
   it('un exo avec des séries : refusé, aucune série ne se perd en silence', () => {
     expect(comboLegRemoveBlocker(combo({ pompes: 2 }), 'pompes')).toBe('hasSets');
     expect(comboLegRemoveReason(combo({ pompes: 2 }), 'pompes')).toBe(
-      'Pour le retirer, enlève d’abord ses 2 séries (＋, puis « Retirer la dernière »).',
+      'Pour le retirer, enlève d’abord ses 2 séries (touche-les ci-dessus).',
     );
     expect(comboLegRemoveReason(combo({ pompes: 1 }), 'pompes')).toBe(
-      'Pour le retirer, enlève d’abord sa série (＋, puis « Retirer la dernière »).',
+      'Pour le retirer, enlève d’abord sa série (touche-la ci-dessus).',
     );
   });
-  it('des séries sur un groupe bouclé : le ＋ est grisé, on ne renvoie pas vers lui', () => {
-    const reason = comboLegRemoveReason(combo({ pompes: 6 }), 'pompes')!;
-    expect(reason).not.toContain('＋');
-    expect(reason).toBe(
-      'Il reste au menu : ses 6 séries comptent dans l’objectif du groupe, déjà atteint.',
+  it('des séries sur un groupe bouclé : même consigne (les séries se retirent depuis la fenêtre)', () => {
+    expect(comboLegRemoveReason(combo({ pompes: 6 }), 'pompes')).toBe(
+      'Pour le retirer, enlève d’abord ses 6 séries (touche-les ci-dessus).',
     );
   });
   it('un ancien format (`progress`) compte comme des séries faites', () => {

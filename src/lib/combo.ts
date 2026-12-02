@@ -2602,11 +2602,10 @@ export function comboLegRemoveReason(c: ComboChallenge, exerciseId: string): str
     return 'Impossible de le retirer : c’est le seul exercice de son groupe, dont l’objectif ne pourrait plus être atteint.';
   const leg = c.legs.find((l) => l.exercise_id === exerciseId)!;
   const n = legSetsDone(leg);
-  const its = n > 1 ? `ses ${n} séries` : 'sa série';
-  // Groupe bouclé : le ＋ est grisé, la fenêtre de saisie (et son « Retirer ») ne s'ouvre plus.
-  if (comboLegBlocked(c, leg))
-    return `Il reste au menu : ${its} compte${n > 1 ? 'nt' : ''} dans l’objectif du groupe, déjà atteint.`;
-  return `Pour le retirer, enlève d’abord ${its} (＋, puis « Retirer la dernière »).`;
+  // Chaque série se touche dans la fenêtre de l'exo (groupe bouclé compris) : c'est là qu'on la retire.
+  return n > 1
+    ? `Pour le retirer, enlève d’abord ses ${n} séries (touche-les ci-dessus).`
+    : 'Pour le retirer, enlève d’abord sa série (touche-la ci-dessus).';
 }
 
 /** Le menu sans cet exo. Pur (ne modifie pas `c`) ; lève avec la raison si c'est refusé. */
