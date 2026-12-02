@@ -45,6 +45,19 @@
           <span class="hist-date">{{ fmtDay(l.kind === 'mini' ? l.date : l.set.date) }}</span>
         </div>
       </div>
+      <!-- ⏱ Un exo en durée n'a plus de ＋ sur sa ligne (le chrono l'a remplacé) : la saisie à la main
+           passe par ici. -->
+      <div v-if="manualAdd" class="hist-manual">
+        <q-btn
+          class="hist-remove-btn full-width"
+          outline
+          no-caps
+          color="primary"
+          label="＋ Saisir une durée à la main"
+          data-test="hist-add"
+          @click="emit('add', leg!)"
+        />
+      </div>
       <!-- 🗑 Un exo ajouté en trop (défi « par groupe » en cours) : retrait en DEUX gestes. -->
       <div v-if="removal" class="hist-remove">
         <p v-if="removal.reason" class="hist-remove-note" data-test="hist-remove-reason">
@@ -99,6 +112,7 @@ import { computed, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { useComboStore } from '@/stores/combo';
 import {
+  comboLegBlocked,
   comboLegRemoveReason,
   comboMode,
   groupSetLines,
@@ -120,7 +134,12 @@ const props = defineProps<{
   /** Le défi de cet exo : « par groupe » et en cours, la fenêtre propose de retirer l'exo. */
   combo?: ComboChallenge | null;
 }>();
-const emit = defineEmits<{ 'update:modelValue': [boolean]; edit: [index: number] }>();
+const emit = defineEmits<{
+  'update:modelValue': [boolean];
+  edit: [index: number];
+  /** Saisir une durée à la main sur cet exo (la fenêtre de saisie s'ouvre côté écran). */
+  add: [leg: ComboLeg];
+}>();
 const isHold = computed(() => !!props.editable && !!props.leg && legIsHold(props.leg));
 
 /** La section « retirer » : absente hors défi « par groupe » en cours, et dès que l'exo est parti
@@ -131,6 +150,15 @@ const removal = computed(() => {
   if (!c || !id || c.status !== 'active' || comboMode(c) !== 'group') return null;
   if (!c.legs.some((l) => l.exercise_id === id)) return null;
   return { reason: comboLegRemoveReason(c, id) };
+});
+/** Saisie à la main d'une durée : un exo en durée d'un défi « par groupe » en cours dont le groupe
+ *  n'est pas bouclé (son ＋ a laissé la place au chrono). */
+const manualAdd = computed(() => {
+  const c = props.combo;
+  const l = props.leg;
+  if (!c || !l || c.status !== 'active' || comboMode(c) !== 'group') return false;
+  const mine = c.legs.find((x) => x.exercise_id === l.exercise_id);
+  return !!mine && legIsHold(mine) && !comboLegBlocked(c, mine);
 });
 const $q = useQuasar();
 const store = useComboStore();
@@ -266,6 +294,9 @@ function fmtDay(iso: string): string {
 .hist-date {
   font-size: 11px;
   color: var(--dim);
+}
+.hist-manual {
+  margin-top: 14px;
 }
 .hist-remove {
   margin-top: 14px;

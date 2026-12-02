@@ -64,8 +64,16 @@
               >
             </span>
           </button>
+          <!-- ⏱ Un exo en DURÉE : le chrono / minuteur prend la place du ＋ (même case de 48 px).
+               La durée tenue part en série sur cet exo (`hold`). Groupe bouclé : la case grisée. -->
+          <HoldTimerButton
+            v-if="editable && legIsHold(l) && !g.complete"
+            variant="square"
+            :label="l.exercise_name"
+            @finish="(sec: number) => emit('hold', l, sec)"
+          />
           <button
-            v-if="editable"
+            v-else-if="editable"
             type="button"
             class="cgb-add"
             :disabled="g.complete"
@@ -86,6 +94,7 @@
 import { computed } from 'vue';
 import ExerciseDemo from './ExerciseDemo.vue';
 import ComboGroupBalance from './ComboGroupBalance.vue';
+import HoldTimerButton from './HoldTimerButton.vue';
 import { comboGroupBalance } from '@/lib/comboBalance';
 import {
   comboGoals,
@@ -110,6 +119,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'add', leg: ComboLeg): void;
   (e: 'history', leg: ComboLeg): void;
+  /** Une tenue chronométrée est terminée : `sec` secondes à enregistrer sur cet exo. */
+  (e: 'hold', leg: ComboLeg, sec: number): void;
 }>();
 
 const objective = computed(() => {

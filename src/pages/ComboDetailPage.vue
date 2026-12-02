@@ -67,6 +67,7 @@
         :combo="c"
         :editable="c.status === 'active'"
         @add="(l: ComboLeg) => openSet(l, 1)"
+        @hold="doAddSeconds"
         @history="openHistory"
       />
       <template v-else>
@@ -245,6 +246,7 @@
       :combo="c"
       :editable="c?.status === 'active'"
       @edit="onHistoryEdit"
+      @add="onHistoryAdd"
     />
     <!-- ✏️ Corriger une série de tenue (secondes + lest) : puce de la série ou ligne d'historique. -->
     <HoldSetEditor
@@ -390,6 +392,11 @@ function onHistoryEdit(index: number) {
 function openHistory(leg: ComboLeg) {
   histLeg.value = leg;
   histOpen.value = true;
+}
+/** ⏱ « Saisir une durée à la main » depuis l'historique d'un exo en durée. */
+function onHistoryAdd(leg: ComboLeg) {
+  histOpen.value = false;
+  openSet(leg, 1);
 }
 
 const id = String(route.params.id);

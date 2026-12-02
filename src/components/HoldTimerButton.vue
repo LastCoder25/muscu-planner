@@ -294,8 +294,9 @@ const props = withDefaults(
     label: string;
     /** La durée visée pour cette série (s) : proposée dans les pastilles du minuteur. */
     suggested?: number | null;
-    /** `cta` = bouton pleine largeur ; `chip` = petite pastille de liste ; `inline` = à côté d'un compteur. */
-    variant?: 'cta' | 'chip' | 'inline';
+    /** `cta` = bouton pleine largeur ; `chip` = petite pastille de liste ; `inline` = à côté d'un compteur ;
+     *  `square` = la case de 48 px d'une ligne du Défi 360 « par groupe » (icône seule, à la place du ＋). */
+    variant?: 'cta' | 'chip' | 'inline' | 'square';
   }>(),
   { suggested: null, variant: 'cta' },
 );
@@ -405,7 +406,24 @@ watch(active, (a) => {
     min-height: 46px;
     font-size: 15px;
   }
-  &.running {
+  /* Même case que le ＋ du bloc par groupe : les lignes restent alignées. Le nom de l'exo est dans
+     l'aria-label ; pendant la tenue, l'écran plein format porte le temps. */
+  &.square {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    flex: none;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--accent);
+    font-size: 22px;
+    .htb-t {
+      display: none;
+    }
+  }
+  &.running,
+  &.square.running {
     background: var(--accent);
     color: var(--accent-ink, #1a1605);
   }

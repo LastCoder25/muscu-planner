@@ -6368,6 +6368,166 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
     expect(visible(out)).toContain('enlève d’abord sa série');
   }, 30_000);
 
+  // ⏱ Une tenue chronométrée sur la ligne d'un exo en durée finit EN SÉRIE sur cet exo, sur les deux
+  // écrans (un `@hold` oublié, et le chrono tournerait sans rien enregistrer).
+  it.each([
+    ['ComboDetailPage', () => import('@/pages/ComboDetailPage.vue'), '/session/g1'],
+    ['ChallengesPage', () => import('@/pages/ChallengesPage.vue'), '/?mode=combo'],
+  ] as const)(
+    '%s : le chrono d’un exo en durée enregistre la tenue',
+    async (_, load, at) => {
+      const { default: Page } = await load();
+      const { vi } = await import('vitest');
+      const { DEFAULT_HOLD_SETTINGS } = await import('@/lib/holdTimer');
+      let store: { list: { legs: { exercise_id: string; sets?: { reps: number }[] }[] }[] };
+      const seed = async () => {
+        const { useComboStore } = await import('@/stores/combo');
+        const { useAuthStore } = await import('@/stores/auth');
+        const { useChallengesStore } = await import('@/stores/challenges');
+        const { useCharacterStore } = await import('@/stores/character');
+        const s = useComboStore() as unknown as Record<string, unknown>;
+        s.list = [
+          {
+            ...groupCombo(),
+            config: { mode: 'group', groups: [{ slot: 'core', target: 6 }] },
+            legs: [
+              {
+                slot: 'core',
+                exercise_id: 'plank',
+                exercise_name: 'Gainage',
+                muscle_primary: 'abdominaux',
+                rep_weight: 1,
+                target: 0,
+                count_mode: 'sets',
+                hold: true,
+                sets: [],
+              },
+              {
+                slot: 'core',
+                exercise_id: 'raise_held',
+                exercise_name: 'Relevé tenu',
+                muscle_primary: 'abdominaux',
+                rep_weight: 1,
+                target: 0,
+                count_mode: 'sets',
+                hold: true,
+                sets: [],
+              },
+            ],
+          },
+        ];
+        s.loaded = true;
+        s.fetchMine = async () => s.list;
+        store = s as unknown as typeof store;
+        (useAuthStore() as unknown as Record<string, unknown>).user = { id: 'u1' };
+        const ch = useChallengesStore() as unknown as Record<string, unknown>;
+        ch.fetchMine = async () => [];
+        ch.fetchAchievements = async () => undefined;
+        ch.unlock = async () => undefined;
+        (useCharacterStore() as unknown as Record<string, unknown>).fetchMine = async () => undefined;
+      };
+      // Chrono, départ immédiat.
+      localStorage.setItem(
+        'muscu:hold:settings',
+        JSON.stringify({ ...DEFAULT_HOLD_SETTINGS, mode: 'chrono', prepSec: 0 }),
+      );
+      let html = '';
+      const err = await mountIt(Page, {}, undefined, seed, at, (h) => (html = h), async (host) => {
+        await settle();
+        const row = host.querySelector('[data-test="n-raise_held"]')!.closest('.cgb-leg')!;
+        const tap = async (t: string) => {
+          (row.querySelector(`[data-test="${t}"]`) as HTMLElement).click();
+          await nextTick();
+        };
+        vi.useFakeTimers();
+        try {
+          await tap('hold-start');
+          vi.advanceTimersByTime(20_000);
+          await nextTick();
+          await tap('hold-stop');
+          await tap('hold-review-ok');
+        } finally {
+          vi.useRealTimers();
+        }
+      }, true);
+      expect(err).toBeNull();
+      expect(html).toContain('data-test="hold-open"');
+      const legs = store!.list[0]!.legs;
+      expect(legs.find((l) => l.exercise_id === 'raise_held')!.sets!.map((x) => x.reps)).toEqual([20]);
+      expect(legs.find((l) => l.exercise_id === 'plank')!.sets).toEqual([]);
+    },
+    30_000,
+  );
+
+  // ⏱ Sans ＋ sur sa ligne, un exo en durée se saisit à la main depuis ses séries : le bouton doit
+  // ouvrir la fenêtre de saisie, sur les deux écrans.
+  it.each([
+    ['ComboDetailPage', () => import('@/pages/ComboDetailPage.vue'), '/session/g1'],
+    ['ChallengesPage', () => import('@/pages/ChallengesPage.vue'), '/?mode=combo'],
+  ] as const)(
+    '%s : « Saisir une durée à la main » ouvre la fenêtre de saisie',
+    async (_, load, at) => {
+      const { default: Page } = await load();
+      const seed = async () => {
+        const { useComboStore } = await import('@/stores/combo');
+        const { useChallengesStore } = await import('@/stores/challenges');
+        const { useCharacterStore } = await import('@/stores/character');
+        const s = useComboStore() as unknown as Record<string, unknown>;
+        s.list = [
+          {
+            ...groupCombo(),
+            config: { mode: 'group', groups: [{ slot: 'core', target: 6 }] },
+            legs: [
+              {
+                slot: 'core',
+                exercise_id: 'plank',
+                exercise_name: 'Gainage',
+                muscle_primary: 'abdominaux',
+                rep_weight: 1,
+                target: 0,
+                count_mode: 'sets',
+                hold: true,
+                sets: [],
+              },
+            ],
+          },
+        ];
+        s.loaded = true;
+        s.fetchMine = async () => s.list;
+        const ch = useChallengesStore() as unknown as Record<string, unknown>;
+        ch.fetchMine = async () => [];
+        ch.fetchAchievements = async () => undefined;
+        ch.unlock = async () => undefined;
+        (useCharacterStore() as unknown as Record<string, unknown>).fetchMine = async () => undefined;
+      };
+      const state = { before: '', after: '', title: '' };
+      const entry = (host: HTMLElement) => host.querySelector('.setlog-card')?.closest('q-dialog');
+      const err = await mountIt(
+        Page,
+        {},
+        undefined,
+        seed,
+        at,
+        undefined,
+        async (host) => {
+          await settle();
+          state.before = entry(host)?.getAttribute('model-value') ?? '';
+          (host.querySelector('[data-test="n-plank"]')!.closest('button') as HTMLElement).click();
+          await settle();
+          (host.querySelector('[data-test="hist-add"]') as HTMLElement).click();
+          await settle();
+          state.after = entry(host)?.getAttribute('model-value') ?? '';
+          state.title = host.querySelector('.setlog-card .sl-title')?.textContent ?? '';
+        },
+      );
+      expect(err).toBeNull();
+      expect(state.before).toBe('false');
+      expect(state.after).toBe('true');
+      expect(state.title).toBe('Gainage');
+    },
+    30_000,
+  );
+
   it('ChallengesPage (onglet 🎯) : les groupes, sans « Générer une séance »', async () => {
     const { default: ChallengesPage } = await import('@/pages/ChallengesPage.vue');
     const seed = async () => {

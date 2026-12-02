@@ -440,6 +440,7 @@
             :combo="activeCombo"
             :editable="activeCombo.status === 'active'"
             @add="(l: ComboLeg) => openSet(l, 1)"
+            @hold="doAddSeconds"
             @history="openHistory"
           />
           <template v-else>
@@ -605,6 +606,7 @@
       :combo="activeCombo"
       :editable="activeCombo?.status === 'active'"
       @edit="onHistoryEdit"
+      @add="onHistoryAdd"
     />
     <!-- ✏️ Corriger une série de tenue (secondes + lest), depuis l'historique. -->
     <HoldSetEditor
@@ -1123,6 +1125,11 @@ function onHistoryEdit(index: number) {
 function openHistory(leg: ComboLeg) {
   histLeg.value = leg;
   histOpen.value = true;
+}
+/** ⏱ « Saisir une durée à la main » depuis l'historique d'un exo en durée. */
+function onHistoryAdd(leg: ComboLeg) {
+  histOpen.value = false;
+  openSet(leg, 1);
 }
 
 // Barre principale = les 3 ÉTATS d'un challenge (sur une seule ligne).
