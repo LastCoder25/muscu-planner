@@ -464,7 +464,29 @@
 
       <!-- 🏝️ L'archipel, en haut à droite de la carte : l'île actuelle, et au toucher toutes
            les îles avec la fiche de celle qu'on choisit. -->
-      <ArchipelPanel v-if="!viewed" v-bind="archBind" v-on="archOn" />
+      <ArchipelPanel v-if="!viewed" v-bind="archBind" inset v-on="archOn" />
+
+      <!-- 🚀 RELANCE RAPIDE, épinglée dans le coin en haut à droite (demandé) : calcule et envoie les
+           expéditions avec les derniers critères du planificateur (seuil, priorités, points ennemis,
+           armées…), sans relecture. Grisée tant que personne ne peut partir ou qu'un calcul tourne. -->
+      <button
+        v-if="!viewed"
+        type="button"
+        class="quick-plan"
+        :class="{ busy: planner.running.value || !!planner.launching.value }"
+        :disabled="
+          planner.running.value ||
+          !!planner.launching.value ||
+          !!planner.sending.value ||
+          planner.nothingToPlan.value
+        "
+        :aria-label="`Relancer les expéditions : ${planner.criteria.value}`"
+        :title="`Relancer et envoyer : ${planner.criteria.value}`"
+        data-test="quick-plan"
+        @click="planner.quickRelaunch()"
+      >
+        <span aria-hidden="true">🚀</span>
+      </button>
 
       <!-- Zoom -->
       <div class="zoom-ctl">
@@ -482,7 +504,6 @@
       <div
         v-if="overlay && !viewed"
         class="map-overlay"
-        :class="{ compact: overlay === 'absence' }"
         role="dialog"
         :aria-label="overlayTitle"
       >
@@ -508,14 +529,6 @@
             @attack="(p: Poi) => ((overlay = null), openAttack(p))"
           />
         </template>
-        <AbsenceCard
-          v-else-if="overlay === 'absence' && absence"
-          :summary="absence"
-          :away="coarseNow - absenceSince"
-          :relaunch="absenceRelaunch"
-          @plan="overlay = 'plan'"
-          @close="overlay = null"
-        />
         <ExpeditionPlanner
           v-else-if="overlay === 'plan' || overlay === 'repart'"
           :key="overlay"
@@ -1869,16 +1882,7 @@ import CrossingSheet from '@/components/CrossingSheet.vue';
 import CrossingScene from '@/components/CrossingScene.vue';
 import TripsPanel, { type MapTrip } from '@/components/TripsPanel.vue';
 import ExpeditionPlanner from '@/components/ExpeditionPlanner.vue';
-import AbsenceCard from '@/components/AbsenceCard.vue';
 import { claimRetryKey, dailyStatesFor, dueObjectives, rewardView } from '@/lib/dailyObjectives';
-import {
-  ABSENCE_MIN_MS,
-  absenceWatchStep,
-  absenceShownOnReturn,
-  absenceSummary,
-  isAbsence,
-  type RelaunchInput,
-} from '@/lib/absenceSummary';
 import { pantheonLights } from '@/lib/pantheonLights';
 import { normalizeRuneBank } from '@/lib/runeBank';
 import { useExpeditionPlanner, type PlannerRow } from '@/composables/useExpeditionPlanner';
@@ -4822,7 +4826,7 @@ function dimmed(p: Poi): boolean {
 
 /** 🗂️ Les tuiles affichées PAR-DESSUS la carte (cf. le gabarit) : expéditions ou places
  *  fortes. Plus rien ne s'affiche sous la carte (demandé). */
-type MapPanel = 'trips' | 'ctl' | 'plan' | 'repart' | 'absence';
+type MapPanel = 'trips' | 'ctl' | 'plan' | 'repart';
 const overlay = ref<MapPanel | null>(null);
 // 📏 Ouvrir une liste re-mesure la carte : si le haut de la page a bougé depuis le montage
 // (un bandeau apparu puis parti), la liste s'arrêtait trop haut au-dessus des ronds du bas.
@@ -4832,13 +4836,11 @@ watch(overlay, (o) => {
 const overlayTitle = computed(() =>
   overlay.value === 'ctl'
     ? '🏰 Places fortes'
-    : overlay.value === 'absence'
-      ? '📋 Pendant ton absence'
-      : overlay.value === 'plan'
-        ? '🪄 Planifier des expéditions'
-        : overlay.value === 'repart'
-          ? '👥 Répartir l’effectif'
-          : '🧭 Expéditions',
+    : overlay.value === 'plan'
+      ? '🪄 Planifier des expéditions'
+      : overlay.value === 'repart'
+        ? '👥 Répartir l’effectif'
+        : '🧭 Expéditions',
 );
 function toggleOverlay(id: MapPanel) {
   overlay.value = overlay.value === id ? null : id;
@@ -6582,72 +6584,6 @@ watch(
   { immediate: true },
 );
 
-// ── 📋 PENDANT TON ABSENCE ───────────────────────────────────────────────────────────────
-// La dernière visite vit dans le navigateur (par appareil) : aucune donnée de jeu en plus. Le
-// résumé additionne les rapports de la boîte 📬 tombés depuis (`absenceSummary`) ; il s'ouvre
-// UNE fois par absence (au montage, ou au retour d'un onglet resté caché ≥ 30 min), se range
-// d'un geste, et la visite est alors datée.
-const SEEN_KEY = 'muscu:map:lastSeen';
-function readSeen(): number {
-  try {
-    const v = Number(localStorage.getItem(SEEN_KEY));
-    return Number.isFinite(v) && v > 0 ? v : 0;
-  } catch {
-    return 0;
-  }
-}
-function writeSeen(t: number) {
-  try {
-    localStorage.setItem(SEEN_KEY, String(t));
-  } catch {
-    /* navigation privée : pas de résumé, rien de cassé */
-  }
-}
-const absenceSince = ref(readSeen());
-const absence = computed(() =>
-  isAbsence(absenceSince.value, coarseNow.value)
-    ? absenceSummary(char.row?.messages ?? [], absenceSince.value, coarseNow.value)
-    : null,
-);
-/** Ce qui est à relancer : les mêmes effectifs et lieux que le planificateur lit. */
-const absenceRelaunch = computed<RelaunchInput>(() => ({
-  champions: freeStable.value.length,
-  heroFree: planner.heroFree.value,
-  places: plannerTargets.value.length,
-}));
-let absenceShown = false;
-watch(
-  absence,
-  (a) => {
-    // Plus rien à résumer : le panneau ouvert se ferme (sinon un autre panneau prend sa place).
-    // ⚠️ Fermée par péremption, la tuile n'est plus « montrée » : le résumé qui reviendra
-    // (horloge rattrapée) doit la rouvrir. Rangée par le joueur, elle ne revient pas.
-    const step = absenceWatchStep(overlay.value, a, absenceShown, !!viewed.value);
-    absenceShown = step.shown;
-    overlay.value = step.overlay as typeof overlay.value;
-  },
-  { immediate: true },
-);
-// Rangée (✕, « Ranger », ou un autre panneau ouvert) : la visite est datée.
-watch(overlay, (o, prev) => {
-  if (prev === 'absence' && o !== 'absence') writeSeen(Date.now());
-});
-let hiddenAt = 0;
-function onVisibility() {
-  if (document.visibilityState === 'hidden') {
-    hiddenAt = Date.now();
-    writeSeen(hiddenAt);
-  } else if (hiddenAt && Date.now() - hiddenAt >= ABSENCE_MIN_MS) {
-    absenceSince.value = hiddenAt;
-    absenceShown = absenceShownOnReturn(overlay.value);
-  }
-}
-document.addEventListener('visibilitychange', onVisibility);
-onUnmounted(() => {
-  document.removeEventListener('visibilitychange', onVisibility);
-  writeSeen(Date.now());
-});
-
 onMounted(async () => {
   // La carte est tenue à jour par l'Aventure qui l'héberge (`expeSyncMap` dans sa boucle).
   if (auth.user?.id && !char.row) await char.fetchMine().catch(() => undefined);
@@ -7616,6 +7552,41 @@ onUnmounted(() => {
    tuiles, bas 16 px + 48 px de haut) : la carte finit pile en bas de l'écran, et à 8 px du bas
    le « + » passait sous le ↕️ (signalé, vu au banc à 344/390/600 px). Décaler la rangée vers
    la gauche ne tient pas à 344 px : elle buterait sur la barre ⚡/🔙/✕ du voyage touché. */
+/* 🚀 Relance rapide : un rond de 44 px dans le coin haut droit ; l'archipel se décale à sa gauche. */
+.quick-plan {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--accent);
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.quick-plan:disabled {
+  opacity: 0.45;
+  cursor: default;
+  border-color: var(--line);
+}
+.quick-plan.busy {
+  animation: quick-pulse 1s ease-in-out infinite;
+}
+@keyframes quick-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-plan.busy {
+    animation: none;
+  }
+}
 .zoom-ctl {
   position: absolute;
   right: 8px;
@@ -7661,11 +7632,6 @@ onUnmounted(() => {
   border-radius: 14px;
   background: var(--bg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-}
-/* 📋 Une tuile courte (résumé d'absence) : elle épouse son contenu au lieu de couvrir la carte. */
-.map-overlay.compact {
-  bottom: auto;
-  max-height: calc(100% - 128px);
 }
 .mo-head {
   position: sticky;

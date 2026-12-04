@@ -273,7 +273,9 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     () => heroFree.value || poolInfo.value.base + poolInfo.value.garrison > 0,
   );
 
-  async function compute() {
+  /** `launch` : envoyer le plan sans relecture, cette fois seulement (relance rapide). ⚠️ Un booléen, pas
+   *  un objet : `compute` sert de gestionnaire de clic, qui lui passerait l'événement. */
+  async function computePlan(launch: boolean) {
     const me = ++run;
     running.value = true;
     progress.value = 0;
@@ -444,7 +446,7 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
       }));
       unreachable.value = res.unreachable;
       progress.value = 1;
-      if (autoLaunch.value && built.length && !launching.value) auto = built;
+      if ((autoLaunch.value || launch) && built.length && !launching.value) auto = built;
       else rows.value = built;
     } finally {
       if (me === run) running.value = false;
@@ -766,6 +768,41 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
 
   /** Le départ automatique : tout part, sans liste. Seuls les refus s'affichent ensuite ; ce
    *  qui est parti est DIT (aucun clic derrière lequel l'attendre). */
+  const compute = () => computePlan(false);
+
+  /** Les critères du dernier réglage, en une ligne (bulle du bouton de relance rapide). */
+  const criteria = computed(() => {
+    const names: Record<PlanMode, string> = {
+      events: 'Lieux',
+      xp: 'XP',
+      rifts: 'Failles',
+      harvest: 'Récoltes',
+    };
+    return [
+      `${threshold.value} %`,
+      modes.value.map((m) => names[m]).join(' → '),
+      withControls.value ? 'points ennemis' : '',
+      withArmies.value ? 'armées en marche' : '',
+      allowedSupplies.value.length ? 'consommables' : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  });
+  /** 🚀 RELANCE RAPIDE (demandé : « un bouton qui relance la simulation et l'envoi des troupes avec
+   *  les derniers critères »). Les critères sont déjà ceux que le panneau mémorise (seuil, ordre
+   *  des priorités, points ennemis, armées, consommables) : on calcule et on envoie, sans relecture,
+   *  UNE fois — la case « départ automatique » n'est pas modifiée. Le même chemin d'envoi
+   *  (`sendParty`) : mêmes refus. Rien à proposer : on le dit. */
+  async function quickRelaunch() {
+    if (running.value || launching.value || sending.value) return;
+    await computePlan(true);
+    if (!sentCount.value && !rows.value?.length)
+      $q.notify({
+        type: 'info',
+        message: 'Aucune expédition possible avec tes critères du moment',
+      });
+  }
+
   async function launchAllAuto(list: readonly PlannerRow[], me: number) {
     const out = await sendAll(list, () => undefined);
     if (!out) return;
@@ -809,6 +846,8 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     withHero,
     withControls,
     withArmies,
+    criteria,
+    quickRelaunch,
     supplyStock,
     toggleSupply,
     heroFree,

@@ -6,7 +6,7 @@
   qui s'ouvre sur l'île où l'on est. ⚠️ Replié à chaque ouverture : la carte passe avant.
 -->
 <template>
-  <div class="arch" :class="{ open }">
+  <div class="arch" :class="{ open, inset }">
     <button
       type="button"
       class="arch-cur"
@@ -434,6 +434,8 @@ import type {
 
 const props = defineProps<{
   island: Island | null;
+  /** Laisse le coin haut droit à un bouton épinglé (44 px) : l'archipel se décale à sa gauche. */
+  inset?: boolean;
   busy?: boolean;
   /** 🏝️ Où en est la conquête de l'île active (`islandConquest`). */
   conquest?: {
@@ -579,6 +581,10 @@ const islandCapRank = computed(() =>
   flex-direction: column;
   align-items: flex-end;
   max-width: calc(100% - 16px);
+}
+.arch.inset {
+  right: 60px;
+  max-width: calc(100% - 68px);
 }
 .arch-cur {
   display: flex;
