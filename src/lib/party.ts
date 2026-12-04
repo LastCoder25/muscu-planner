@@ -157,6 +157,30 @@ export function interceptTooLate(
   return isWarbandPoi(poi) && now + legMin * 60_000 >= poi.expiresAt;
 }
 
+/**
+ * 🪄⚔️ LE RENDEZ-VOUS D'UN VOYAGE PLANIFIÉ — la règle de l'ENVOI, rejouée à l'identique (store :
+ * `interceptLeg` pour un seul groupe, `meetAll` pour une attaque combinée, puis le refus
+ * « trop tard »). `legOfs` = le trajet de chaque groupe (un par point de départ). Un lieu
+ * immobile : le plus long trajet, jamais trop tard. `min` = l'aller (le retour vaut l'aller) ;
+ * `late` = l'armée atteindra sa cible avant qu'on la rejoigne (le store refuserait le départ).
+ * ⚠️ Le planificateur ne recopie rien : s'il proposait une interception que « Lancer » refuse,
+ * l'utilisateur verrait des départs fantômes.
+ */
+export function plannedMeet(
+  poi: Poi,
+  now: number,
+  legOfs: readonly ((p: Poi) => number)[],
+): { poi: Poi; min: number; late: boolean } {
+  if (!isWarbandPoi(poi))
+    return { poi, min: Math.max(1, ...legOfs.map((f) => f(poi))), late: false };
+  if (legOfs.length === 1) {
+    const m = interceptLeg(poi, now, legOfs[0]!);
+    return { poi: m.poi, min: m.legMin, late: interceptTooLate(poi, now, m.legMin) };
+  }
+  const m = meetAll(poi, now, legOfs);
+  return { poi: m.poi, min: m.min, late: !m.joined || interceptTooLate(poi, now, m.min) };
+}
+
 /** Une aide qui raccourcit le trajet d'un membre (des rations 🥖, un éclaireur 🧭 parti du
  *  même lieu…) : `legOf` est son trajet AVEC cette aide. */
 export interface InterceptAid {

@@ -85,6 +85,28 @@
         le héros rentre toujours.
       </p>
     </div>
+    <!-- ⚔️ Les armées ennemies EN MARCHE : éteint par défaut (le rendez-vous bouge à chaque minute). -->
+    <div v-if="section === 'plan'" class="pl-row">
+      <span class="pl-lab">Armées</span>
+      <div class="pl-chips">
+        <button
+          type="button"
+          class="pl-chip"
+          :class="{ on: withArmies }"
+          :aria-pressed="withArmies"
+          data-test="with-armies"
+          title="Proposer aussi d'intercepter les armées ennemies en marche"
+          @click="withArmies = !withArmies"
+        >
+          ⚔️ En marche
+        </button>
+      </div>
+      <p v-if="withArmies" class="pl-note" data-test="with-armies-note">
+        Une armée avance pendant qu'on la rejoint : le plan vise le point où on la croise, et
+        n'écarte que les équipes qui arriveraient trop tard. Sa durée est celle de ce rendez-vous à
+        l'instant du calcul.
+      </p>
+    </div>
     <!-- 🚀 Départ automatique : au calcul terminé, tout part sans relecture. Éteint par défaut. -->
     <div v-if="section === 'plan'" class="pl-row">
       <span class="pl-lab">Lancement</span>
@@ -393,8 +415,8 @@
       </template>
     </template>
     <p v-if="section === 'plan'" class="pl-note">
-      Lieux fixes ennemis et armées en marche ne sont pas proposés : ce sont des choix à faire lieu
-      par lieu.
+      Lieux fixes ennemis et armées en marche ne sont proposés que pastille allumée ; sinon ce sont
+      des choix à faire lieu par lieu.
     </p>
   </div>
 </template>
@@ -433,6 +455,7 @@ const {
   autoLaunch,
   withHero,
   withControls,
+  withArmies,
   supplyStock,
   toggleSupply,
   heroFree,

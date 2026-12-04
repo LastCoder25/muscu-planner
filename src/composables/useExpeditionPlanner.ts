@@ -13,7 +13,7 @@ import {
 } from '@/lib/caravan';
 import { combatPowerRaw, type Combatant } from '@/lib/combat';
 import { deployAnchors, legFromSpot, readyGarrisons } from '@/lib/controlRoutes';
-import { dwellMsFor, HARVEST_TYPES, type Poi } from '@/lib/expedition';
+import { dwellMsFor, HARVEST_TYPES, isWarbandPoi, type Poi } from '@/lib/expedition';
 import { mapOutpostLevel } from '@/lib/archipelago';
 import { buildDeploymentAsync } from '@/lib/deployPlan';
 import {
@@ -32,6 +32,7 @@ import {
   partyHeroBlocker,
   partyLegMin,
   partySendBlocker,
+  plannedMeet,
   supplyTarget,
   usefulSupplies,
 } from '@/lib/party';
@@ -70,6 +71,7 @@ const MODE_KEY = 'muscu:planner:mode';
 const SUPPLY_KEY = 'muscu:planner:supplies';
 const AUTO_KEY = 'muscu:planner:autolaunch';
 const CONTROLS_KEY = 'muscu:planner:controls';
+const ARMIES_KEY = 'muscu:planner:armies';
 
 /** 🕳️ Mode « Failles » : seulement les failles, la plus urgente d'abord ; 💰 mode « Récoltes » :
  *  seulement les lieux de récolte ; sinon tous les lieux. */
@@ -175,9 +177,17 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
    *  qu'un départ automatique ne doit pas faire sans qu'il l'ait voulu. */
   const withControls = ref(readStr(CONTROLS_KEY) === '1');
   watch(withControls, (v) => save(CONTROLS_KEY, v ? '1' : '0'));
-  /** Les cibles du calcul : celles de la page, moins les points ennemis tant que c'est éteint. */
+  /** ⚔️ Proposer aussi les ARMÉES ENNEMIES EN MARCHE (interceptions). Éteint par défaut : une armée
+   *  avance pendant qu'on la rejoint, le rendez-vous (et donc la durée) change à chaque minute, et
+   *  l'intercepter est un choix tactique que le joueur fait à la place du plan « lieux ». */
+  const withArmies = ref(readStr(ARMIES_KEY) === '1');
+  watch(withArmies, (v) => save(ARMIES_KEY, v ? '1' : '0'));
+  /** Les cibles du calcul : celles de la page, moins les points ennemis et les armées en marche
+   *  tant que leur pastille est éteinte. */
   const targets = computed(() =>
-    ctx.targets.value.filter((p) => withControls.value || p.type !== 'control'),
+    ctx.targets.value.filter(
+      (p) => (withControls.value || p.type !== 'control') && (withArmies.value || !isWarbandPoi(p)),
+    ),
   );
   watch(threshold, (v) => save(THRESHOLD_KEY, String(v)));
   watch(modes, (v) => save(MODE_KEY, v.join(',')));
@@ -315,6 +325,20 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
         return [...by];
       };
       const targetsOf = (m: PlanMode) => planTargets(targets.value, m);
+      /** Le trajet de chaque groupe de l'équipe (un par point de départ), depuis chez lui. */
+      const legOfsOf = (us: PlanUnit[], kit: readonly string[]) =>
+        groupsOf(us).map(([origin, g]) => {
+          const advs = advsOf(g);
+          const legOf = (p: Poi) =>
+            partyLegMin(p, advs, {
+              hero: hasHero(g),
+              travelMult: ctx.travelMult.value,
+              gearSpeed: advGearRoles(advs, road.advGear).speed,
+              supplies: kit as readonly SupplyId[],
+            });
+          const from = points.get(origin);
+          return from ? (p: Poi) => legFromSpot(p, from, legOf) : legOf;
+        });
       // La barre couvre l'ensemble des passes : jamais de retour à 0 entre deux.
       const total = Math.max(
         1,
@@ -345,14 +369,10 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
             const h = hasHero(us);
             if (h && partyHeroBlocker({ onExpedition: false, healMs: 0, outpost: true, poi: t }))
               return false;
-            return !partySendBlocker(
-              withRiftCut(t, base),
-              advsOf(us).length,
-              h,
-              ctx.cap.value,
-              1,
-              now,
-            );
+            if (partySendBlocker(withRiftCut(t, base), advsOf(us).length, h, ctx.cap.value, 1, now))
+              return false;
+            // ⚔️ Une armée en marche : « trop tard » = le store refuserait ce départ.
+            return !plannedMeet(t, now, legOfsOf(us, [])).late;
           },
           // 🎒 Les consommables autorisés qui SERVENT là (le planificateur n'en retient que le
           // minimum, et seulement si l'effectif ne passe pas le seuil)
@@ -373,20 +393,11 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
             ),
           // ⚔️ Plusieurs points de départ (attaque combinée) : chaque groupe à son pas, depuis
           // chez lui ; tout le monde arrive ensemble, donc l'aller-retour du plus lent.
+          // ⚔️ Une armée en marche : l'aller est celui du RENDEZ-VOUS (`plannedMeet`), pas du lieu
+          // où on l'a vue ; le retour vaut l'aller.
           tripMin: (t, us, kit) =>
             plannedTripMin(
-              groupsOf(us).map(([origin, g]) => {
-                const advs = advsOf(g);
-                const legOf = (p: Poi) =>
-                  partyLegMin(p, advs, {
-                    hero: hasHero(g),
-                    travelMult: ctx.travelMult.value,
-                    gearSpeed: advGearRoles(advs, road.advGear).speed,
-                    supplies: sup(kit),
-                  });
-                const from = points.get(origin);
-                return 2 * (from ? legFromSpot(t, from, legOf) : legOf(t));
-              }),
+              [2 * plannedMeet(t, now, legOfsOf(us, kit)).min],
               dwellMsFor(t, advsOf(us).length),
             ),
           // 🧑‍✈️ Seule l'XP que chacun peut ENCORE prendre (`advXpRoom`) : un champion qui a
@@ -627,7 +638,10 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     unreachable.value = [];
     sentCount.value = 0;
   }
-  watch([threshold, modes, withGarrisons, withHero, withControls, allowedSupplies], reset);
+  watch(
+    [threshold, modes, withGarrisons, withHero, withControls, withArmies, allowedSupplies],
+    reset,
+  );
   // ⚔️ Un lieu attaqué depuis le calcul (envoi manuel, héros seul) quitte les cibles : sa
   // proposition s'efface, le reste du plan tient (`withoutEngaged`).
   watch(
@@ -794,6 +808,7 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     autoLaunch,
     withHero,
     withControls,
+    withArmies,
     supplyStock,
     toggleSupply,
     heroFree,

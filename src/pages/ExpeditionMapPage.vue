@@ -6458,7 +6458,9 @@ const fortressOddsKey = computed(() =>
  *  que le grisage, `dimmed`), sans voyage déjà en route vers eux. ⚠️ Les lieux fixes ennemis (hors
  *  forteresse, `plannableControl`) y figurent, mais le planificateur ne les PROPOSE que si sa
  *  pastille « 🏰 Points ennemis » est allumée (les prendre poste des champions : un choix du
- *  joueur). Jamais les armées en marche (rendez-vous calculé à l'envoi) : `placePois` les exclut. */
+ *  joueur). les armées en marche (`armyPois`) y figurent aussi, mais le planificateur ne les propose que
+ *  si sa pastille « ⚔️ Armées en marche » est allumée (le rendez-vous se calcule comme à l'envoi,
+ *  `plannedMeet`). */
 const plannerTargets = computed(() => {
   const busy = new Set(travelersOnMap.value.map((v) => v.poi.id));
   // 🧝 Le héros parti SEUL n'est pas dans `travelersOnMap` (il se dessine à part) : son lieu
@@ -6466,7 +6468,7 @@ const plannerTargets = computed(() => {
   // cours d'attaque »).
   const a = active.value;
   if (a && coarseNow.value < a.returnAt) busy.add(a.poi.id);
-  return placePois.value.filter(
+  return [...placePois.value, ...armyPois.value].filter(
     (p) =>
       PARTY_TARGETS.has(p.type) &&
       (p.type !== 'control' || plannableControl(p)) &&
