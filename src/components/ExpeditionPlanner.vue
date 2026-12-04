@@ -47,141 +47,114 @@
       </p>
     </div>
 
-    <div v-if="section === 'plan'" class="pl-row">
-      <span class="pl-lab">🎯 Réussite au moins</span>
-      <!-- Les cinq seuils sur UNE ligne, à toutes les largeurs (colonnes égales, pas de retour). -->
-      <div class="pl-chips pl-fit">
-        <button
-          v-for="t in THRESHOLDS"
-          :key="t"
-          type="button"
-          class="pl-chip"
-          :class="{ on: threshold === t }"
-          @click="threshold = t"
-        >
-          {{ t }} %
-        </button>
+    <!-- ⚙️ LES RÉGLAGES, REGROUPÉS (2026-12-05, demandé : épurer) : une seule carte au lieu de six
+         rangées ; les options facultatives sont des pastilles sur UNE rangée, leur explication
+         n'apparaît que quand on les allume. -->
+    <div v-if="section === 'plan'" class="pl-card">
+      <div class="pl-row">
+        <span class="pl-lab">🎯 Réussite au moins</span>
+        <!-- Les cinq seuils sur UNE ligne, à toutes les largeurs (colonnes égales, pas de retour). -->
+        <div class="pl-chips pl-fit">
+          <button
+            v-for="t in THRESHOLDS"
+            :key="t"
+            type="button"
+            class="pl-chip"
+            :class="{ on: threshold === t }"
+            :aria-pressed="threshold === t"
+            @click="threshold = t"
+          >
+            {{ t }} %
+          </button>
+        </div>
       </div>
-    </div>
-    <!-- 🏰 Les points de contrôle ENNEMIS (hors forteresse) : éteint par défaut, car en prendre un
-         poste des champions en garnison. -->
-    <div v-if="section === 'plan'" class="pl-row">
-      <span class="pl-lab">Lieux fixes</span>
-      <div class="pl-chips">
-        <button
-          type="button"
-          class="pl-chip"
-          :class="{ on: withControls }"
-          :aria-pressed="withControls"
-          data-test="with-controls"
-          title="Proposer aussi les points de contrôle ennemis, forteresse exceptée"
-          @click="withControls = !withControls"
-        >
-          🏰 Points ennemis
-        </button>
+      <!-- Les options facultatives (toutes éteintes par défaut). -->
+      <div class="pl-row">
+        <span class="pl-lab">Inclure aussi</span>
+        <div class="pl-chips">
+          <!-- 🏰 Les points de contrôle ENNEMIS (hors forteresse) : en prendre un poste des champions. -->
+          <button
+            type="button"
+            class="pl-chip"
+            :class="{ on: withControls }"
+            :aria-pressed="withControls"
+            data-test="with-controls"
+            title="Proposer aussi les points de contrôle ennemis, forteresse exceptée"
+            @click="withControls = !withControls"
+          >
+            🏰 Points ennemis
+          </button>
+          <!-- ⚔️ Les armées ennemies EN MARCHE (le rendez-vous bouge à chaque minute). -->
+          <button
+            type="button"
+            class="pl-chip"
+            :class="{ on: withArmies }"
+            :aria-pressed="withArmies"
+            data-test="with-armies"
+            title="Proposer aussi d'intercepter les armées ennemies en marche"
+            @click="withArmies = !withArmies"
+          >
+            ⚔️ En marche
+          </button>
+          <!-- 🎖️ Les QUÊTES personnelles : le champion part en tête, sans le héros. -->
+          <button
+            type="button"
+            class="pl-chip"
+            :class="{ on: withQuests }"
+            :aria-pressed="withQuests"
+            data-test="with-quests"
+            title="Faire avancer les quêtes personnelles : le champion de la quête part en tête, sans le héros"
+            @click="withQuests = !withQuests"
+          >
+            🎖️ Quêtes
+          </button>
+        </div>
+        <p v-if="withControls" class="pl-note" data-test="with-controls-note">
+          🏰 Les champions qui prennent un point y restent en garnison (les places du point, au
+          plus) ; le héros rentre toujours.
+        </p>
+        <p v-if="withArmies" class="pl-note" data-test="with-armies-note">
+          ⚔️ Une armée avance pendant qu'on la rejoint : le plan vise le point où on la croise, et
+          n'écarte que les équipes qui arriveraient trop tard. Sa durée est celle de ce rendez-vous
+          à l'instant du calcul.
+        </p>
+        <p v-if="withQuests" class="pl-note" data-test="with-quests-note">
+          🎖️ Chaque champion qui a une quête non terminée part EN TÊTE, sans le héros (sa victoire
+          n'est comptée qu'ainsi), sur le lieu qui compte le plus proche où l'équipe passe le seuil.
+        </p>
       </div>
-      <p v-if="withControls" class="pl-note" data-test="with-controls-note">
-        Les champions qui prennent un point y restent en garnison (les places du point, au plus) ;
-        le héros rentre toujours.
-      </p>
-    </div>
-    <!-- ⚔️ Les armées ennemies EN MARCHE : éteint par défaut (le rendez-vous bouge à chaque minute). -->
-    <div v-if="section === 'plan'" class="pl-row">
-      <span class="pl-lab">Armées</span>
-      <div class="pl-chips">
+      <!-- 🎒 LES CONSOMMABLES DANS LES SIMULATIONS (demandé) : on coche ceux qu'on accepte
+           d'engager ; une expédition n'en emporte que si son effectif ne passe pas le seuil
+           (attaque et embuscades), et alors le minimum, tant qu'il en reste en stock — son
+           🎯 % et son trajet les comptent. Rien de coché = aucun. -->
+      <div v-if="supplyStock.length" class="pl-row">
+        <!-- Replié par défaut (demandé) : l'en-tête dit combien sont engagés, les cochés comptent
+             même repliés. -->
         <button
           type="button"
-          class="pl-chip"
-          :class="{ on: withArmies }"
-          :aria-pressed="withArmies"
-          data-test="with-armies"
-          title="Proposer aussi d'intercepter les armées ennemies en marche"
-          @click="withArmies = !withArmies"
+          class="pl-fold"
+          :aria-expanded="suppliesOpen"
+          aria-controls="pl-supplies"
+          data-test="supplies-toggle"
+          @click="suppliesOpen = !suppliesOpen"
         >
-          ⚔️ En marche
+          <span>🎒 Consommables · {{ engagedLabel }}</span>
+          <span aria-hidden="true">{{ suppliesOpen ? '▴' : '▾' }}</span>
         </button>
-      </div>
-      <p v-if="withArmies" class="pl-note" data-test="with-armies-note">
-        Une armée avance pendant qu'on la rejoint : le plan vise le point où on la croise, et
-        n'écarte que les équipes qui arriveraient trop tard. Sa durée est celle de ce rendez-vous à
-        l'instant du calcul.
-      </p>
-    </div>
-    <!-- 🎖️ Les QUÊTES personnelles des champions : éteint par défaut (ces champions partent en tête,
-         sans le héros, et ne servent plus au plan ordinaire). -->
-    <div v-if="section === 'plan'" class="pl-row">
-      <span class="pl-lab">Quêtes</span>
-      <div class="pl-chips">
-        <button
-          type="button"
-          class="pl-chip"
-          :class="{ on: withQuests }"
-          :aria-pressed="withQuests"
-          data-test="with-quests"
-          title="Faire avancer les quêtes personnelles : le champion de la quête part en tête, sans le héros"
-          @click="withQuests = !withQuests"
-        >
-          🎖️ Faire avancer
-        </button>
-      </div>
-      <p v-if="withQuests" class="pl-note" data-test="with-quests-note">
-        Chaque champion qui a une quête non terminée part EN TÊTE, sans le héros (sa victoire n'est
-        comptée qu'ainsi), sur le lieu qui compte le plus proche où l'équipe passe le seuil.
-      </p>
-    </div>
-    <!-- 🚀 Départ automatique : au calcul terminé, tout part sans relecture. Éteint par défaut. -->
-    <div v-if="section === 'plan'" class="pl-row">
-      <span class="pl-lab">Lancement</span>
-      <div class="pl-chips">
-        <button
-          type="button"
-          class="pl-chip"
-          :class="{ on: autoLaunch }"
-          :aria-pressed="autoLaunch"
-          data-test="auto-launch"
-          title="Les expéditions proposées partent dès que le calcul est fini, sans que tu les relises"
-          @click="autoLaunch = !autoLaunch"
-        >
-          🚀 Lancer dès que c’est calculé
-        </button>
-      </div>
-      <p v-if="autoLaunch" class="pl-note" data-test="auto-launch-note">
-        Les départs ne s’annulent pas : relis tes réglages (réussite, consommables) avant de
-        calculer.
-      </p>
-    </div>
-
-    <!-- 🎒 LES CONSOMMABLES DANS LES SIMULATIONS (demandé) : on coche ceux qu'on accepte
-         d'engager ; une expédition n'en emporte que si son effectif ne passe pas le seuil
-         (attaque et embuscades), et alors le minimum, tant qu'il en reste en stock — son
-         🎯 % et son trajet les comptent. Rien de coché = aucun. -->
-    <div v-if="section === 'plan' && supplyStock.length" class="pl-row">
-      <!-- Replié par défaut (demandé) : l'en-tête dit combien sont engagés, les cochés comptent
-           même repliés. -->
-      <button
-        type="button"
-        class="pl-fold"
-        :aria-expanded="suppliesOpen"
-        aria-controls="pl-supplies"
-        data-test="supplies-toggle"
-        @click="suppliesOpen = !suppliesOpen"
-      >
-        <span>🎒 Consommables · {{ engagedLabel }}</span>
-        <span aria-hidden="true">{{ suppliesOpen ? '▴' : '▾' }}</span>
-      </button>
-      <div v-if="suppliesOpen" id="pl-supplies" class="pl-chips" data-test="supplies-body">
-        <button
-          v-for="s in supplyStock"
-          :key="s.id"
-          type="button"
-          class="pl-chip"
-          :class="{ on: s.on }"
-          :aria-pressed="s.on"
-          :title="`${s.def.name} — ${s.def.what}`"
-          @click="toggleSupply(s.id)"
-        >
-          {{ s.def.emoji }} {{ s.def.name }} <span class="pl-n">×{{ s.n }}</span>
-        </button>
+        <div v-if="suppliesOpen" id="pl-supplies" class="pl-chips" data-test="supplies-body">
+          <button
+            v-for="s in supplyStock"
+            :key="s.id"
+            type="button"
+            class="pl-chip"
+            :class="{ on: s.on }"
+            :aria-pressed="s.on"
+            :title="`${s.def.name} — ${s.def.what}`"
+            @click="toggleSupply(s.id)"
+          >
+            {{ s.def.emoji }} {{ s.def.name }} <span class="pl-n">×{{ s.n }}</span>
+          </button>
+        </div>
       </div>
     </div>
     <p v-if="section === 'plan'" class="pl-pool">
@@ -192,6 +165,25 @@
         · {{ poolInfo.garrison }} en garnison prêt{{ poolInfo.garrison > 1 ? 's' : '' }}</template
       ><template v-if="withHero && heroFree"> · 🧝 héros</template>
     </p>
+    <!-- 🚀 Départ automatique : au calcul terminé, tout part sans relecture. Éteint par défaut. -->
+    <div v-if="section === 'plan'" class="pl-auto">
+      <button
+        type="button"
+        class="pl-switch"
+        :class="{ on: autoLaunch }"
+        :aria-pressed="autoLaunch"
+        data-test="auto-launch"
+        title="Les expéditions proposées partent dès que le calcul est fini, sans que tu les relises"
+        @click="autoLaunch = !autoLaunch"
+      >
+        <span class="ps-track" aria-hidden="true"><span class="ps-knob" /></span>
+        <span class="ps-txt">🚀 Lancer dès que c’est calculé</span>
+      </button>
+      <p v-if="autoLaunch" class="pl-note" data-test="auto-launch-note">
+        Les départs ne s’annulent pas : relis tes réglages (réussite, consommables) avant de
+        calculer.
+      </p>
+    </div>
     <div class="pl-gos">
       <button
         v-if="section === 'plan'"
@@ -346,8 +338,10 @@
                 :title="r.supplies.map((id) => SUPPLIES[id].name).join(' · ')"
                 >🎒 {{ r.supplies.map((id) => SUPPLIES[id].emoji).join('') }}</span
               >
+            </div>
+            <div class="pt-acts">
               <!-- 🔎 OUVRIR (demandé) : le lieu s'affiche comme un envoi manuel, l'équipe proposée
-                   déjà cochée — on y choisit les consommables, puis on lance d'ici-là. -->
+                 déjà cochée — on y choisit les consommables, puis on lance d'ici-là. -->
               <button
                 type="button"
                 class="pt-open"
@@ -595,7 +589,7 @@ const placeOf = (p: Poi | null) => (p ? `${poiEmo(p)} ${poiLabel(p)}` : '🏠 Ba
 .xp-plan {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   padding: 2px 2px 8px;
 }
 .pl-modes {
@@ -645,6 +639,15 @@ const placeOf = (p: Poi | null) => (p ? `${poiEmo(p)} ${poiLabel(p)}` : '🏠 Ba
   font-weight: 800;
   color: var(--accent);
 }
+.pl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
 .pl-fold {
   display: flex;
   align-items: center;
@@ -686,7 +689,7 @@ const placeOf = (p: Poi | null) => (p ? `${poiEmo(p)} ${poiLabel(p)}` : '🏠 Ba
   }
 }
 .pl-chip {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1.5px solid var(--line);
@@ -854,9 +857,18 @@ const placeOf = (p: Poi | null) => (p ? `${poiEmo(p)} ${poiLabel(p)}` : '🏠 Ba
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+  gap: 6px;
+}
+.pt-acts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   gap: 8px;
 }
 .pt-stat {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
   font-size: 12px;
   font-weight: 700;
   &.good {
@@ -870,8 +882,7 @@ const placeOf = (p: Poi | null) => (p ? `${poiEmo(p)} ${poiLabel(p)}` : '🏠 Ba
   }
 }
 .pt-open {
-  margin-left: auto;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 10px;
   border-radius: 10px;
   border: 1.5px solid var(--line);
@@ -884,8 +895,7 @@ const placeOf = (p: Poi | null) => (p ? `${poiEmo(p)} ${poiLabel(p)}` : '🏠 Ba
   }
 }
 .pt-go {
-  min-height: 40px;
-  min-width: 72px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 10px;
   border: none;
@@ -968,6 +978,76 @@ const placeOf = (p: Poi | null) => (p ? `${poiEmo(p)} ${poiLabel(p)}` : '🏠 Ba
   font-size: 12px;
   color: var(--dim);
   margin: 0;
+}
+/* L'explication d'une option allumée : un filet à gauche, discret. */
+.pl-row .pl-note,
+.pl-auto .pl-note {
+  padding-left: 8px;
+  border-left: 2px solid var(--accent);
+  line-height: 1.4;
+}
+.pl-empty {
+  padding: 0;
+  border: 0;
+}
+.pl-auto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* 🚀 Interrupteur : pilule + curseur, 44 px de haut. */
+.pl-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  &.on {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  }
+}
+.ps-track {
+  flex: none;
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background 0.15s;
+}
+.ps-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+.pl-switch.on .ps-track {
+  background: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.pl-switch.on .ps-knob {
+  transform: translateX(16px);
+  background: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-track,
+  .ps-knob {
+    transition: none;
+  }
 }
 .pl-sent {
   font-size: 13px;
