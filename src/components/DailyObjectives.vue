@@ -55,9 +55,10 @@ const props = defineProps<{ states: ObjectiveState[]; reward?: SupplyId }>();
 const KEY = 'muscu:daily:open';
 function readOpen(): boolean {
   try {
-    return localStorage.getItem(KEY) !== '0';
+    // Replié tant qu'on ne l'a pas ouvert : il mangeait la moitié de la feuille « Planifier ».
+    return localStorage.getItem(KEY) === '1';
   } catch {
-    return true;
+    return false;
   }
 }
 const open = ref(readOpen());

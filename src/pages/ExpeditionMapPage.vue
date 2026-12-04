@@ -512,9 +512,12 @@
           <button type="button" class="mo-x" aria-label="Fermer" @click="overlay = null">✕</button>
         </div>
         <template v-if="overlay === 'trips'">
-          <p v-if="!trips.length && !attacks.length" class="map-tab-empty">
-            Aucune expédition en cours ni armée en marche.
-          </p>
+          <div v-if="!trips.length && !attacks.length" class="map-tab-empty">
+            <p>Aucune expédition en cours ni armée en marche.</p>
+            <button type="button" class="map-tab-go" data-test="trips-plan" @click="overlay = 'plan'">
+              🪄 Planifier des expéditions
+            </button>
+          </div>
           <TripsPanel
             :focus="focusTrip"
             :trips="trips"
@@ -7505,10 +7508,28 @@ onUnmounted(() => {
 }
 /* 🗂️ Les trois tuiles sous la carte : une ligne, trois colonnes égales, cibles ≥ 44 px. */
 .map-tab-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   margin: 0 4px 8px;
   color: var(--dim);
   font-size: 12px;
   text-align: center;
+  p {
+    margin: 0;
+  }
+}
+.map-tab-go {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
 }
 .map-scroll::-webkit-scrollbar {
   display: none;
@@ -7623,7 +7644,9 @@ onUnmounted(() => {
   top: 56px;
   left: 8px;
   right: 8px;
-  bottom: 72px;
+  /* Hauteur du CONTENU, bornée au-dessus de la barre de boutons (72 px) : une feuille vide ne
+     remplit plus un grand rectangle noir. */
+  max-height: calc(100% - 56px - 72px);
   z-index: 6;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -7632,6 +7655,17 @@ onUnmounted(() => {
   border-radius: 14px;
   background: var(--bg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+/* Fondu en bas : la feuille se coupe net au-dessus de la barre de boutons, ça dit « on peut défiler ». */
+.map-overlay::after {
+  content: '';
+  position: sticky;
+  bottom: -8px;
+  display: block;
+  height: 28px;
+  margin-top: -28px;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+  pointer-events: none;
 }
 .mo-head {
   position: sticky;

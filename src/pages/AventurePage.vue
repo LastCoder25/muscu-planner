@@ -118,7 +118,7 @@
         <div class="lc-main">
           <div class="lc-title font-display">Récompense du jour</div>
           <div class="lc-sub">
-            🔥 {{ loginPreview.streak }} j de suite · gagne <b>+{{ loginPreview.energy }} ⚡</b> et
+            🔥 {{ loginPreview.streak }} j · <b>+{{ loginPreview.energy }} ⚡</b>
             <b>+{{ freeMana }} 💠</b>
           </div>
         </div>
@@ -11379,8 +11379,9 @@ button.pt-mini:active {
   gap: 12px;
   width: 100%;
   text-align: left;
-  margin-bottom: 14px;
-  padding: 12px 14px;
+  margin-bottom: 10px;
+  padding: 6px 8px 6px 12px;
+  min-height: 56px;
   border-radius: 14px;
   border: 1px solid var(--accent);
   background: var(--surface-2, var(--surface));
@@ -11394,7 +11395,7 @@ button.pt-mini:active {
   transform: scale(0.99);
 }
 .lc-emo {
-  font-size: 26px;
+  font-size: 22px;
   flex: none;
 }
 .lc-main {
@@ -11403,7 +11404,7 @@ button.pt-mini:active {
 }
 .lc-title {
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--text);
 }
 .lc-sub {
@@ -11415,7 +11416,10 @@ button.pt-mini:active {
 }
 .lc-cta {
   flex: none;
-  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
   border-radius: 10px;
   background: var(--accent);
   color: var(--accent-ink, #15120e);

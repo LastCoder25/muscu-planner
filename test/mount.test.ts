@@ -814,6 +814,11 @@ describe('🚪 montage des écrans (erreurs de setup)', () => {
         latched: false,
       },
     ];
+    // Replié par défaut (il mangeait la moitié de la feuille « Planifier ») ; le joueur l'ouvre d'un geste.
+    let folded = '';
+    await mountIt(DailyObjectives, { states }, undefined, undefined, '/', (h) => (folded = h));
+    expect(folded).toContain('1/3');
+    expect(folded).not.toContain('dly-row');
     let open = '';
     await mountIt(
       DailyObjectives,
@@ -822,6 +827,7 @@ describe('🚪 montage des écrans (erreurs de setup)', () => {
       undefined,
       '/',
       (h) => (open = h),
+      (host) => host.querySelector<HTMLElement>('[data-test="daily-toggle"]')?.click(),
     );
     expect(open).toContain('Objectifs du jour');
     expect(open).toContain('1/3');
@@ -834,19 +840,6 @@ describe('🚪 montage des écrans (erreurs de setup)', () => {
     expect(open).toContain('data-test="daily-bonus"');
     expect(open.match(/dly-rew/g)).toHaveLength(1);
     expect(open.match(/class="dly-row/g)).toHaveLength(3);
-    // Se range d'un geste (le choix est mémorisé).
-    let closed = '';
-    await mountIt(
-      DailyObjectives,
-      { states },
-      undefined,
-      undefined,
-      '/',
-      (h) => (closed = h),
-      (host) => host.querySelector<HTMLElement>('[data-test="daily-toggle"]')?.click(),
-    );
-    expect(closed).toContain('1/3');
-    expect(closed).not.toContain('dly-row');
     // Dans le planificateur : seulement sur « Planifier », jamais sur « Répartir ».
     const { ref } = await import('vue');
     const { default: ExpeditionPlanner } = await import('@/components/ExpeditionPlanner.vue');
