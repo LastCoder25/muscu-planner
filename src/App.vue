@@ -1,6 +1,5 @@
 <template>
   <router-view />
-  <VersionBadge />
   <GameFxOverlay />
   <XpGainOverlay />
   <AdvXpGainOverlay v-if="advXp.current.value" />
@@ -18,7 +17,6 @@
 
 <script setup lang="ts">
 import { defineAsyncComponent, onMounted } from 'vue';
-import VersionBadge from '@/components/VersionBadge.vue';
 import GameFxOverlay from '@/components/GameFxOverlay.vue';
 import XpGainOverlay from '@/components/XpGainOverlay.vue';
 import { useAdvXpFx } from '@/composables/useAdvXpFx';

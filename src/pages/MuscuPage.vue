@@ -500,6 +500,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 44px;
   padding: 9px 8px;
   border: none;
   border-radius: 9px;
@@ -563,6 +564,7 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 .disc-chip {
+  min-height: 44px;
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);

@@ -7618,6 +7618,13 @@ onUnmounted(() => {
   line-height: 1;
   cursor: pointer;
 }
+/* Zone de toucher de 44 px SANS grossir la pastille (la rangée du haut n'a pas la place :
+   niveau, pseudo, trois boutons et ⚡ 💠 tiennent sur une ligne à 344 px). */
+.inbox-btn::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
 .deficit-banner {
   margin-bottom: 12px;
   padding: 9px 12px;

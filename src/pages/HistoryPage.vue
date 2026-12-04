@@ -26,7 +26,7 @@
               flat
               round
               dense
-              size="sm"
+              class="hit44"
               icon="delete_outline"
               color="negative"
               aria-label="Supprimer"

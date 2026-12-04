@@ -2051,7 +2051,8 @@ function returnToLobby() {
   color: var(--text);
   font-size: 24px;
   cursor: pointer;
-  width: 36px;
+  width: 44px;
+  height: 44px;
 }
 .top-title {
   flex: 1;
@@ -2275,7 +2276,7 @@ function returnToLobby() {
   margin-top: auto;
 }
 .lt-go {
-  min-height: 40px;
+  min-height: 44px;
   border: 1px solid var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--accent);
@@ -2293,8 +2294,8 @@ function returnToLobby() {
   gap: 4px;
 }
 .lb-step {
-  flex: 0 0 36px;
-  height: 36px;
+  flex: 0 0 44px;
+  height: 44px;
   border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--surface-2, transparent);
@@ -2318,7 +2319,7 @@ function returnToLobby() {
 }
 .lb-max {
   flex: 0 0 auto;
-  height: 36px;
+  height: 44px;
   padding: 0 7px;
   border-radius: 999px;
   border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--line));

@@ -613,6 +613,7 @@ function remove(id: string) {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 44px;
   padding: 9px 8px;
   border: none;
   border-radius: 9px;

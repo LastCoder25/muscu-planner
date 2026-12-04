@@ -16,6 +16,7 @@
         flat
         round
         dense
+        class="hit44"
         icon="stop"
         aria-label="Terminer"
         :disable="!canFinish"
@@ -940,8 +941,8 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--line-soft);
 }
 .iconbtn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--surface);

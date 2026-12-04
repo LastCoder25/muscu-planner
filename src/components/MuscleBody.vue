@@ -176,6 +176,7 @@ const label = (m: string) => muscleLabel(m);
   color: var(--dim);
   font-weight: 700;
   font-size: 12px;
+  min-height: 44px;
   padding: 4px 14px;
   border-radius: 999px;
   cursor: pointer;

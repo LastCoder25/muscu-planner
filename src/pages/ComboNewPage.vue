@@ -1493,7 +1493,8 @@ onMounted(async () => {
   color: var(--text);
   font-size: 28px;
   cursor: pointer;
-  width: 32px;
+  width: 44px;
+  height: 44px;
 }
 .top-title {
   flex: 1;
@@ -2172,6 +2173,7 @@ onMounted(async () => {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  min-height: 44px;
   padding: 4px;
 }
 .cta-auto:disabled {

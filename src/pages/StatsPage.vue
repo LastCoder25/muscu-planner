@@ -837,6 +837,7 @@ onMounted(async () => {
   color: var(--dim);
   font-weight: 700;
   font-size: 12.5px;
+  min-height: 44px;
   padding: 5px 16px;
   border-radius: 999px;
   cursor: pointer;

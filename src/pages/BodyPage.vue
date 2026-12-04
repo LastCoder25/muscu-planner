@@ -762,6 +762,7 @@ onMounted(async () => {
   font-style: italic;
 }
 .howto-toggle {
+  min-height: 44px;
   background: none;
   border: none;
   color: var(--accent);

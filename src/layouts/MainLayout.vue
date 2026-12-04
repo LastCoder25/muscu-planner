@@ -12,7 +12,9 @@
           class="q-mr-xs"
           @click="goHome"
         />
-        <q-toolbar-title class="brand font-display" @click="goHome">MUSCU</q-toolbar-title>
+        <q-toolbar-title class="brand font-display" @click="goHome"
+          >MUSCU<VersionBadge
+        /></q-toolbar-title>
         <!-- Notifications d'amis : n'apparaît que s'il y a à traiter ou à annoncer.
              Avant, l'info était enfouie dans le menu ⋮, donc invisible. -->
         <q-btn
@@ -203,6 +205,7 @@
 import { computed, defineAsyncComponent, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import VersionBadge from '@/components/VersionBadge.vue';
 // Chargés à la demande : le volet jeu n'existe qu'en cockpit → un téléphone ne
 // télécharge jamais ces (gros) chunks via le layout.
 const AventurePage = defineAsyncComponent(() => import('@/pages/AventurePage.vue'));

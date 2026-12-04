@@ -13,7 +13,15 @@
         </button>
       </div>
       <div class="head-actions">
-        <q-btn v-if="mode === 'solo'" flat round dense icon="insights" aria-label="Stats & succès">
+        <q-btn
+          v-if="mode === 'solo'"
+          flat
+          round
+          dense
+          class="hit44"
+          icon="insights"
+          aria-label="Stats & succès"
+        >
           <q-menu anchor="bottom right" self="top right">
             <q-list style="min-width: 160px">
               <q-item v-close-popup clickable @click="tab = 'exos'">
@@ -1376,7 +1384,8 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap; /* 344 px : les actions passent sous le titre plutôt que de recouvrir le niveau */
+  gap: 8px 12px;
   margin: 4px 0 14px;
 }
 .head-left {
@@ -1390,13 +1399,26 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   flex: none;
+  margin-left: auto;
 }
 .head-rank {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   background: none;
   border: none;
   padding: 0;
   cursor: pointer;
   flex: none;
+}
+/* Niv. N : une pastille jaune (le bouton laissait le noir par défaut sur fond sombre). */
+.head-lvl {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 700;
 }
 .p-title {
   font-size: 28px;
@@ -1416,6 +1438,7 @@ onMounted(async () => {
 }
 .tab {
   flex: 1;
+  min-height: 44px;
   padding: 9px 8px;
   border-radius: 9px;
   border: none;
@@ -1524,6 +1547,7 @@ onMounted(async () => {
 }
 .seg2-b {
   flex: 1;
+  min-height: 44px;
   padding: 9px 8px;
   border: none;
   border-radius: 9px;

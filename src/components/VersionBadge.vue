@@ -1,6 +1,6 @@
 <template>
-  <!-- Version affichée en bas à gauche, discrète, n'intercepte aucun tap. -->
-  <div class="version-badge" :title="`build ${build} · ${commit}`">v{{ version }}</div>
+  <!-- Version affichée à côté du nom dans l'en-tête : plus de pastille fixe qui chevauche le contenu. -->
+  <span class="version-badge" :title="`build ${build} · ${commit}`">v{{ version }}</span>
 </template>
 
 <script setup lang="ts">
@@ -11,16 +11,12 @@ const build = __APP_BUILD__;
 
 <style scoped lang="scss">
 .version-badge {
-  position: fixed;
-  left: 8px;
-  bottom: 6px;
-  z-index: 9000;
+  margin-left: 8px;
   font-family: var(--font-ui);
   font-size: 10px;
+  font-weight: 500;
   letter-spacing: 0.5px;
-  color: var(--dim-2);
-  opacity: 0.7;
-  pointer-events: none;
+  color: var(--dim);
   user-select: none;
 }
 </style>

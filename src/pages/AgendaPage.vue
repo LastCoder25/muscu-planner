@@ -205,6 +205,7 @@ onMounted(async () => {
   margin-bottom: 18px;
 }
 .flt {
+  min-height: 44px;
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -220,8 +221,8 @@ onMounted(async () => {
   color: var(--text);
 }
 .wk-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--surface);

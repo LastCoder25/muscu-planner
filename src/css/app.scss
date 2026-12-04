@@ -157,3 +157,18 @@ body {
     outline-offset: 1px;
   }
 }
+
+// 👆 CIBLES TACTILES ≥ 44 px (audit UX 2026-12-05) : un q-btn plein fait 44 px au moins ; les
+// boutons ronds compacts (« dense ») gardent leur taille sauf dans l'en-tête et quand ils portent
+// la classe .hit44 (action de page : supprimer, terminer…).
+.q-btn:not(.q-btn--dense):not(.q-btn--fab-mini) {
+  min-height: 44px;
+}
+.q-btn--round:not(.q-btn--dense) {
+  min-width: 44px;
+}
+.app-header .q-btn,
+.q-btn.hit44 {
+  min-width: 44px;
+  min-height: 44px;
+}

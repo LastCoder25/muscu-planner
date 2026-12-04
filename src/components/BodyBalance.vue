@@ -264,7 +264,7 @@ onMounted(async () => {
     background: transparent;
     color: var(--dim);
     font: 600 12px var(--font-ui);
-    min-height: 32px;
+    min-height: 44px;
     padding: 0 12px;
     border-radius: 6px;
     cursor: pointer;
