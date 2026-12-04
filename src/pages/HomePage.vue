@@ -439,6 +439,19 @@
         </div>
       </div>
 
+      <!-- ➕ L'ACTION PRINCIPALE EN HAUT (audit UX 2026-12-05) : elle était sous trois cartes de même
+           poids, et c'est la seule chose qu'on vient faire tous les jours. -->
+      <q-btn
+        class="add-session full-width"
+        color="primary"
+        text-color="dark"
+        no-caps
+        unelevated
+        icon="add"
+        label="Enregistrer une séance"
+        @click="openPicker"
+      />
+
       <!-- 🔥 LE CENTRE NÉVRALGIQUE (v0.961, demandé par l'utilisateur : « une tuile design
            relativement grande pour montrer que c'est le centre névralgique de l'app »).
            ⚠️ Elle REMPLACE le raccourci « Défis » du header : deux chemins vers le même
@@ -623,17 +636,6 @@
         }}</span>
         <span class="be-go">›</span>
       </button>
-
-      <q-btn
-        class="add-session full-width"
-        color="primary"
-        text-color="dark"
-        no-caps
-        unelevated
-        icon="add"
-        label="Enregistrer une séance"
-        @click="openPicker"
-      />
 
       <!-- Force / Endurance / Agilité : 3 CERCLES sur une ligne (anneau = progression,
            chiffre au centre = niveau). Ni points ni tendance. -->
@@ -2685,6 +2687,7 @@ async function saveAutre() {
   }
 }
 .add-session {
+  min-height: 52px;
   margin-bottom: 14px;
   border-radius: 12px;
   font-weight: 700;
