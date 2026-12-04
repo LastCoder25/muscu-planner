@@ -13,20 +13,25 @@ import {
 } from '@/lib/caravan';
 import { combatPowerRaw, type Combatant } from '@/lib/combat';
 import { deployAnchors, legFromSpot, readyGarrisons } from '@/lib/controlRoutes';
-import { dwellMsFor, HARVEST_TYPES, isWarbandPoi, type Poi } from '@/lib/expedition';
+import { dwellMsFor, HARVEST_TYPES, isWarbandPoi, poiForceOf, type Poi } from '@/lib/expedition';
 import { mapOutpostLevel } from '@/lib/archipelago';
 import { buildDeploymentAsync } from '@/lib/deployPlan';
 import {
   parseModes,
   planInPasses,
+  planQuestTrips,
   plannedTripMin,
   toggleMode as toggleModeIn,
   withoutEngaged,
   type PlanMode,
   type PlannedTrip,
+  type PlanDeps,
   type PlanUnit,
+  type QuestSpec,
+  type QuestTrip,
 } from '@/lib/expeditionPlanner';
 import { heroPostOf, heroSeatOf } from '@/lib/islandConquest';
+import { QUESTS, questLines } from '@/lib/vocation';
 import { type DeployUnit } from '@/lib/mapDeployment';
 import {
   partyHeroBlocker,
@@ -72,6 +77,7 @@ const SUPPLY_KEY = 'muscu:planner:supplies';
 const AUTO_KEY = 'muscu:planner:autolaunch';
 const CONTROLS_KEY = 'muscu:planner:controls';
 const ARMIES_KEY = 'muscu:planner:armies';
+const QUESTS_KEY = 'muscu:planner:quests';
 
 /** 🕳️ Mode « Failles » : seulement les failles, la plus urgente d'abord ; 💰 mode « Récoltes » :
  *  seulement les lieux de récolte ; sinon tous les lieux. */
@@ -150,6 +156,8 @@ export interface PlannerRow {
   supplies: SupplyId[];
   /** 🪄 La priorité qui a fait proposer ce départ (absente d'une vague relancée). */
   mode?: PlanMode;
+  /** 🎖️ La quête que ce départ fait avancer (champion en tête, sans le héros). */
+  quest?: string;
 }
 
 /**
@@ -182,6 +190,11 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
    *  l'intercepter est un choix tactique que le joueur fait à la place du plan « lieux ». */
   const withArmies = ref(readStr(ARMIES_KEY) === '1');
   watch(withArmies, (v) => save(ARMIES_KEY, v ? '1' : '0'));
+  /** 🎖️ Faire avancer les QUÊTES personnelles des champions (carnet de vocation) : pour chaque quête
+   *  non terminée, le champion part EN TÊTE, sans le héros, sur le lieu qui compte le plus proche.
+   *  Éteint par défaut : ces champions ne servent plus au plan ordinaire. */
+  const withQuests = ref(readStr(QUESTS_KEY) === '1');
+  watch(withQuests, (v) => save(QUESTS_KEY, v ? '1' : '0'));
   /** Les cibles du calcul : celles de la page, moins les points ennemis et les armées en marche
    *  tant que leur pastille est éteinte. */
   const targets = computed(() =>
@@ -352,9 +365,99 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
       const stock: Record<string, number> = {};
       for (const r of supplyStock.value) if (r.on) stock[r.id] = owned[r.id] ?? 0;
       const sup = (kit: readonly string[]) => kit as readonly SupplyId[];
-      const res = await planInPasses(units, {
+      const deps: PlanDeps<Poi> = {
+        fits: (t, us) => {
+          const h = hasHero(us);
+          if (h && partyHeroBlocker({ onExpedition: false, healMs: 0, outpost: true, poi: t }))
+            return false;
+          if (partySendBlocker(withRiftCut(t, base), advsOf(us).length, h, ctx.cap.value, 1, now))
+            return false;
+          // ⚔️ Une armée en marche : « trop tard » = le store refuserait ce départ.
+          return !plannedMeet(t, now, legOfsOf(us, [])).late;
+        },
+        // 🎒 Les consommables autorisés qui SERVENT là (le planificateur n'en retient que le
+        // minimum, et seulement si l'effectif ne passe pas le seuil)
+        // (`usefulSupplies`, la règle de la tuile grisée et du refus du store).
+        kit: (t, us, avail) =>
+          usefulSupplies(
+            sup(avail),
+            supplyTarget(withRiftCut(t, base), hasHero(us), advsOf(us).length),
+          ),
+        win: (t, us, kit) =>
+          partyWinChance(
+            withRiftCut(t, base),
+            advsOf(us),
+            { ...road, supplies: [...sup(kit)] },
+            hasHero(us) ? hero : null,
+            now,
+            FORECAST_SAMPLES,
+          ),
+        // ⚔️ Plusieurs points de départ (attaque combinée) : chaque groupe à son pas, depuis
+        // chez lui ; tout le monde arrive ensemble, donc l'aller-retour du plus lent.
+        // ⚔️ Une armée en marche : l'aller est celui du RENDEZ-VOUS (`plannedMeet`), pas du lieu
+        // où on l'a vue ; le retour vaut l'aller.
+        tripMin: (t, us, kit) =>
+          plannedTripMin(
+            [2 * plannedMeet(t, now, legOfsOf(us, kit)).min],
+            dwellMsFor(t, advsOf(us).length),
+          ),
+        // 🧑‍✈️ Seule l'XP que chacun peut ENCORE prendre (`advXpRoom`) : un champion qui a
+        // rattrapé le héros n'apprend plus rien, le mode « XP » ne doit pas le compter.
+        xp: (t, us) => {
+          const team = advsOf(us);
+          const got = missionXpFor(
+            team,
+            t,
+            true,
+            {},
+            char.pantheonLevel,
+            hasHero(us),
+            null,
+            char.heroLevel,
+          );
+          return team.reduce(
+            (s, a) => s + Math.min(got[a.id] ?? 0, advXpRoom(a, char.heroLevel)),
+            0,
+          );
+        },
+      };
+      // 🎖️ La passe « quêtes » d'abord : le champion de chaque quête part EN TÊTE, sans le héros ;
+      // ceux qui partent et les lieux pris sortent du plan ordinaire.
+      let questTrips: QuestTrip<Poi>[] = [];
+      if (withQuests.value) {
+        const specs: QuestSpec<Poi>[] = [];
+        for (const [id, adv] of byId)
+          for (const ql of questLines(adv)) {
+            const q = QUESTS.find((x) => x.id === ql.id);
+            if (ql.done || !q) continue;
+            specs.push({
+              unitId: id,
+              maxEscort: q.maxEscort,
+              label: `${q.emoji} ${q.label}`,
+              // La faction se lit comme le rapport la porte (`poiForceOf`) ; sans faction : tout.
+              matches: (t) =>
+                q.types.includes(t.type) && (!q.faction || poiForceOf(t)?.faction === q.faction),
+            });
+          }
+        // Les plus avancées d'abord : on termine ce qui est commencé.
+        const wins = (id: string) =>
+          Math.max(0, ...questLines(byId.get(id)!).map((l) => (l.done ? -1 : l.wins)));
+        specs.sort((a, b) => wins(b.unitId) - wins(a.unitId));
+        questTrips = await planQuestTrips(targets.value, units, specs, {
+          threshold: threshold.value / 100,
+          deps,
+          cancelled: () => me !== run,
+          pause: async () => {
+            await new Promise((r) => setTimeout(r, 0));
+          },
+        });
+      }
+      const questers = new Set(questTrips.flatMap((t) => t.units.map((u) => u.id)));
+      const questTargets = new Set(questTrips.map((t) => t.target.id));
+      const rest = units.filter((u) => !questers.has(u.id));
+      const res = await planInPasses(rest, {
         modes: modes.value,
-        targetsOf,
+        targetsOf: (m: PlanMode) => targetsOf(m).filter((t) => !questTargets.has(t.id)),
         threshold: threshold.value / 100,
         maxTeam: MAX_TEAM,
         stock,
@@ -366,66 +469,15 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
           progress.value = Math.min(0.95, done / total);
           await new Promise((r) => setTimeout(r, 0));
         },
-        deps: {
-          fits: (t, us) => {
-            const h = hasHero(us);
-            if (h && partyHeroBlocker({ onExpedition: false, healMs: 0, outpost: true, poi: t }))
-              return false;
-            if (partySendBlocker(withRiftCut(t, base), advsOf(us).length, h, ctx.cap.value, 1, now))
-              return false;
-            // ⚔️ Une armée en marche : « trop tard » = le store refuserait ce départ.
-            return !plannedMeet(t, now, legOfsOf(us, [])).late;
-          },
-          // 🎒 Les consommables autorisés qui SERVENT là (le planificateur n'en retient que le
-          // minimum, et seulement si l'effectif ne passe pas le seuil)
-          // (`usefulSupplies`, la règle de la tuile grisée et du refus du store).
-          kit: (t, us, avail) =>
-            usefulSupplies(
-              sup(avail),
-              supplyTarget(withRiftCut(t, base), hasHero(us), advsOf(us).length),
-            ),
-          win: (t, us, kit) =>
-            partyWinChance(
-              withRiftCut(t, base),
-              advsOf(us),
-              { ...road, supplies: [...sup(kit)] },
-              hasHero(us) ? hero : null,
-              now,
-              FORECAST_SAMPLES,
-            ),
-          // ⚔️ Plusieurs points de départ (attaque combinée) : chaque groupe à son pas, depuis
-          // chez lui ; tout le monde arrive ensemble, donc l'aller-retour du plus lent.
-          // ⚔️ Une armée en marche : l'aller est celui du RENDEZ-VOUS (`plannedMeet`), pas du lieu
-          // où on l'a vue ; le retour vaut l'aller.
-          tripMin: (t, us, kit) =>
-            plannedTripMin(
-              [2 * plannedMeet(t, now, legOfsOf(us, kit)).min],
-              dwellMsFor(t, advsOf(us).length),
-            ),
-          // 🧑‍✈️ Seule l'XP que chacun peut ENCORE prendre (`advXpRoom`) : un champion qui a
-          // rattrapé le héros n'apprend plus rien, le mode « XP » ne doit pas le compter.
-          xp: (t, us) => {
-            const team = advsOf(us);
-            const got = missionXpFor(
-              team,
-              t,
-              true,
-              {},
-              char.pantheonLevel,
-              hasHero(us),
-              null,
-              char.heroLevel,
-            );
-            return team.reduce(
-              (s, a) => s + Math.min(got[a.id] ?? 0, advXpRoom(a, char.heroLevel)),
-              0,
-            );
-          },
-        },
+        deps,
       });
       if (!res || me !== run) return;
-      const built: PlannerRow[] = res.trips.map((tr: PlannedTrip<Poi>, i) => ({
-        mode: res.tripModes[i]!,
+      // Les voyages de quête passent en tête du plan (priorité « Lieux » pour l'étiquette).
+      const allTrips: (PlannedTrip<Poi> & { quest?: string })[] = [...questTrips, ...res.trips];
+      const allModes: PlanMode[] = [...questTrips.map((): PlanMode => 'events'), ...res.tripModes];
+      const built: PlannerRow[] = allTrips.map((tr, i) => ({
+        mode: allModes[i]!,
+        ...(tr.quest ? { quest: tr.quest } : {}),
         key: `${tr.target.id}|${tr.units.map((u) => u.id).join(',')}`,
         poi: tr.target,
         advs: advsOf(tr.units),
@@ -641,7 +693,16 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     sentCount.value = 0;
   }
   watch(
-    [threshold, modes, withGarrisons, withHero, withControls, withArmies, allowedSupplies],
+    [
+      threshold,
+      modes,
+      withGarrisons,
+      withHero,
+      withControls,
+      withArmies,
+      withQuests,
+      allowedSupplies,
+    ],
     reset,
   );
   // ⚔️ Un lieu attaqué depuis le calcul (envoi manuel, héros seul) quitte les cibles : sa
@@ -783,6 +844,7 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
       modes.value.map((m) => names[m]).join(' → '),
       withControls.value ? 'points ennemis' : '',
       withArmies.value ? 'armées en marche' : '',
+      withQuests.value ? 'quêtes' : '',
       allowedSupplies.value.length ? 'consommables' : '',
     ]
       .filter(Boolean)
@@ -846,6 +908,7 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     withHero,
     withControls,
     withArmies,
+    withQuests,
     criteria,
     quickRelaunch,
     supplyStock,

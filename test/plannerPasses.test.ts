@@ -74,8 +74,17 @@ describe('priorités : toucher une tuile', () => {
     expect(toggleMode(['rifts', 'events', 'xp'], 'events')).toEqual(['rifts', 'xp']);
   });
   it('une 4e priorité (Récoltes) s’ajoute ; au-delà de 4, refusé', () => {
-    expect(toggleMode(['events', 'xp', 'rifts'], 'harvest')).toEqual(['events', 'xp', 'rifts', 'harvest']);
-    expect(toggleMode(['harvest', 'events', 'xp', 'rifts'], 'harvest')).toEqual(['events', 'xp', 'rifts']);
+    expect(toggleMode(['events', 'xp', 'rifts'], 'harvest')).toEqual([
+      'events',
+      'xp',
+      'rifts',
+      'harvest',
+    ]);
+    expect(toggleMode(['harvest', 'events', 'xp', 'rifts'], 'harvest')).toEqual([
+      'events',
+      'xp',
+      'rifts',
+    ]);
   });
   it('garde toujours au moins une priorité : retirer la dernière est refusé', () => {
     expect(toggleMode(['xp'], 'xp')).toEqual(['xp']);
@@ -87,7 +96,7 @@ describe('priorités : câblage du composable (lecture de la source, pas un comp
     const src = readFileSync('src/composables/useExpeditionPlanner.ts', 'utf8').replace(/\s+/g, '');
     expect(src).toContain('parseModes(readStr(MODE_KEY))');
     expect(src).toContain("save(MODE_KEY,v.join(','))");
-    expect(src).toContain('planInPasses(units,{modes:modes.value');
+    expect(src).toContain('planInPasses(rest,{modes:modes.value');
   });
 });
 

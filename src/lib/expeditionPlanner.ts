@@ -620,6 +620,91 @@ export async function planExpeditions<T extends { id: string }>(
   return { trips, unreachable };
 }
 
+// ── 🎖️ LA PASSE « QUÊTES » (v1.383.0 ; issu de la simulation d'un joueur chevronné : « avec 🚀,
+// les quêtes avancent par hasard ») ──────────────────────────────────────────────────────────────
+
+/** Une quête à faire avancer : le champion, ce qu'il peut y avoir de monde à sa suite, et les lieux
+ *  qui comptent (`vocation.ts` en reste l'autorité : le planificateur ne recopie aucune règle). */
+export interface QuestSpec<T> {
+  /** Le champion de la quête (`PlanUnit.id`). */
+  unitId: string;
+  /** Combien d'autres au plus à sa suite. */
+  maxEscort: number;
+  /** Ce lieu fait-il avancer la quête ? */
+  matches(target: T): boolean;
+  /** Le nom de la quête, pour la ligne du plan. */
+  label: string;
+}
+
+export interface QuestTrip<T> extends PlannedTrip<T> {
+  /** La quête que ce voyage fait avancer (`QuestSpec.label`). */
+  quest: string;
+}
+
+/**
+ * 🎖️ Pour chaque quête, UN voyage : le champion EN TÊTE, jamais le héros (une victoire avec lui ne
+ * compte pas), au plus `maxEscort` autres du MÊME point de départ, sur le lieu qui compte le plus
+ * PROCHE parmi ceux où l'équipe passe le seuil. On commence seul et on ajoute le plus fort libre
+ * jusqu'à passer. Les quêtes se servent dans l'ordre reçu ; un champion ou un lieu ne sert qu'une
+ * fois. Rien n'est inventé : `fits`, `win`, `tripMin` sont ceux du plan, donc du bouton « Lancer ».
+ * ⚠️ Une équipe plus grande que ce que la quête admet ne compterait pas (`recordQuest`) : jamais
+ * proposée, quitte à ne rien proposer.
+ */
+export async function planQuestTrips<T extends { id: string }>(
+  targets: readonly T[],
+  units: readonly PlanUnit[],
+  quests: readonly QuestSpec<T>[],
+  opts: {
+    threshold: number;
+    deps: PlanDeps<T>;
+    pause?: () => Promise<void>;
+    cancelled?: () => boolean;
+  },
+): Promise<QuestTrip<T>[]> {
+  const { deps, threshold } = opts;
+  const passes = (w: number | null) => w === null || w >= threshold;
+  const used = new Set<string>();
+  const taken = new Set<string>();
+  const out: QuestTrip<T>[] = [];
+  for (const q of quests) {
+    const head = units.find((u) => u.id === q.unitId && !u.hero);
+    if (!head || used.has(head.id)) continue;
+    // Du même départ que lui, sans le héros, du plus fort au plus faible.
+    const helpers = units
+      .filter((u) => !u.hero && u.id !== head.id && u.origin === head.origin && !used.has(u.id))
+      .sort((a, b) => b.power - a.power);
+    let best: QuestTrip<T> | null = null;
+    for (const t of targets) {
+      if (taken.has(t.id) || !q.matches(t)) continue;
+      for (let extra = 0; extra <= Math.min(q.maxEscort, helpers.length); extra++) {
+        if (opts.cancelled?.()) return out;
+        const team = [head, ...helpers.slice(0, extra)];
+        if (!deps.fits(t, team)) continue;
+        await opts.pause?.();
+        const w = deps.win(t, team, []);
+        if (!passes(w)) continue;
+        const win = w ?? 1;
+        const c: QuestTrip<T> = {
+          target: t,
+          units: team,
+          win,
+          tripMin: deps.tripMin(t, team, []),
+          xp: deps.xp(t, team) * win,
+          kit: [],
+          quest: q.label,
+        };
+        if (!best || c.tripMin < best.tripMin) best = c;
+        break; // la plus petite équipe qui passe suffit pour ce lieu
+      }
+    }
+    if (!best) continue;
+    out.push(best);
+    taken.add(best.target.id);
+    for (const u of best.units) used.add(u.id);
+  }
+  return out;
+}
+
 // ── 🪄 PRIORITÉS MULTIPLES (2026-10-30, demandé : « sélectionner plusieurs options prises dans
 // l'ordre cliqué, par exemple les failles en priorité puis les lieux en second ; de 1 à 3 ») ──
 

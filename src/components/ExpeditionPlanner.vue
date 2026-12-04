@@ -107,6 +107,28 @@
         l'instant du calcul.
       </p>
     </div>
+    <!-- 🎖️ Les QUÊTES personnelles des champions : éteint par défaut (ces champions partent en tête,
+         sans le héros, et ne servent plus au plan ordinaire). -->
+    <div v-if="section === 'plan'" class="pl-row">
+      <span class="pl-lab">Quêtes</span>
+      <div class="pl-chips">
+        <button
+          type="button"
+          class="pl-chip"
+          :class="{ on: withQuests }"
+          :aria-pressed="withQuests"
+          data-test="with-quests"
+          title="Faire avancer les quêtes personnelles : le champion de la quête part en tête, sans le héros"
+          @click="withQuests = !withQuests"
+        >
+          🎖️ Faire avancer
+        </button>
+      </div>
+      <p v-if="withQuests" class="pl-note" data-test="with-quests-note">
+        Chaque champion qui a une quête non terminée part EN TÊTE, sans le héros (sa victoire n'est
+        comptée qu'ainsi), sur le lieu qui compte le plus proche où l'équipe passe le seuil.
+      </p>
+    </div>
     <!-- 🚀 Départ automatique : au calcul terminé, tout part sans relecture. Éteint par défaut. -->
     <div v-if="section === 'plan'" class="pl-row">
       <span class="pl-lab">Lancement</span>
@@ -280,6 +302,13 @@
                 {{ rankOf(r.poi).name }} ★{{ rankOf(r.poi).star }}
               </span>
               <span v-if="prioChip(r)" class="pt-prio" data-test="row-prio">{{ prioChip(r) }}</span>
+              <span
+                v-if="r.quest"
+                class="pt-prio"
+                data-test="row-quest"
+                :title="'Quête : ' + r.quest"
+                >{{ r.quest }}</span
+              >
             </div>
             <!-- ⚔️ Attaque combinée : un groupe par point de départ, tous arrivent ensemble. -->
             <template v-if="r.wings">
@@ -456,6 +485,7 @@ const {
   withHero,
   withControls,
   withArmies,
+  withQuests,
   supplyStock,
   toggleSupply,
   heroFree,

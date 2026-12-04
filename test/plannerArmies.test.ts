@@ -65,7 +65,9 @@ describe('🪄⚔️ la pastille « armées en marche »', () => {
   it('éteinte par défaut, persistée, et relancée au changement', () => {
     expect(c).toContain("ref(readStr(ARMIES_KEY) === '1')");
     expect(c).toContain("save(ARMIES_KEY, v ? '1' : '0')");
-    expect(c).toMatch(/withControls,\s*withArmies,\s*allowedSupplies\s*\],\s*reset/);
+    expect(c).toMatch(
+      /withControls,\s*withArmies,\s*withQuests,\s*allowedSupplies,?\s*\],\s*reset/,
+    );
   });
   it('les armées ne sont calculées que pastille allumée', () => {
     expect(c).toContain('withArmies.value || !isWarbandPoi(p)');
