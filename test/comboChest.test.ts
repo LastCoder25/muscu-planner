@@ -148,6 +148,7 @@ describe('🎁 LE COFFRE SE CONSERVE SUR LE DÉFI (revoir son contenu)', () => {
         energy: 56,
         summonStones: 9,
         keys: 1,
+        keyShare: 1, // un message n'a gardé que les clés entières
         tickets: 0,
         level: 27,
         at: 111,
@@ -181,6 +182,7 @@ describe('🎁 LE COFFRE SE CONSERVE SUR LE DÉFI (revoir son contenu)', () => {
       energy: 0,
       summonStones: 0,
       keys: 0,
+      keyShare: 0,
       tickets: 0,
       level: 3,
       at: 1,

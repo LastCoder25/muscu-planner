@@ -780,7 +780,13 @@ function comboEarlyFraction(c: ComboChallenge): number {
     .sort();
   if (!dates.length) return 0;
   const last = dates.find((d) => comboComplete(comboUpTo(c, d))) ?? dates[dates.length - 1]!;
-  const daysUsed = daysBetweenIso(c.start_date, last) + 1;
+  // ⚠️ Jamais en dessous de COMBO_MIN_DAYS jours (v1.382.0) : tout faire le premier jour ne
+  // « gagnait » 6 jours sur 7 (prime ×1,86) qu'en sautant la récupération que la durée minimale
+  // protège (deux passes sur un groupe, 48 h d'écart). L'avance compte jusqu'à ce plancher.
+  const daysUsed = Math.max(
+    daysBetweenIso(c.start_date, last) + 1,
+    Math.min(COMBO_MIN_DAYS, c.duration_days),
+  );
   const saved = Math.max(0, c.duration_days - daysUsed);
   return saved / c.duration_days;
 }

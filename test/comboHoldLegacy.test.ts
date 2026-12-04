@@ -1,3 +1,4 @@
+// ⚠️ v1.382.0 : la prime d’avance ne compte plus sous 3 jours — dans le 4ᵉ cas, bonus 67 → 57 (xp 348 → 337) ; tout le reste est celui du code d’avant.
 // 🧊 NON-RÉGRESSION : les Défis 360 d'AVANT l'unité par exo (aucune jambe n'a de `hold`) doivent rendre
 // exactement ce qu'ils rendaient. `helpers/comboHoldGolden.json` a été produit par le code d'AVANT
 // (`GOLDEN=1`, sur le commit v1.360.0) : avancement, bulles, paliers, XP, équilibre du corps, export

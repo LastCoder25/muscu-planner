@@ -230,6 +230,15 @@
               <span class="sum-chip"
                 ><b>{{ totalSets }}</b> séries / {{ periodShort }}</span
               >
+              <!-- 🔑 Ce que ce défi rapportera en clé s'il est bouclé : sa part de semaine, ou rien tant
+                   que le volume reste sous le seuil (affiché, pour ne plus le découvrir à la fin). -->
+              <span
+                class="sum-chip"
+                :class="{ dim: !keyPart }"
+                :title="keyTitle"
+                data-test="key-chip"
+                >🔑 <b>{{ keyTxt }}</b></span
+              >
             </div>
             <q-btn
               class="foot-cta"
@@ -640,6 +649,7 @@ import {
 import { exoAvailability, occupantReason, occupantsOf } from '@/lib/exoExclusivity';
 import { useLogsStore } from '@/stores/logs';
 import { exerciseRepDays, proposeRepsTarget } from '@/lib/repsHabit';
+import { CHEST_REF_SETS, comboKeyShare } from '@/lib/comboChest';
 import { isTennisExercise } from '@/lib/tennisTraining';
 import {
   suggestFullBodyPlan,
@@ -1111,6 +1121,27 @@ const menuBalance = computed(() => {
   return out;
 });
 const activeCount = computed(() => COMBO_SLOTS.filter((s) => enabled[s.key]).length);
+// 🔑 La part de clé que ce défi rapporte s'il est bouclé (`comboKeyShare`, la règle du coffre) : le
+// volume en SÉRIES (en mode reps, la cible est un total de reps : on lit `setsTarget`).
+const plannedSets = computed(() =>
+  COMBO_SLOTS.reduce((a, s) => {
+    const p = picks[s.key];
+    const n = p?.count_mode === 'reps' ? (p?.setsTarget ?? 0) : (p?.target ?? 0);
+    return a + (enabled[s.key] ? n : 0);
+  }, 0),
+);
+const keyPart = computed(() => comboKeyShare(plannedSets.value, duration.value));
+const keyTxt = computed(() => {
+  const k = keyPart.value;
+  if (!k) return '0 clé';
+  return k >= 0.995 ? '1 clé' : `${(Math.round(k * 10) / 10).toString().replace('.', ',')} clé`;
+});
+const keyTitle = computed(() => {
+  const need = Math.ceil(CHEST_REF_SETS * comboDayShare(duration.value));
+  return keyPart.value
+    ? 'Part de clé du coffre si tu boucles ce défi : une clé par semaine de défi bien remplie, les parts se cumulent d’un 360 au suivant.'
+    : `Il faut environ ${need} séries sur ${periodLong.value} pour gagner une part de clé.`;
+});
 const totalSets = computed(() =>
   COMBO_SLOTS.reduce((a, s) => a + (enabled[s.key] ? (picks[s.key]?.target ?? 0) : 0), 0),
 );
@@ -1613,6 +1644,9 @@ onMounted(async () => {
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--line-soft);
+  color: var(--dim);
+}
+.sum-chip.dim b {
   color: var(--dim);
 }
 .sum-chip b {

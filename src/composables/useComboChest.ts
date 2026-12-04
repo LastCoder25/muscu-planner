@@ -25,7 +25,7 @@ import {
   comboInDeadline,
   type ComboChallenge,
 } from '@/lib/combo';
-import { comboChestPlan } from '@/lib/comboChest';
+import { comboChestPlan, priorKeyShare } from '@/lib/comboChest';
 
 /** Verse le coffre d'un 360 bouclé ET le conserve sur le défi. Partagé par l'observateur
  *  ci-dessous et le balayage de l'Aventure : deux chemins, une seule règle.
@@ -45,7 +45,15 @@ export async function depositComboChest(
   // temps le dimensionnent (la saisie reste ouverte après la fin).
   if (!comboChestEligible(c)) return false;
   const sets = comboCountedSets(comboInDeadline(c));
-  const plan = comboChestPlan(c, char.row.messages, sets, playerLevel, Date.now(), c.duration_days);
+  const plan = comboChestPlan(
+    c,
+    char.row.messages,
+    sets,
+    playerLevel,
+    Date.now(),
+    c.duration_days,
+    priorKeyShare(combo.list, c.id),
+  );
   if (!plan) return false;
   const pose = plan.grant
     ? await char.grantComboChest(uid, c.id, c.name || 'Défi 360', sets, plan.record)

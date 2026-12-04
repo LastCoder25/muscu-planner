@@ -57,8 +57,12 @@ describe('durée du Défi 360', () => {
     expect(short.gold).toBe(Math.round((ref.gold * 3) / 7));
   });
 
-  it('un 6 jours intense garde sa clé', () => {
-    expect(comboChestReward(Math.round(CHEST_REF_SETS * 1.3 * (6 / 7)), 26, 6).keys).toBe(1);
+  it('un 6 jours bien rempli gagne SA part de clé (6/7), la clé entière tombe au cumul', () => {
+    const sets = Math.round(CHEST_REF_SETS * 1.3 * (6 / 7));
+    const alone = comboChestReward(sets, 26, 6);
+    expect(alone.keyShare).toBeCloseTo(6 / 7, 9);
+    expect(alone.keys).toBe(0); // 0,86 : pas encore une clé
+    expect(comboChestReward(sets, 26, 6, 0.2).keys).toBe(1); // le cumul passe 1
   });
 
   it('le plan du coffre passe la durée', () => {

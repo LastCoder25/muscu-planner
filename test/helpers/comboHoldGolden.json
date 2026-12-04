@@ -882,13 +882,13 @@
   {
     "id": "D",
     "pct": 100,
-    "bonus": 67,
-    "xp": 348,
+    "bonus": 57,
+    "xp": 337,
     "breakdown": {
       "reps": 29,
       "duration": 252,
-      "bonus": 67,
-      "total": 348
+      "bonus": 57,
+      "total": 338
     },
     "counted": 12,
     "byDay": [

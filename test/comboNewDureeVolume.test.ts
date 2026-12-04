@@ -104,6 +104,7 @@ async function toRecap(host: HTMLElement) {
 }
 
 import { comboProrata, comboWeeklySets } from '@/lib/combo';
+import { comboKeyShare } from '@/lib/comboChest';
 
 const titles = (h: HTMLElement) =>
   [...h.querySelectorAll('.set-title')].map((e) => e.textContent!.trim());
@@ -144,6 +145,40 @@ describe('création du Défi 360 : la durée se choisit AVANT le volume', () => 
       expect(tileSets(h).every((n) => n >= 1)).toBe(true);
       const weeks = [...h.querySelectorAll('.obj-week')].map((e) => e.textContent!.trim());
       expect(weeks).toEqual(week.map((w) => `≈ ${w}/sem.`));
+    });
+    expect(err).toBeNull();
+  });
+});
+
+describe('🔑 la part de clé du défi s’affiche à la création', () => {
+  const chip = (h: HTMLElement) => h.querySelector('[data-test="key-chip"]') as HTMLElement | null;
+  const planned = (h: HTMLElement) =>
+    Number(h.querySelector('.sum-chips .sum-chip b')!.textContent);
+  const txt = (k: number) =>
+    !k
+      ? '0 clé'
+      : k >= 0.995
+        ? '1 clé'
+        : `${(Math.round(k * 10) / 10).toString().replace('.', ',')} clé`;
+
+  it('la pastille suit la règle du coffre, pour chaque durée, et dit le seuil quand elle est à 0', async () => {
+    const seen: number[] = [];
+    const { err } = await run(async (h) => {
+      for (const d of [7, 5, 3]) {
+        const tile = [...h.querySelectorAll('.dur-tile')].find((e) =>
+          e.textContent!.includes(`${d} j`),
+        ) as HTMLElement;
+        tile.click();
+        await tick();
+        const c = chip(h)!;
+        expect(c, `${d} j`).not.toBeNull();
+        const k = comboKeyShare(planned(h), d);
+        seen.push(k);
+        expect(c.textContent!.replace(/\s+/g, ' ').trim(), `${d} j`).toBe(`🔑 ${txt(k)}`);
+        if (!k) expect(c.getAttribute('title')).toContain(`${Math.ceil((76 * d) / 7)} séries`);
+        else expect(c.getAttribute('title')).toContain('cumulent');
+        expect(c.className.includes('dim')).toBe(!k);
+      }
     });
     expect(err).toBeNull();
   });

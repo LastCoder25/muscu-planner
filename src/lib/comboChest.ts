@@ -54,7 +54,12 @@ const CHEST = {
 export interface ComboChest {
   gold: number;
   summonStones: number;
+  /** Clés ENTIÈRES versées par ce coffre (0 ou 1). */
   keys: number;
+  /** 🔑 La PART de clé que ce défi a gagnée (0..part de semaine couverte), cumulée d'un 360 à
+   *  l'autre : une clé tombe quand le cumul franchit un entier. ⚠️ Absent des coffres d'avant
+   *  la v1.382.0 — lu comme `keys` (`chestKeyShare`). */
+  keyShare?: number;
   energy: number;
   /** 🎟️ Tickets d'invocation (v0.992) : une semaine de sport alimente le gacha. ⚠️ Absent
    *  des coffres conservés AVANT les tickets — lus comme 0. */
@@ -85,20 +90,57 @@ export function chestEffortMult(sets: number): number {
   return Math.min(CHEST_MAX_MULT, Math.max(CHEST_MIN_MULT, raw));
 }
 
+/** 🔑 La part de clé d'un 360 : la part de semaine qu'il couvre s'il est BIEN rempli (les
+ *  séries comptées atteignent la référence AU PRORATA de la durée), sinon rien. ⚠️ Avant la
+ *  v1.382.0 la clé était tout-ou-rien (« une semaine entière à 76 séries ») : un 360 de 3 ou 4
+ *  jours n'en donnait JAMAIS, et un 5 jours exigeait 76 séries, plus que le prorata. Désormais
+ *  une clé par semaine BIEN remplie, quelle que soit la façon de la découper — jamais plus. */
+export function comboKeyShare(sets: number, days = 7): number {
+  const share = comboDayShare(days);
+  return sets / share >= CHEST_REF_SETS ? share : 0;
+}
+
+/** La part de clé que ce coffre conservé a déjà gagnée (les anciens : leurs clés entières). */
+export function chestKeyShare(c: Pick<ComboChest, 'keys' | 'keyShare'>): number {
+  return c.keyShare ?? c.keys;
+}
+
+/** Le cumul de parts de clé des AUTRES défis de ce joueur (ceux dont le coffre est conservé). */
+export function priorKeyShare(
+  list: readonly { id: string; chest?: Pick<ComboChest, 'keys' | 'keyShare'> | null }[],
+  exceptId: string,
+): number {
+  return list.reduce((n, c) => (c.id !== exceptId && c.chest ? n + chestKeyShare(c.chest) : n), 0);
+}
+
+/** Clés entières gagnées en ajoutant `add` à un cumul `prior` (tolérance flottante). */
+function keysCrossed(prior: number, add: number): number {
+  const eps = 1e-9;
+  return Math.floor(prior + add + eps) - Math.floor(prior + eps);
+}
+
 /** Le coffre : un peu de chaque ressource vivante, dimensionné par l'effort et le niveau.
  *  ⚠️ `days` = durée du défi (3 à 7) : l'effort est jugé sur la SEMAINE ÉQUIVALENTE (le
  *  plancher 0,7 ne doit pas offrir un coffre presque plein à un défi de 3 jours), puis le
  *  coffre entier est réduit à la part de semaine couverte — clé comprise, qui n'échoit
  *  qu'à un facteur final ≥ 1. */
-export function comboChestReward(sets: number, playerLevel: number, days = 7): ComboChest {
+export function comboChestReward(
+  sets: number,
+  playerLevel: number,
+  days = 7,
+  /** Le cumul de parts de clé des défis précédents (`priorKeyShare`). */
+  priorKeys = 0,
+): ComboChest {
   const L = Math.max(1, playerLevel);
   const share = comboDayShare(days);
   const m = chestEffortMult(sets / share) * share;
+  const keyShare = comboKeyShare(sets, days);
   return {
     summonStones: Math.max(1, Math.round(sessionStones(L) * CHEST.sessionShare * m)),
     // Une clé n'a presque aucune source dédiée, et c'est la seule porte du Labyrinthe :
-    // une par semaine BIEN remplie, jamais plus.
-    keys: m >= 1 ? 1 : 0,
+    // une par semaine BIEN remplie, jamais plus — au prorata, cumulée d'un 360 au suivant.
+    keys: keysCrossed(priorKeys, keyShare),
+    keyShare,
     energy: Math.round(Math.min(CHEST.energyCap, 20 + L * 1.6) * m),
     gold: Math.round(sessionGold(L) * CHEST.sessionShare * m),
     // 🎟️ Même facteur d'effort que le reste du coffre : 2 (posé) → 3 (moyen) → 5 (intense).
@@ -143,6 +185,8 @@ export function comboChestPlan(
   now: number,
   /** Durée du défi (jours) : le coffre est au prorata. */
   days = 7,
+  /** Le cumul de parts de clé des AUTRES défis (`priorKeyShare`). */
+  priorKeys = 0,
 ): { grant: boolean; record: ComboChestRecord } | null {
   if (combo.chest) return null;
   const m = messages.find((x) => x.id === comboChestMessageId(combo.id));
@@ -154,6 +198,7 @@ export function comboChestPlan(
         energy: m.energy ?? 0,
         summonStones: m.summonStones ?? 0,
         keys: m.key ?? 0,
+        keyShare: m.key ?? 0, // la part exacte ne s'est pas conservée : ses clés entières
         tickets: m.tickets ?? 0,
         level: m.level,
         at: m.resolvedAt,
@@ -161,5 +206,8 @@ export function comboChestPlan(
     };
   }
   const level = Math.max(1, playerLevel);
-  return { grant: true, record: { ...comboChestReward(sets, level, days), level, at: now } };
+  return {
+    grant: true,
+    record: { ...comboChestReward(sets, level, days, priorKeys), level, at: now },
+  };
 }
