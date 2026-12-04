@@ -582,8 +582,13 @@ const islandCapRank = computed(() =>
   align-items: flex-end;
   max-width: calc(100% - 16px);
 }
+/* Replié, la pastille s'arrête avant la colonne « dispo » (≈ 72 px, à gauche de la carte) : un nom
+   d'île long la recouvrait. Déplié, la fiche passe par-dessus : on l'a ouverte exprès. */
 .arch.inset {
   right: 60px;
+  max-width: calc(100% - 148px);
+}
+.arch.inset.open {
   max-width: calc(100% - 68px);
 }
 .arch-cur {

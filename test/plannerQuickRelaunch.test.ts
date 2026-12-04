@@ -178,6 +178,10 @@ describe('🚀 relance rapide du planificateur', { timeout: 60000 }, () => {
     );
     const arch = src('src/components/ArchipelPanel.vue');
     expect(arch).toMatch(/\.arch\.inset \{[^}]*right: 60px;/);
+    // Replié, la pastille ne recouvre pas la colonne « dispo » (≈ 72 px + 2 × 8 px) ; déplié, la
+    // fiche passe par-dessus (on l'a ouverte exprès).
+    expect(arch).toMatch(/\.arch\.inset \{[^}]*max-width: calc\(100% - 148px\);/);
+    expect(arch).toMatch(/\.arch\.inset\.open \{[^}]*max-width: calc\(100% - 68px\);/);
   });
 
   it('le résumé « Pendant ton absence » n’existe plus : rien ne s’ouvre à l’arrivée sur la carte', () => {
