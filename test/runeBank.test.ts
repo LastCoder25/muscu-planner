@@ -4,6 +4,8 @@ import {
   REFUND_PER_LEVEL,
   RUNE_LOT,
   RUNE_ODDS,
+  BLESSED_ODDS,
+  EXALTED_ODDS,
   ascensionRuneCount,
   bestFusePick,
   fusePick,
@@ -40,14 +42,17 @@ describe('table unique', () => {
   it('somme 1, et vaut la table de la spec (70 / 22 / 7 / 1)', () => {
     const sum = RUNE_TIERS.reduce((n, t) => n + RUNE_ODDS[t], 0);
     expect(sum).toBeCloseTo(1, 9);
-    expect(RUNE_ODDS).toEqual({ green: 0.7, blue: 0.22, violet: 0.07, gold: 0.01 });
+    // 🔴 Le rouge n'est JAMAIS tiré (élévation seule, décision de l'utilisateur).
+    expect(RUNE_ODDS).toEqual({ green: 0.7, blue: 0.22, violet: 0.07, gold: 0.01, red: 0 });
+    for (const odds of [BLESSED_ODDS, EXALTED_ODDS]) expect(odds.red).toBe(0);
   });
 
   it('l’ouverture suit la table (20 000 tirages)', () => {
-    const count = { green: 0, blue: 0, violet: 0, gold: 0 };
+    const count = { green: 0, blue: 0, violet: 0, gold: 0, red: 0 };
     for (let i = 1; i <= 20000; i++) count[SKILLS[openRune('j', i).id].tier]++;
     for (const t of RUNE_TIERS) expect(count[t] / 20000).toBeCloseTo(RUNE_ODDS[t], 1);
     expect(count.gold).toBeGreaterThan(100);
+    expect(count.red).toBe(0);
   });
 
   it('toutes les compétences d’une couleur sortent', () => {
@@ -384,7 +389,7 @@ describe('relecture et migration', () => {
   });
 
   it('rembourse chaque niveau selon sa couleur, le stock coloré et la rune en attente', () => {
-    expect(REFUND_PER_LEVEL).toEqual({ green: 1, blue: 2, violet: 3, gold: 5 });
+    expect(REFUND_PER_LEVEL).toEqual({ green: 1, blue: 2, violet: 3, gold: 5, red: 8 });
     const n = legacyRefund(
       [
         [

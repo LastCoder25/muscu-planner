@@ -1056,6 +1056,9 @@ function again() {
 .t-gold {
   --tier: #ffb23f;
 }
+.t-red {
+  --tier: #ff5a52;
+}
 @media (prefers-reduced-motion: reduce) {
   .rr *,
   .rr {

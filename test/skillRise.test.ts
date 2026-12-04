@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  autoRise,
   LEVEL_CURVE,
   OVERCLOCK_MULT,
   RUNE_TIERS,
@@ -73,13 +74,37 @@ describe('🌈 la valeur sur toute l’échelle des couleurs', () => {
           );
   });
 
-  it('chaque couleur rapporte MOINS que la précédente : une verte montée au doré plafonne à ×5', () => {
+  it('chaque couleur rapporte MOINS que la précédente : une verte montée au rouge plafonne à ×5,4', () => {
     const id = 'scout';
     const top = (u: number) => skillValue({ id, level: 5, up: u });
-    const gains = [1, 2, 3].map((u) => top(u) - top(u - 1));
+    const gains = [1, 2, 3, 4].map((u) => top(u) - top(u - 1));
     expect(gains[1]!).toBeLessThan(gains[0]!);
     expect(gains[2]!).toBeLessThan(gains[1]!);
+    expect(gains[3]!).toBeLessThan(gains[2]!);
     expect(top(3)).toBe(SKILLS[id].base * 5);
+    expect(top(4)).toBeCloseTo(SKILLS[id].base * 5.4, 5);
+  });
+
+  it('🔴 le rouge ne dépasse jamais le plafond d’une compétence plafonnée, surcharge comprise', () => {
+    for (const id of SKILL_IDS.filter((x) => SKILLS[x].cap !== undefined))
+      for (let l = 1; l <= SKILL_MAX_LEVEL; l++)
+        expect(skillValue({ id, level: l, up: maxRise(id) }), id).toBeLessThanOrEqual(
+          SKILLS[id].cap!,
+        );
+  });
+
+  it('🔴 sur un champion, un doré Nv 5 s’élève de lui-même en rouge Nv 1 ; un rouge ne bouge plus', () => {
+    const r = autoRise([
+      { id: 'crit' as const, level: 5, up: 1 },
+      { id: 'plunder' as const, level: 5 },
+      { id: 'crit' as const, level: 5, up: 2 },
+    ]);
+    expect(r.skills).toEqual([
+      { id: 'crit', level: 1, up: 2 },
+      { id: 'plunder', level: 1, up: 1 },
+      { id: 'crit', level: 5, up: 2 },
+    ]);
+    expect(r.rose).toHaveLength(2);
   });
 
   it('⛑️ une chance ne dépasse jamais son plafond, même verte montée au doré et surchargée', () => {
@@ -102,17 +127,24 @@ describe('🌈 élever', () => {
     expect(skillTier({ id: 'speed' })).toBe('green');
     expect(skillTier({ id: 'speed', up: 2 })).toBe('violet');
     expect(skillTier({ id: 'crit', up: 1 })).toBe('gold');
-    // Lecture défensive : on ne monte jamais au-dessus du doré.
-    expect(skillTier({ id: 'crit', up: 9 })).toBe('gold');
-    expect(maxRise('speed')).toBe(3);
-    expect(maxRise('plunder')).toBe(0);
+    expect(skillTier({ id: 'crit', up: 2 })).toBe('red');
+    expect(skillTier({ id: 'speed', up: 4 })).toBe('red');
+    expect(skillTier({ id: 'plunder', up: 1 })).toBe('red'); // une dorée de naissance monte au rouge
+    // Lecture défensive : on ne monte jamais au-dessus du rouge.
+    expect(skillTier({ id: 'crit', up: 9 })).toBe('red');
+    expect(maxRise('speed')).toBe(4);
+    expect(maxRise('plunder')).toBe(1);
   });
 
-  it('au niveau 5 seulement, et jamais au-delà du doré', () => {
+  it('au niveau 5 seulement, et jamais au-delà du rouge', () => {
     expect(riseBlocker({ id: 'speed', level: 4 })).toBe('level');
     expect(riseBlocker({ id: 'speed', level: 5 })).toBeNull();
-    expect(riseBlocker({ id: 'speed', level: 5, up: 3 })).toBe('top');
-    expect(riseBlocker({ id: 'plunder', level: 5 })).toBe('top');
+    // 🔴 Le doré n'est plus le sommet : un doré Nv 5 peut monter (c'était le blocage).
+    expect(riseBlocker({ id: 'speed', level: 5, up: 3 })).toBeNull();
+    expect(riseBlocker({ id: 'plunder', level: 5 })).toBeNull();
+    expect(riseBlocker({ id: 'speed', level: 5, up: 4 })).toBe('top');
+    expect(riseBlocker({ id: 'plunder', level: 5, up: 1 })).toBe('top');
+    expect(riseBlocker({ id: 'crit', level: 5, up: 2 })).toBe('top');
   });
 
   it('elle passe à la couleur au-dessus, niveau 1 ; une surcharge est perdue', () => {
@@ -127,7 +159,10 @@ describe('🌈 élever', () => {
     // La couleur visée, source unique des deux écrans.
     expect(riseTier({ id: 'speed' })).toBe('blue');
     expect(riseTier({ id: 'speed', up: 2 })).toBe('gold');
-    expect(riseTier({ id: 'plunder' })).toBe('gold');
+    expect(riseTier({ id: 'speed', up: 3 })).toBe('red');
+    expect(riseTier({ id: 'plunder' })).toBe('red');
+    expect(riseTier({ id: 'plunder', up: 1 })).toBe('red'); // au sommet : la sienne
+    expect(riseSkill({ id: 'plunder', level: 5 })).toEqual({ id: 'plunder', level: 1, up: 1 });
   });
 
   it('au stock : même uid, même place, niveau 1 de la couleur au-dessus', () => {
@@ -228,7 +263,7 @@ describe('🌈 relecture, lapidaire, mise en scène', () => {
       ]),
     ).toEqual([
       { id: 'speed', level: 2, up: 2 },
-      { id: 'crit', level: 5, up: 1 },
+      { id: 'crit', level: 5, up: 2 },
       { id: 'pv', level: 1 },
     ]);
     const nb = normalizeRuneBank({

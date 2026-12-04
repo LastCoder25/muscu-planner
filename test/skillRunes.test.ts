@@ -18,15 +18,20 @@ import {
   runeCombatEffects,
   RUNE_PLACE_OK,
   placeRuneChance,
+  referenceRuneBuild,
+  skillTier,
 } from '@/lib/skillRunes';
 import { rollPlaceRunes } from '@/lib/runeBank';
 import { mulberry32 } from '@/lib/combat';
 
 describe('🔮 le catalogue', () => {
-  it('4 crans, chacun sa couleur et son nom', () => {
-    expect(RUNE_TIERS).toHaveLength(4);
-    expect(new Set(RUNE_TIERS.map((t) => RUNE_INFO[t].emoji)).size).toBe(4);
-    expect(new Set(RUNE_TIERS.map((t) => RUNE_INFO[t].label)).size).toBe(4);
+  it('5 crans, chacun sa couleur et son nom ; le rouge est au-dessus du doré', () => {
+    expect(RUNE_TIERS).toHaveLength(5);
+    expect(RUNE_TIERS[4]).toBe('red');
+    expect(new Set(RUNE_TIERS.map((t) => RUNE_INFO[t].emoji)).size).toBe(5);
+    expect(new Set(RUNE_TIERS.map((t) => RUNE_INFO[t].label)).size).toBe(5);
+    // Aucune compétence ne NAÎT rouge : on y arrive par l'élévation.
+    expect(skillsOfTier('red')).toEqual([]);
   });
 
   it('18 compétences : 4 vertes, 4 bleues, 6 violettes, 4 dorées', () => {
@@ -173,5 +178,23 @@ describe('⚔️ les compétences en combat', () => {
   it('chaque compétence 🔵 et 🟣 a un effet de combat', () => {
     for (const id of [...skillsOfTier('blue'), ...skillsOfTier('violet')])
       if (id !== 'mentor') expect(SKILL_COMBAT_EFFECT[id], id).toBeDefined();
+  });
+});
+
+describe('🔴 le rouge ne touche pas aux étalons de combat', () => {
+  it('les builds de référence ne portent jamais de rouge et valent exactement comme avant', () => {
+    let sum = 0;
+    let n = 0;
+    for (let r = 0; r <= 9; r++)
+      for (const slots of [1, 2, 3, 4, 5])
+        for (const v of [0, 1, 2])
+          for (const sk of referenceRuneBuild(r, slots, v)) {
+            expect(skillTier(sk)).not.toBe('red');
+            sum += skillValue(sk);
+            n++;
+          }
+    // Mesuré AVANT l'ajout du rouge (origin/main v1.380.0) : 347 compétences, somme 3876,3.
+    expect(n).toBe(347);
+    expect(Math.round(sum * 10) / 10).toBe(3876.3);
   });
 });

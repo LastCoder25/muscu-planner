@@ -26,8 +26,10 @@ describe('🪬 mise en scène de l’ouverture d’une rune', () => {
 
   it('plus la couleur est rare, plus de glyphes s’allument — la dorée allume tout le mur', () => {
     const lit = RUNE_TIERS.map(litGlyphs);
-    for (let i = 1; i < lit.length; i++) expect(lit[i]).toBeGreaterThan(lit[i - 1]!);
+    // Jusqu'au doré, strictement ; le rouge (jamais tiré) garde le mur plein.
+    for (let i = 1; i < 4; i++) expect(lit[i]).toBeGreaterThan(lit[i - 1]!);
     expect(litGlyphs('gold')).toBe(RUNE_REVEAL.glyphs);
+    expect(litGlyphs('red')).toBe(RUNE_REVEAL.glyphs);
     expect(litGlyphs('green')).toBeGreaterThan(0);
   });
 

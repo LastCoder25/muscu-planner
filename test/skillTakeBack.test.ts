@@ -33,15 +33,27 @@ describe('🌈 autoRise — le niveau 5 d’un champion s’élève de lui-même
     expect(r.rose.map((s) => s.id)).toEqual(['speed', 'damage']);
   });
 
-  it('dorée au Nv 5 et surchargée (5⚡) : intouchées', () => {
+  it('rouge au Nv 5 (le sommet) et surchargée (5⚡) : intouchées', () => {
     const keep: ChampSkill[] = [
-      { id: 'plunder', level: 5 },
-      { id: 'speed', level: 5, up: 3 },
+      { id: 'plunder', level: 5, up: 1 },
+      { id: 'speed', level: 5, up: 4 },
       { id: 'pv', level: 6 },
     ];
     const r = autoRise(keep);
     expect(r.skills).toEqual(keep);
     expect(r.rose).toEqual([]);
+  });
+
+  it('🔴 dorée au Nv 5 : elle s’élève en rouge Nv 1 (le doré n’est plus le sommet)', () => {
+    const r = autoRise([
+      { id: 'plunder', level: 5 },
+      { id: 'speed', level: 5, up: 3 },
+    ] as ChampSkill[]);
+    expect(r.skills).toEqual([
+      { id: 'plunder', level: 1, up: 1 },
+      { id: 'speed', level: 1, up: 4 },
+    ]);
+    expect(r.rose).toHaveLength(2);
   });
 });
 
@@ -146,7 +158,8 @@ describe('🌈 rattrapage au chargement', () => {
       { id: 'speed', level: 1, up: 1 },
       // ⚡→🌈 v1.254.0 : bleue 5⚡ (×4,05) → dorée Nv 2 (×4,15), le plus petit cran qui vaut autant.
       { id: 'pv', level: 2, up: 2 },
-      { id: 'plunder', level: 5 },
+      // 🔴 v1.381.0 : une dorée Nv 5 n'est plus au sommet, elle monte au rouge Nv 1.
+      { id: 'plunder', level: 1, up: 1 },
       // Dorée 5⚡ : aucun cran ne la vaut, elle reste telle quelle (rien n'est perdu).
       { id: 'firstBlood', level: 6 },
     ]);

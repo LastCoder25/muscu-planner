@@ -1015,4 +1015,7 @@ function confirmReplace(adv: Adventurer, index: number) {
 .t-gold {
   --tier: #ffb23f;
 }
+.t-red {
+  --tier: #ff5a52;
+}
 </style>

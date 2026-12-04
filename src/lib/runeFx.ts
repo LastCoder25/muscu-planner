@@ -20,6 +20,7 @@ export const RUNE_FX_INTENSITY: Record<RuneTier, number> = {
   blue: 1,
   violet: 2,
   gold: 3,
+  red: 4,
 };
 
 /** Ce qui s'est passé : une rune OUVERTE (la compétence va au stock), une compétence

@@ -23,8 +23,8 @@ describe('🔮 animation de rune posée', () => {
       expect(RUNE_FX_INTENSITY[RUNE_TIERS[i]!]).toBeGreaterThan(
         RUNE_FX_INTENSITY[RUNE_TIERS[i - 1]!],
       );
-    // Seule la plus rare déclenche l'éclair (tier ≥ 3 dans l'overlay).
-    expect(RUNE_TIERS.filter((t) => RUNE_FX_INTENSITY[t] >= 3)).toEqual(['gold']);
+    // Seules les deux plus rares déclenchent l'éclair (tier ≥ 3 dans l'overlay).
+    expect(RUNE_TIERS.filter((t) => RUNE_FX_INTENSITY[t] >= 3)).toEqual(['gold', 'red']);
   });
 
   it('dit ce qui s’est passé : rune ouverte, compétence apprise, niveau gagné, remplacement', () => {

@@ -4161,7 +4161,7 @@ describe('🪬 SkillRunesPanel', () => {
     expect(out).not.toContain('Garder les siennes');
   }, 30_000);
 
-  it('🌈 une compétence au niveau 5 propose de s’élever, une dorée non ; la couleur suit l’exemplaire', async () => {
+  it('🌈 une compétence au niveau 5 propose de s’élever, une rouge non ; la couleur suit l’exemplaire', async () => {
     const { default: SkillRunesPanel } = await import('@/components/SkillRunesPanel.vue');
     const { CHAMPIONS } = await import('@/data/champions');
     const c = CHAMPIONS.find((x) => x.grade === 'A')!;
@@ -4176,17 +4176,28 @@ describe('🪬 SkillRunesPanel', () => {
       copies: 1,
       skills: [
         { id: 'speed', level: 5 },
-        { id: 'crit', level: 5, up: 1 },
+        { id: 'crit', level: 5, up: 2 },
       ],
     };
     let out = '';
     expect(
       await mountIt(SkillRunesPanel, { adv }, undefined, undefined, '/', (h) => (out = h)),
     ).toBeNull();
-    // Un seul bouton : la Vitesse verte monte au bleu ; la Critique, élevée au doré, est au sommet.
+    // Un seul bouton : la Vitesse verte monte au bleu ; la Critique, élevée au rouge, est au sommet.
     expect(out.match(/class="srp-rise/g)?.length).toBe(1);
     expect(out).toContain('srp-rise t-blue');
-    expect(out).toMatch(/srp-slot t-gold[^>]*>[\s\S]*?Critique/);
+    expect(out).toMatch(/srp-slot t-red[^>]*>[\s\S]*?Critique/);
+    // 🔴 Une dorée au niveau 5 propose maintenant de monter au rouge (c'était le blocage).
+    let gold = '';
+    await mountIt(
+      SkillRunesPanel,
+      { adv: { ...adv, skills: [{ id: 'crit', level: 5, up: 1 }] } },
+      undefined,
+      undefined,
+      '/',
+      (h) => (gold = h),
+    );
+    expect(gold).toContain('srp-rise t-red');
     // ↩️ v1.253.0 : chaque compétence posée se récupère au stock.
     expect(out.match(/class="srp-back/g)?.length).toBe(2);
     expect(out).toContain('Récupérer Vitesse au stock');

@@ -9,7 +9,7 @@ import {
   type StockSkill,
 } from '@/lib/runeBank';
 
-// 🌈🔗 « Tout fusionner » élève d'elle-même les Nv 5 (non dorés) et enchaîne : plus de passage
+// 🌈🔗 « Tout fusionner » élève d'elle-même les Nv 5 (sauf les rouges, le sommet) et enchaîne : plus de passage
 // à la main après coup. La fusion AU CHOIX, elle, n'élève jamais.
 const bank = (skills: StockSkill[]): RuneBank => ({
   runes: 0,
@@ -48,7 +48,17 @@ describe('🌈🔗 « Tout fusionner » élève les Nv 5 et enchaîne', () => {
     expect(r.bank.skills[0]).toMatchObject({ id: 'speed', level: 1, up: 2 });
   });
 
-  it('un doré reste au Nv 5 : c’est le sommet, rien ne s’élève', () => {
+  it('🔴 un doré Nv 5 monte au rouge Nv 1, et 5 dorés Nv 1 enchaînent jusqu’au rouge', () => {
+    const gold = maxRise('speed') - 1; // doré = l'avant-dernier cran
+    const a = fuseAllRising(bank([sk('a', 'speed', 5, gold)]));
+    expect(a.rises).toEqual([{ id: 'speed', up: gold, count: 1 }]);
+    expect(a.bank.skills).toEqual([sk('a', 'speed', 1, gold + 1)]);
+    const b = fuseAllRising(bank(many(5, 'plunder'))); // une dorée de naissance
+    expect(b.rises).toEqual([{ id: 'plunder', up: 0, count: 1 }]);
+    expect(b.bank.skills).toEqual([sk('x0', 'plunder', 1, 1)]);
+  });
+
+  it('un rouge reste au Nv 5 : c’est le sommet, rien ne s’élève', () => {
     const top = maxRise('speed');
     const r = fuseAllRising(bank([sk('a', 'speed', 3, top), sk('b', 'speed', 2, top)]));
     expect(r.groups).toHaveLength(1);

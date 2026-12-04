@@ -11,15 +11,16 @@
  */
 import { RUNE_TIERS, SKILLS, type RuneTier, type SkillId } from './skillRunes';
 
-/** Rang d'une couleur : 0 verte → 3 dorée. */
+/** Rang d'une couleur : 0 verte → 4 rouge. */
 export const tierRank = (t: RuneTier): number => RUNE_TIERS.indexOf(t);
 
 /** Les réglages de la scène. */
 export const RUNE_REVEAL = {
   /** Glyphes gravés autour de l'alcôve. */
   glyphs: 12,
-  /** Glyphes allumés avant la révélation, par couleur : la dorée allume TOUT le mur. */
-  litByRank: [5, 7, 10, 12] as readonly number[],
+  /** Glyphes allumés avant la révélation, par couleur : la dorée allume TOUT le mur. Le rouge
+   *  (jamais tiré à l'ouverture, seulement élevé) garde le mur plein : la scène reste valide. */
+  litByRank: [5, 7, 10, 12, 12] as readonly number[],
   /** Chute de la rune dans l'alcôve. */
   dropMs: 900,
   /** Pas d'un glyphe à l'autre, et le ralenti des trois derniers pour une couleur rare. */
@@ -67,7 +68,7 @@ export const holdMs = (t: RuneTier): number =>
  * c'est l'ABSENCE de lueur qui donne son sens à la lueur.
  */
 export function runeOmen(t: RuneTier): number {
-  return t === 'gold' ? 1 : t === 'violet' ? 0.5 : 0;
+  return t === 'gold' || t === 'red' ? 1 : t === 'violet' ? 0.5 : 0;
 }
 
 /** Une alcôve du lot ×10. `hot` : une rune hors basique (bleue et au-dessus), qu'on ouvre EN

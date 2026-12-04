@@ -47,6 +47,7 @@ export const RUNE_ODDS: Record<RuneTier, number> = {
   blue: 0.22,
   violet: 0.07,
   gold: 0.01,
+  red: 0, // 🔴 jamais tiré : on y arrive par l'élévation d'un doré Nv 5
 };
 
 /**
@@ -61,6 +62,7 @@ export const BLESSED_ODDS: Record<RuneTier, number> = (() => {
     blue: RUNE_ODDS.blue / rest,
     violet: RUNE_ODDS.violet / rest,
     gold: RUNE_ODDS.gold / rest,
+    red: 0,
   };
 })();
 
@@ -77,6 +79,7 @@ export const EXALTED_ODDS: Record<RuneTier, number> = (() => {
     blue: 0,
     violet: RUNE_ODDS.violet / rest,
     gold: RUNE_ODDS.gold / rest,
+    red: 0,
   };
 })();
 
@@ -509,9 +512,9 @@ const RISING_MAX_ROUNDS = 32;
  * 🌈🔗 « TOUT FUSIONNER » QUI ÉLÈVE ET ENCHAÎNE (v1.317.0 ; demandé par l'utilisateur : « il faut
  * que ça fusionne aussi les packs de runes par 5 automatiquement, je dois le faire à la main
  * après coup »). Comme `fuseAllSkills`, puis chaque exemplaire au niveau 5 qui peut s'élever
- * (pas doré) passe à la couleur au-dessus, niveau 1 — et s'il y a déjà des exemplaires de cette
+ * (pas rouge) passe à la couleur au-dessus, niveau 1 — et s'il y a déjà des exemplaires de cette
  * compétence dans cette couleur, ils se fusionnent à leur tour, jusqu'à ce que plus rien ne
- * bouge. Un doré reste au Nv 5 (le sommet). ⚠️ Un Nv 5 déjà au stock, sans rien à fusionner avec,
+ * bouge. Un rouge reste au Nv 5 (le sommet). ⚠️ Un Nv 5 déjà au stock, sans rien à fusionner avec,
  * s'élève aussi : c'est un « pack de 5 ». Chaque exemplaire gardé garde son `uid` et sa place.
  * `only` borne la compétence (et, pour `{ id, up }`, la couleur de départ : le périmètre ne
  * grandit que vers les couleurs où les exemplaires s'élèvent). La fusion AU CHOIX
@@ -601,7 +604,7 @@ export const GIVE_BLOCK_LABEL: Record<GiveBlock, string> = {
   downgrade: 'ses runes sont plus rares que celle-ci',
 };
 
-/** La rareté d'un exemplaire (élévation comprise), en rang : 0 = verte … 3 = dorée. */
+/** La rareté d'un exemplaire (élévation comprise), en rang : 0 = verte … 4 = rouge. */
 const tierRank = (s: Pick<ChampSkill, 'id' | 'up'>): number => RUNE_TIERS.indexOf(skillTier(s));
 
 /** ⚠️ Remplacer une rune du champion par une MOINS rare est une rétrogradation : jamais
@@ -788,7 +791,13 @@ export const AWAKEN_RUNE_COUNT: Record<'A' | 'S' | 'X', number> = { A: 1, S: 2, 
 /** Runes multicolores rendues par NIVEAU de compétence retirée, selon sa couleur. Sous la
  *  valeur réelle d'une couleur (une bleue coûte ~4,5 runes, une dorée ~100), mais rare =
  *  mieux remboursé. */
-export const REFUND_PER_LEVEL: Record<RuneTier, number> = { green: 1, blue: 2, violet: 3, gold: 5 };
+export const REFUND_PER_LEVEL: Record<RuneTier, number> = {
+  green: 1,
+  blue: 2,
+  violet: 3,
+  gold: 5,
+  red: 8, // jamais dans l'ancien modèle : la valeur n'existe que pour le type
+};
 
 /**
  * Ce que rend l'ancien modèle : chaque NIVEAU des compétences portées par les champions,

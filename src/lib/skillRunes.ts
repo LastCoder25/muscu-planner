@@ -26,10 +26,12 @@ import {
   type EffectType,
 } from './items';
 
-/** Les 4 crans, du plus bas au plus haut. ⚠️ Désignés par une COULEUR : « Bronze/Or » sont
- *  les rangs, « B/A/S » les lettres du gacha, « ticket » les 🎟️ d'invocation. */
-export type RuneTier = 'green' | 'blue' | 'violet' | 'gold';
-export const RUNE_TIERS: readonly RuneTier[] = ['green', 'blue', 'violet', 'gold'];
+/** Les 5 crans, du plus bas au plus haut. ⚠️ Désignés par une COULEUR : « Bronze/Or » sont
+ *  les rangs, « B/A/S » les lettres du gacha, « ticket » les 🎟️ d'invocation.
+ *  🔴 Le ROUGE (v1.381.0, demandé : « on est bloqué, on accumule des runes de haut niveau ») n'est
+ *  JAMAIS tiré : on n'y arrive que par l'ÉLÉVATION d'un doré au niveau 5. */
+export type RuneTier = 'green' | 'blue' | 'violet' | 'gold' | 'red';
+export const RUNE_TIERS: readonly RuneTier[] = ['green', 'blue', 'violet', 'gold', 'red'];
 
 /** ⚠️ Aucune couleur n'est réservée à un rang (décision de l'utilisateur, v1.34.0) : un
  *  champion Bronze peut porter une compétence dorée. */
@@ -38,6 +40,7 @@ export const RUNE_INFO: Record<RuneTier, { emoji: string; label: string }> = {
   blue: { emoji: '🔵', label: 'Rune bleue' },
   violet: { emoji: '🟣', label: 'Rune violette' },
   gold: { emoji: '🟠', label: 'Rune dorée' },
+  red: { emoji: '🔴', label: 'Rune rouge' },
 };
 
 export type SkillId =
@@ -168,8 +171,8 @@ export function isOverclocked(level: number): boolean {
 
 /**
  * 🌈 L'ÉLÉVATION (décision de l'utilisateur, 2026-10-21) : une compétence au niveau 5 peut
- * passer à la COULEUR AU-DESSUS, au niveau 1 (vert → bleu → violet → doré, sans limite sinon
- * le doré). Une compétence verte peut donc finir dorée ; une dorée n'a que la surcharge ⚡.
+ * passer à la COULEUR AU-DESSUS, au niveau 1 (vert → bleu → violet → doré → rouge, sans limite
+ * sinon le rouge). Une compétence verte peut donc finir rouge ; une rouge n'a que la surcharge ⚡.
  *
  * ⚠️ La couleur est celle de L'EXEMPLAIRE : `up` = crans d'élévation au-dessus de sa couleur
  * de départ (`SKILLS[id].tier`), ABSENT = 0. C'est le seul champ ajouté : une compétence non
@@ -206,7 +209,7 @@ export type RiseBlock = 'level' | 'top';
 
 export const RISE_BLOCK_LABEL: Record<RiseBlock, string> = {
   level: `au niveau ${SKILL_MAX_LEVEL} seulement`,
-  top: 'déjà dorée : la plus haute couleur',
+  top: 'déjà rouge : la plus haute couleur',
 };
 
 /** ⚠️ SOURCE UNIQUE écran + store : ce qui empêche d'élever cet exemplaire. Une compétence
@@ -258,6 +261,7 @@ export const RUNE_COLOR: Record<RuneTier, string> = {
   blue: '#5aa9ff',
   violet: '#b98cff',
   gold: '#ffb23f',
+  red: '#ff5a52',
 };
 
 /** ⚠️ RENDEMENT DÉCROISSANT : multiplicateur de la valeur de base à chaque niveau. Chaque
@@ -271,14 +275,15 @@ export const LEVEL_CURVE: readonly number[] = [1, 1.7, 2.2, 2.5, 2.7];
  * de départ), en multiples de la valeur de base. La ligne 0 EST `LEVEL_CURVE`.
  * ⚠️ Deux garanties (testées) : (1) le niveau 1 d'une couleur vaut PLUS que le niveau 5 de la
  * précédente — élever ne fait jamais rien perdre (hors surcharge) ; (2) chaque couleur ajoute
- * moins que la précédente (+1, +0,75, +0,55) — une verte montée au doré plafonne à ×5, pas à
- * ×2,7⁴ (une Vitesse à « trajet −290 % »).
+ * moins que la précédente (+1, +0,75, +0,55, +0,4) — une verte montée au rouge plafonne à
+ * ×5,4, pas à ×2,7⁵ (une Vitesse à « trajet −290 % »).
  */
 const RISE_CURVE: readonly (readonly number[])[] = [
   LEVEL_CURVE,
   [3, 3.25, 3.45, 3.6, 3.7],
   [3.95, 4.15, 4.3, 4.4, 4.45],
   [4.65, 4.8, 4.9, 4.97, 5],
+  [5.15, 5.25, 5.32, 5.37, 5.4],
 ];
 
 /** La valeur d'un exemplaire, en %, arrondie au dixième (élévation et surcharge comprises). */
@@ -403,11 +408,11 @@ function replaceSkill(
 // ⚠️ Toujours NON BRANCHÉ : ces fonctions disent ce qu'une source DONNE. Le crédit au joueur
 // arrivera avec les écrans, pour qu'aucune rune ne s'accumule sans usage possible.
 
-/** Une distribution de couleurs : [vert, bleu, violet, doré], somme 1. */
+/** Une distribution de couleurs : [vert, bleu, violet, doré], somme 1 (le rouge n'est jamais tiré). */
 type Odds = readonly [number, number, number, number];
 
 function toOdds(row: Odds): Record<RuneTier, number> {
-  return { green: row[0], blue: row[1], violet: row[2], gold: row[3] };
+  return { green: row[0], blue: row[1], violet: row[2], gold: row[3], red: 0 };
 }
 
 /** Tire une couleur dans une distribution. */
