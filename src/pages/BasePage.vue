@@ -3374,6 +3374,29 @@ function doHarvest() {
   font-weight: 600;
   font-size: 14px;
 }
+.p-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--dim);
+  line-height: 1.45;
+}
+.push-btn {
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+}
+.push-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 /* 🕳️ L'origine de faille : un encart, pas une ligne de plus dans la liste — il change le
    sens de TOUT ce qui suit (effectif, composition, pronostic), donc il passe devant.
    ⚠️ Teinte du DANGER (`--d4`), pas l'accent : l'accent dit « il y a à faire » partout

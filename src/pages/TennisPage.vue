@@ -729,8 +729,12 @@ function remove(id: string) {
 }
 .tiles {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+/* Nombre impair : la dernière tuile prend toute la largeur. */
+.tiles > .tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .tile {
   display: flex;
@@ -739,9 +743,9 @@ function remove(id: string) {
   justify-content: center;
   gap: 6px;
   min-height: 96px;
-  padding: 16px;
+  padding: 12px 10px;
   border-radius: 16px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--text);
   font-family: var(--font-display);
@@ -761,6 +765,13 @@ function remove(id: string) {
 }
 .tile:active {
   transform: scale(0.98);
+  border-color: var(--accent);
+}
+.tile span {
+  text-align: center;
+}
+.tile small {
+  text-align: center;
 }
 .back-b {
   display: inline-flex;

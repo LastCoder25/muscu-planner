@@ -113,7 +113,11 @@
           </div>
         </div>
 
-        <div v-if="shown.length === 0" class="empty">Aucun challenge en cours. Lance-en un !</div>
+        <div v-if="shown.length === 0" class="empty-tile" data-test="empty-active">
+          <span class="et-emo" aria-hidden="true">🔥</span>
+          <span class="et-txt">Aucun challenge en cours.</span>
+          <button type="button" class="et-go" @click="goNew">Lancer un challenge</button>
+        </div>
 
         <template v-for="grp in activeGroups" :key="grp.key">
           <div v-if="grp.list.length" class="lane-group">
@@ -1480,6 +1484,34 @@ onMounted(async () => {
 .empty {
   color: var(--dim);
   padding: 24px 0;
+}
+.empty-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--line);
+  background: var(--surface);
+}
+.et-emo {
+  font-size: 28px;
+}
+.et-txt {
+  color: var(--dim);
+  font-size: 13px;
+}
+.et-go {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
 }
 
 /* Bandeau de capacité (jetons) */
