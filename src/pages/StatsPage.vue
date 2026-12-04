@@ -76,8 +76,15 @@
         <BodyBalance />
 
         <!-- Volume par semaine (tendance) -->
-        <div class="sec-h">Volume par semaine (8 sem.)</div>
-        <div class="wk-chart">
+        <button
+          type="button"
+          class="sec-h sec-tog"
+          :aria-expanded="isOpen('wk')"
+          @click="toggleSec('wk')"
+        >
+          {{ isOpen('wk') ? '▾' : '▸' }} Volume par semaine (8 sem.)
+        </button>
+        <div v-if="isOpen('wk')" class="wk-chart">
           <div
             v-for="(w, i) in weekSeries"
             :key="w.weekStart"
@@ -128,8 +135,15 @@
 
         <!-- Radar d'équilibre de la SEMAINE (lun → dim) : ce qui est fait, ce que le Défi 360
              demande, ce que les challenges demandent — sur une échelle commune. -->
-        <div class="sec-h">Équilibre musculaire · cette semaine</div>
-        <div class="grp-card radar-card">
+        <button
+          type="button"
+          class="sec-h sec-tog"
+          :aria-expanded="isOpen('radar')"
+          @click="toggleSec('radar')"
+        >
+          {{ isOpen('radar') ? '▾' : '▸' }} Équilibre musculaire · cette semaine
+        </button>
+        <div v-if="isOpen('radar')" class="grp-card radar-card">
           <div v-if="radar.max > 0" class="radar-wrap">
             <svg
               class="radar"
@@ -189,8 +203,15 @@
         </div>
 
         <!-- Séries par groupe musculaire -->
-        <div class="sec-h">Séries par groupe musculaire (total)</div>
-        <div class="grp-card">
+        <button
+          type="button"
+          class="sec-h sec-tog"
+          :aria-expanded="isOpen('grp')"
+          @click="toggleSec('grp')"
+        >
+          {{ isOpen('grp') ? '▾' : '▸' }} Séries par groupe musculaire (total)
+        </button>
+        <div v-if="isOpen('grp')" class="grp-card">
           <div v-for="g in muscleSets" :key="g.muscle" class="grp-row">
             <span class="grp-name"
               ><span class="grp-dot" :style="{ background: muscleColor(g.muscle) }" />{{
@@ -211,7 +232,7 @@
 
         <!-- Exercices les plus fréquents -->
         <div class="sec-h">Exercices (les plus fréquents)</div>
-        <button v-for="e in exos" :key="e.id" class="ex-row" @click="openExercise(e.id)">
+        <button v-for="e in shownExos" :key="e.id" class="ex-row" @click="openExercise(e.id)">
           <span class="ex-dot" :style="{ background: muscleColor(e.muscle) }" />
           <div class="ex-main">
             <div class="ex-name">{{ e.name }}</div>
@@ -238,6 +259,15 @@
             <div v-else class="ex-pdc">PdC</div>
           </div>
           <q-icon name="chevron_right" color="grey-6" size="20px" />
+        </button>
+        <button
+          v-if="exos.length > EXOS_SHOWN && !allExos"
+          type="button"
+          class="ex-more"
+          data-test="exos-more"
+          @click="allExos = true"
+        >
+          Tout voir ({{ exos.length }})
         </button>
         <p class="hint">Touche un exercice pour voir la courbe d’évolution (1RM estimé).</p>
       </template>
@@ -520,6 +550,16 @@ const entries = computed<LogEntry[]>(() => [
 ]);
 // Volume par PÉRIODE (heatmap corps + détail) — semaine en cours ou mois en cours.
 const volPeriod = ref<'week' | 'month'>('week');
+// Sections repliables : la tendance, le radar et les séries par groupe sont fermés d'abord (la page
+// faisait 4 300 px) ; les 3 chiffres, l'équilibre et le volume musculaire restent ouverts.
+const openSecs = ref<Record<string, boolean>>({});
+const isOpen = (k: string) => openSecs.value[k] === true;
+const toggleSec = (k: string) => {
+  openSecs.value = { ...openSecs.value, [k]: !isOpen(k) };
+};
+const EXOS_SHOWN = 6;
+const allExos = ref(false);
+const shownExos = computed(() => (allExos.value ? exos.value : exos.value.slice(0, EXOS_SHOWN)));
 const volPeriodLabel = computed(() =>
   volPeriod.value === 'week' ? 'cette semaine' : 'ce mois-ci',
 );
@@ -723,6 +763,29 @@ onMounted(async () => {
   text-transform: uppercase;
   color: var(--dim);
   margin: 24px 2px 10px;
+}
+.sec-tog {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.ex-more {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
 }
 .grp-card {
   background: var(--surface);

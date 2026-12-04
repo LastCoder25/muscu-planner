@@ -2164,9 +2164,11 @@ async function saveAutre() {
 .be-s {
   font-size: 12px;
   color: var(--dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .be-badge {
   min-width: 22px;

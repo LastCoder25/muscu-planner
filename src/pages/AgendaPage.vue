@@ -35,12 +35,24 @@
     </div>
 
     <template v-else>
-      <div v-for="d in days" :key="d.iso" class="day" :class="{ today: d.iso === todayIso }">
+      <div v-if="total === 0" class="wk-empty" data-test="week-empty">
+        <span class="we-emo" aria-hidden="true">📅</span>
+        <span class="we-txt">Rien d’enregistré {{ weekOffset === 0 ? 'cette semaine' : 'cette semaine-là' }}.</span>
+        <button v-if="weekOffset === 0" type="button" class="we-go" @click="router.push('/muscu')">
+          Enregistrer une séance
+        </button>
+      </div>
+      <div
+        v-for="d in days"
+        :key="d.iso"
+        class="day"
+        :class="{ today: d.iso === todayIso, empty: !d.entries.length }"
+      >
         <div class="day-head">
           <span class="day-name">{{ d.label }}</span>
           <span v-if="d.iso === todayIso" class="day-today">aujourd'hui</span>
+          <span v-if="!d.entries.length" class="day-empty">—</span>
         </div>
-        <div v-if="!d.entries.length" class="day-empty">—</div>
         <!-- 📅 REGROUPÉ PAR SOURCE (v0.967, demandé). Un jour de Défi 360 produit une
              entrée par EXO : la pastille de provenance se répétait sept fois au lieu de
              titrer le bloc une seule fois. L'en-tête porte en plus le TOTAL du groupe —
@@ -48,7 +60,7 @@
              ⚠️ Les entrées gardent leur liseré `k-*` : une même source peut porter deux
              natures (un challenge de sortie est un `kind` cardio), et l'en-tête ne doit
              pas trancher à leur place. -->
-        <template v-else>
+        <template v-if="d.entries.length">
           <div v-for="g in d.groups" :key="g.source" class="src-group">
             <div class="src-head">
               <q-icon :name="g.icon" size="16px" />
@@ -278,7 +290,44 @@ onMounted(async () => {
 .day-empty {
   color: var(--dim);
   font-size: 13px;
-  padding-left: 2px;
+}
+/* Un jour sans rien : une ligne, pas un bloc (6 jours vides = 600 px de vide avant). */
+.day.empty {
+  margin-bottom: 4px;
+}
+.day.empty .day-head {
+  margin-bottom: 0;
+  min-height: 32px;
+  align-items: center;
+}
+.wk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 18px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--line);
+  background: var(--surface);
+}
+.we-emo {
+  font-size: 26px;
+}
+.we-txt {
+  color: var(--dim);
+  font-size: 13px;
+}
+.we-go {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
 }
 /* 📅 L'EN-TÊTE DE SOURCE : il TITRE le bloc, il ne concurrence pas les entrées — d'où
    une taille de note et l'accent réservé au seul chiffre qui compte (l'XP du groupe). */

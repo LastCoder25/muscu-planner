@@ -12,12 +12,15 @@
       <div v-for="r in rows" :key="r.id" class="log-card" @click="open(r.id)">
         <div class="row items-center justify-between no-wrap">
           <div class="min-w-0">
-            <div class="log-name">{{ r.payload.name || 'Séance' }}</div>
+            <div class="log-name">{{ title(r) }}</div>
             <div class="log-meta">
-              {{ fmtDate(r.performed_at) }} · {{ volume(r) }} kg<template
+              <span class="lm-chip">📅 {{ fmtDate(r.performed_at) }}</span>
+              <span class="lm-chip">🏋️ {{ volume(r) }} kg</span>
+              <span
                 v-if="r.payload.global_difficulty"
-              >
-                · note {{ r.payload.global_difficulty }}/4</template
+                class="lm-chip lm-note"
+                :class="'d' + r.payload.global_difficulty"
+                >note {{ r.payload.global_difficulty }}/4</span
               >
             </div>
           </div>
@@ -55,6 +58,12 @@ const logs = useLogsStore();
 const loading = ref(true);
 const rows = ref<LogRow[]>([]);
 
+/** Un titre qui distingue deux séances : le nom, sinon le nombre d'exercices. */
+function title(r: LogRow): string {
+  if (r.payload.name) return r.payload.name;
+  const n = r.payload.exercises?.length ?? 0;
+  return n ? `Séance · ${n} exo${n > 1 ? 's' : ''}` : 'Séance';
+}
 function volume(r: LogRow): number {
   return logTonnage(r.payload);
 }
@@ -143,8 +152,34 @@ onMounted(async () => {
   color: var(--text);
 }
 .log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lm-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
   color: var(--dim);
-  font-size: 13px;
-  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.lm-note.d1 {
+  color: var(--d1);
+  border-color: var(--d1);
+}
+.lm-note.d2 {
+  color: var(--d2);
+  border-color: var(--d2);
+}
+.lm-note.d3 {
+  color: var(--d3);
+  border-color: var(--d3);
+}
+.lm-note.d4 {
+  color: var(--d4);
+  border-color: var(--d4);
 }
 </style>
