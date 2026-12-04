@@ -378,6 +378,23 @@
       <template v-else><span class="hw-ic">🌡️</span><span class="hw-l">Météo…</span></template>
     </button>
 
+    <!-- 🏅 LA SAISON (4 semaines, un thème de sport, des paliers) : où j'en suis, en une tuile. -->
+    <button
+      class="home-season"
+      type="button"
+      data-test="home-season"
+      :aria-label="`${seasonTile.name} : ${seasonTile.points} points`"
+      @click="goSeason"
+    >
+      <span class="hs-emo" aria-hidden="true">{{ seasonTile.emoji }}</span>
+      <span class="hs-txt">
+        <b class="hs-name">{{ seasonTile.name }}</b>
+        <span class="hs-sub">Semaine {{ seasonTile.week }}/4 · {{ seasonTile.points }} pts</span>
+      </span>
+      <span v-if="seasonTile.tier" class="hs-tier" aria-hidden="true">{{ seasonTile.tier }}</span>
+      <span class="hw-more" aria-hidden="true">›</span>
+    </button>
+
     <div v-if="loading" class="column items-center q-mt-xl">
       <q-spinner color="primary" size="32px" />
     </div>
@@ -823,6 +840,8 @@ import type { SavedRunSummary } from '@/lib/liveResume';
 import { useLiveCourtStore } from '@/stores/liveCourt';
 import { useAuthStore } from '@/stores/auth';
 import { useProgress } from '@/composables/useProgress';
+import { useDatedXp } from '@/composables/useDatedXp';
+import { seasonOf, seasonProgress, seasonScore, seasonTier } from '@/lib/season';
 import { useBossTokenAccrual } from '@/composables/useBossTokenAccrual';
 import { useXpFx, xpRing } from '@/composables/useXpFx';
 import { useWeather, searchCities } from '@/composables/useWeather';
@@ -914,6 +933,22 @@ function fmtDM(iso: string): string {
   return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }
 const todayIso = localDayIso(new Date());
+// 🏅 La saison en cours, lue sur la liste datée de l'Agenda (mêmes stores que la progression).
+const { entries: seasonEntries } = useDatedXp();
+const seasonTile = computed(() => {
+  const season = seasonOf(todayIso);
+  const { total } = seasonScore(
+    seasonEntries.value.map((e) => ({ ts: e.ts, kind: e.kind, xp: e.xp })),
+    season,
+  );
+  return {
+    emoji: season.theme.emoji,
+    name: season.theme.name,
+    week: seasonProgress(season, todayIso).week,
+    points: total,
+    tier: seasonTier(total)?.emoji ?? '',
+  };
+});
 // Jour sélectionné pour l'heure par heure (défaut : aujourd'hui / 1er jour prévu).
 const selDay = ref(todayIso);
 watch(
@@ -1068,6 +1103,9 @@ onMounted(async () => {
 
 async function goAgenda() {
   await router.push('/agenda');
+}
+async function goSeason() {
+  await router.push('/season');
 }
 async function goAventure() {
   await router.push('/aventure');
@@ -1471,6 +1509,49 @@ async function saveAutre() {
 }
 .home-weather:active {
   opacity: 0.7;
+}
+/* 🏅 La tuile de saison : une ligne, 44 px au moins, le nom se tronque avant le palier. */
+.home-season {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface);
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.home-season:active {
+  opacity: 0.7;
+}
+.hs-emo {
+  font-size: 24px;
+  line-height: 1;
+}
+.hs-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.hs-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.hs-sub {
+  font-size: 12px;
+  color: var(--dim);
+}
+.hs-tier {
+  font-size: 22px;
 }
 /* Panneau météo (bottom sheet, scrollable). */
 .wx-card {

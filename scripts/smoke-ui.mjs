@@ -81,6 +81,7 @@ const ECRANS = [
   },
   { route: '/trophies', nom: 'trophees' },
   { route: '/agenda', nom: 'agenda' },
+  { route: '/season', nom: 'saison' },
   { route: '/settings', nom: 'parametres' },
   { route: '/privacy', nom: 'confidentialite' },
   {

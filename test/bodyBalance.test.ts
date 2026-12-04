@@ -845,7 +845,8 @@ describe('l’entrée partagée charge ce qu’elle lit', () => {
   it('⚠️ et les DEUX écrans lisent le même câblage — sinon ils divergent', () => {
     // L'Agenda et l'équilibre du corps montrent les mêmes frappes : le jour où
     // `bossAgendaEntries` gagne un filtre, il ne doit pas être ajouté à un seul appel.
-    const agenda = readFileSync('src/pages/AgendaPage.vue', 'utf8');
+    // 🏅 v1.384.0 : la liste de l'Agenda vit dans `useDatedXp` (partagée avec la saison).
+    const agenda = readFileSync('src/composables/useDatedXp.ts', 'utf8');
     for (const [nom, code] of [
       ['l’entrée des calculs de volume', src],
       ['l’Agenda', agenda],
