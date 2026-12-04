@@ -1242,7 +1242,7 @@ describe('🎖️ quête personnelle : le guerrier en tête, escorte ≤ 2, sans
       const a = vocAdv('h', 'homme_armes', [nodeId]);
       expect(readableGroups(a)).toEqual(['fallen']);
       const done = { ...a, quest: { [fake.id]: fake.wins } };
-      expect(questLines(done)[0]).toMatchObject({ done: true });
+      expect(questLines(done).find((q) => q.id === fake.id)).toMatchObject({ done: true });
       expect(readableGroups(done)).toEqual(['fallen']);
     } finally {
       (QUESTS as unknown as HeroQuest[]).pop();
@@ -1259,9 +1259,14 @@ describe('🎖️ quête personnelle : le guerrier en tête, escorte ≤ 2, sans
     }
   });
 
-  it('rien ne s’affiche pour une lignée sans quête, ni pour un champion sans lignée', () => {
-    expect(questLines(archer('a'))).toEqual([]);
+  it('rien ne s’affiche pour un champion sans lignée ; chaque lignée a SA quête', () => {
     expect(questLines({ ...guerrier('a'), championId: undefined })).toEqual([]);
+    for (const l of Object.keys(CHAMP))
+      expect(
+        questLines(vocAdv('a', l, [])).map((q) => q.id),
+        l,
+      ).toEqual(QUESTS.filter((q) => q.lineage === l).map((q) => q.id));
+    expect(new Set(QUESTS.map((q) => q.lineage)).size).toBe(6);
   });
 
   it('🖱️ l’ordre des CLICS fait la tête de l’équipe, pas l’ordre du vivier', () => {
@@ -1285,5 +1290,97 @@ describe('🎖️ quête personnelle : le guerrier en tête, escorte ≤ 2, sans
     const r = { adventurers: [a] } as unknown as Parameters<typeof normalizeCharacterRow>[0];
     normalizeCharacterRow(r);
     expect(r.adventurers![0]!.quest).toEqual({ [Q.id]: 2 });
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 🎖️ v1.380.0 — LES QUÊTES DES CINQ AUTRES LIGNÉES
+// ─────────────────────────────────────────────────────────────────────────────
+describe('🎖️ quêtes des cinq autres lignées : chacune son type de lieu, sans dépendre de l’île', () => {
+  const quest = (id: string) => QUESTS.find((q) => q.id === id)!;
+  /** Un rapport gagné, le champion `a` en tête avec `size - 1` compagnons, sans le héros. */
+  const rep = (faction: RaidFaction, size = 2, over: Partial<PartyResult> = {}): PartyResult =>
+    ({
+      hero: false,
+      faction,
+      escort: ['a', 'b', 'c', 'd'].slice(0, size),
+      win: true,
+      foes: 2,
+      late: false,
+      convoy: false,
+      defense: false,
+      ...over,
+    }) as unknown as PartyResult;
+  const run = (lineage: string, t: PoiType, p: PartyResult, id = 'a') =>
+    recordQuest(vocAdv(id, lineage, []), questHitOf(p, t));
+
+  const CASES: [string, string, PoiType, RaidFaction, number][] = [
+    ['archer.traqueur', 'archer', 'den', 'betes', 2],
+    ['mage.fermeur', 'mage', 'rift', 'mortsvivants', 3],
+    ['homme_armes.briseur', 'homme_armes', 'lair', 'bandits', 3],
+    ['eclaireur.denicheur', 'eclaireur', 'ruins', 'bandits', 3],
+    ['caravanier.convoyeur', 'caravanier', 'shrine', 'betes', 3],
+  ];
+
+  it.each(CASES)(
+    '%s : une victoire conforme compte, bornée au but',
+    (id, lineage, type, faction, size) => {
+      const q = quest(id);
+      let a = vocAdv('a', lineage, []);
+      for (let i = 0; i < q.wins + 2; i++) a = recordQuest(a, questHitOf(rep(faction, size), type));
+      expect(a.quest).toEqual({ [id]: q.wins });
+      expect(questLines(a)[0]).toMatchObject({ done: true, wins: q.wins, total: q.wins });
+    },
+  );
+
+  it.each(CASES)(
+    '%s : ni le héros, ni une troupe trop grande, ni une défaite, ni un autre lieu',
+    (id, lineage, type, faction, size) => {
+      const q = quest(id);
+      expect(run(lineage, type, rep(faction, size, { hero: true })).quest).toBeUndefined();
+      expect(run(lineage, type, rep(faction, q.maxEscort + 2)).quest).toBeUndefined();
+      expect(run(lineage, type, rep(faction, size, { win: false })).quest).toBeUndefined();
+      expect(run(lineage, type, rep(faction, size, { foes: 0 })).quest).toBeUndefined();
+      expect(
+        run(lineage, type === 'camp' ? 'mine' : 'camp', rep(faction, size)).quest,
+      ).toBeUndefined();
+      // …et un champion qui n'est pas en tête ne compte pas.
+      expect(run(lineage, type, rep(faction, size), 'b').quest).toBeUndefined();
+    },
+  );
+
+  it('sans dépendre de l’île : la faction ne compte pas (sauf la tanière, toujours « bêtes »)', () => {
+    for (const f of ['bandits', 'betes', 'mortsvivants'] as const) {
+      expect(run('mage', 'rift', rep(f)).quest, f).toEqual({ 'mage.fermeur': 1 });
+      expect(run('homme_armes', 'lair', rep(f)).quest, f).toEqual({ 'homme_armes.briseur': 1 });
+    }
+    expect(quest('archer.traqueur').faction).toBe('betes');
+    expect(run('archer', 'den', rep('bandits', 2)).quest).toBeUndefined();
+  });
+
+  it('une quête d’une lignée ne bouge jamais celle d’une autre', () => {
+    const mage = run('mage', 'rift', rep('betes'));
+    expect(Object.keys(mage.quest ?? {})).toEqual(['mage.fermeur']);
+    // le guerrier garde sa faction : un camp de bêtes ne compte pas, un camp de bandits oui
+    expect(recordQuest(guerrier('a'), questHitOf(rep('betes', 3), 'camp')).quest).toBeUndefined();
+    expect(recordQuest(guerrier('a'), questHitOf(rep('bandits', 3), 'camp')).quest).toEqual({
+      'guerrier.chef-de-bande': 1,
+    });
+  });
+
+  it('le trait est une lecture que l’arbre de la lignée n’a pas déjà ; but dit dans les mots du joueur', () => {
+    for (const [id, lineage] of CASES) {
+      const q = quest(id);
+      const own = (vocationTree(vocAdv('a', lineage, [])) ?? [])
+        .map((n) => n.spawn)
+        .filter(Boolean);
+      expect(own, id).not.toContain(q.trait.spawn);
+      const done = { ...vocAdv('a', lineage, []), quest: { [id]: q.wins } };
+      expect(readableGroups(done), id).toEqual([q.trait.spawn]);
+      expect(questLines(done)[0]!.goal, id).toContain(q.what);
+    }
+    expect(questLines(guerrier('a'))[0]!.goal).toBe(
+      '3 camps ou repaires pris contre les bandits, en tête d’une troupe de 3 champions au plus (lui + 2), sans le héros',
+    );
   });
 });

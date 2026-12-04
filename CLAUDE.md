@@ -106,7 +106,7 @@ l’utilisateur. Une nouvelle décision s’ajoute À LA FIN du fichier de son d
 - [docs/domaines/architecture.md](docs/domaines/architecture.md) — Architecture et technique (stores, pages, layouts, PWA, tests, nav, thèmes, versionning) (31 entrées)
 - [docs/domaines/social.md](docs/domaines/social.md) — Amis, boss entre amis, classement, notifications push (33 entrées)
 - [docs/domaines/sport.md](docs/domaines/sport.md) — Sport : Défi 360, challenges, séances, cardio, tennis, suivi corporel, accueil, stats, agenda, météo (100 entrées)
-- [docs/domaines/champions-gacha.md](docs/domaines/champions-gacha.md) — Champions, gacha, invocation, runes, éveil, ascension, sceaux, aventuriers, Panthéon (156 entrées)
+- [docs/domaines/champions-gacha.md](docs/domaines/champions-gacha.md) — Champions, gacha, invocation, runes, éveil, ascension, sceaux, aventuriers, Panthéon (157 entrées)
 - [docs/domaines/base-sieges.md](docs/domaines/base-sieges.md) — Base, enceinte, sièges, garnison, milice, bâtiments de la cour (82 entrées)
 - [docs/domaines/carte-expeditions.md](docs/domaines/carte-expeditions.md) — Carte d’expédition, lieux, failles, camps, convois, points de contrôle, archipel, Labyrinthe (176 entrées)
 - [docs/domaines/heros-equipement.md](docs/domaines/heros-equipement.md) — Héros : équipement, raretés, drops, sets, talents, familiers, reliques, trophées, combat, donjons, boss de palier (79 entrées)

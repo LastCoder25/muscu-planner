@@ -40,7 +40,7 @@ import {
 } from './expedition';
 import { riftOverflowAt, riftPopulation } from './rift';
 import { formatDuration } from './duration';
-import { FACTION_LABEL, type RaidFaction } from './raid';
+import { type RaidFaction } from './raid';
 import type { PoiFact } from './poiFacts';
 import { ISLANDS } from './archipelago';
 
@@ -812,9 +812,13 @@ export interface HeroQuest {
   island: number;
   emoji: string;
   label: string;
-  /** Les ennemis à battre : la faction de l'île, sur ces types de lieux tenus. */
-  faction: RaidFaction;
+  /** Les ennemis à battre : la faction de l'île, sur ces types de lieux tenus. Absente = n'importe
+   *  quelle faction (v1.380.0 : une quête qui ne dépend pas de l'île où l'on joue se fait partout). */
+  faction?: RaidFaction;
   types: readonly PoiType[];
+  /** Ce qu'il faut accomplir, dans les mots du joueur (« camps ou repaires pris contre les
+   *  bandits ») : la ligne du but de l'écran. */
+  what: string;
   /** Victoires conformes pour accomplir la quête. */
   wins: number;
   /** Composition : le champion de la lignée EN TÊTE, et au plus ce nombre d'autres à sa suite. */
@@ -836,6 +840,7 @@ export const QUESTS: readonly HeroQuest[] = [
     faction: 'bandits',
     // ⚠️ Pas `den` : une tanière est TOUJOURS « bêtes » (`campSpecOf`), jamais bandits.
     types: ['camp', 'lair'],
+    what: 'camps ou repaires pris contre les bandits',
     wins: 3,
     maxEscort: 2,
     trait: {
@@ -843,6 +848,96 @@ export const QUESTS: readonly HeroQuest[] = [
       label: 'Veilleur des tombés',
       text: `Estime quand surgiront les ruines d’un héros tombé (${SOON}).`,
       spawn: 'fallen',
+    },
+  },
+  // 🎖️ Les cinq autres lignées (v1.380.0, île 1 comme jalon). Aucune ne dépend de la faction de
+  // l'île (sauf la tanière, toujours « bêtes ») : le joueur fait la quête où il joue. Chacune vise
+  // un type de lieu que SA lignée affronte, et rend une lecture qu'elle n'a pas déjà dans son arbre.
+  {
+    id: 'archer.traqueur',
+    lineage: 'archer',
+    island: 1,
+    emoji: '🐾',
+    label: 'Traqueur de bêtes',
+    faction: 'betes',
+    types: ['den'],
+    what: 'tanières abattues',
+    wins: 3,
+    // Une tanière n'admet que deux champions : l'archer en tête + 1.
+    maxEscort: 1,
+    trait: {
+      emoji: '🧭',
+      label: 'Sentier du chasseur',
+      text: `Estime quand apparaîtra une récolte à route calme (${SOON}).`,
+      spawn: 'calm',
+    },
+  },
+  {
+    id: 'mage.fermeur',
+    lineage: 'mage',
+    island: 1,
+    emoji: '🕳️',
+    label: 'Fermeur de failles',
+    types: ['rift'],
+    what: 'failles refermées',
+    wins: 3,
+    maxEscort: 2,
+    trait: {
+      emoji: '📜',
+      label: 'Lecteur d’archives',
+      text: `Estime quand émergeront des archives englouties (${SOON}).`,
+      spawn: 'archive',
+    },
+  },
+  {
+    id: 'homme_armes.briseur',
+    lineage: 'homme_armes',
+    island: 1,
+    emoji: '🛡️',
+    label: 'Briseur de repaires',
+    types: ['lair'],
+    what: 'repaires pris',
+    wins: 3,
+    maxEscort: 2,
+    trait: {
+      emoji: '🏕️',
+      label: 'Guet des bannières',
+      text: `Estime quand apparaîtra un camp ou un repaire (${SOON}).`,
+      spawn: 'fight',
+    },
+  },
+  {
+    id: 'eclaireur.denicheur',
+    lineage: 'eclaireur',
+    island: 1,
+    emoji: '🧭',
+    label: 'Dénicheur de ruines',
+    types: ['ruins'],
+    what: 'ruines anciennes fouillées',
+    wins: 3,
+    maxEscort: 2,
+    trait: {
+      emoji: '🕳️',
+      label: 'Guet des failles',
+      text: `Estime quand s’ouvrira une faille (${SOON}).`,
+      spawn: 'rift',
+    },
+  },
+  {
+    id: 'caravanier.convoyeur',
+    lineage: 'caravanier',
+    island: 1,
+    emoji: '🧺',
+    label: 'Maître des récoltes',
+    types: ['mine', 'shrine', 'well', 'archive'],
+    what: 'récoltes gardées menées à bien',
+    wins: 3,
+    maxEscort: 2,
+    trait: {
+      emoji: '🔮',
+      label: 'Nez des sanctuaires',
+      text: `Estime quand apparaîtra un sanctuaire d’invocation (${SOON}).`,
+      spawn: 'shrine',
     },
   },
 ];
@@ -885,7 +980,11 @@ export function recordQuest(adv: Adventurer, hit: QuestHit | null): Adventurer {
   const lineage = advChampion(adv)?.lineage;
   let quest = adv.quest;
   for (const q of QUESTS) {
-    if (q.lineage !== lineage || q.faction !== hit.faction || !q.types.includes(hit.poiType))
+    if (
+      q.lineage !== lineage ||
+      (q.faction && q.faction !== hit.faction) ||
+      !q.types.includes(hit.poiType)
+    )
       continue;
     if (hit.size > q.maxEscort + 1) continue;
     const have = quest?.[q.id] ?? 0;
@@ -918,7 +1017,7 @@ export function questLines(adv: Adventurer): QuestLine[] {
       id: q.id,
       emoji: q.emoji,
       label: q.label,
-      goal: `${q.wins} camps ou repaires pris contre les ${FACTION_LABEL[q.faction].toLowerCase()}, en tête d’une troupe de ${q.maxEscort + 1} champions au plus (lui + ${q.maxEscort}), sans le héros`,
+      goal: `${q.wins} ${q.what}, en tête d’une troupe de ${q.maxEscort + 1} champions au plus (lui + ${q.maxEscort}), sans le héros`,
       island: isl ? `${isl.emoji} ${isl.name}` : `Île ${q.island}`,
       wins,
       total: q.wins,
