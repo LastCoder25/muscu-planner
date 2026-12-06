@@ -41,7 +41,7 @@ const camp = { id: 'c1', type: 'camp', level: 10, x: 10, y: 10, distNorm: 0.4 } 
 
 async function setup(now: number, armies: boolean) {
   localStorage.clear();
-  if (armies) localStorage.setItem('muscu:planner:armies', '1');
+  if (armies) localStorage.setItem('muscu:planner:mode', 'armies,events');
   const { useExpeditionPlanner } = await import('@/composables/useExpeditionPlanner');
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -78,22 +78,54 @@ async function setup(now: number, armies: boolean) {
 const heroUnit = { id: '__hero', hero: true, origin: 'base', power: 10 };
 
 describe('🪄⚔️ planificateur : armées en marche', { timeout: 60000 }, () => {
-  it('pastille éteinte (défaut) : l’armée n’est pas calculée, le camp l’est', async () => {
+  it('priorité absente (défaut) : l’armée n’est pas calculée, le camp l’est', async () => {
     const { planner, app } = await setup(T0 + 2 * H, false);
-    expect(planner.withArmies.value).toBe(false);
+    expect(planner.modes.value).not.toContain('armies');
     await planner.compute();
     expect(captured.targetsOf('events').map((p: Poi) => p.id)).toEqual(['c1']);
+    expect(captured.targetsOf('armies')).toEqual([]);
     app.unmount();
   });
 
-  it('pastille allumée : l’armée est calculée, et la préférence se mémorise', async () => {
+  it('priorité choisie : l’armée n’a QUE sa passe, et la préférence se mémorise', async () => {
     const { planner, app } = await setup(T0 + 2 * H, true);
     await planner.compute();
-    expect(captured.targetsOf('events').map((p: Poi) => p.id)).toEqual(['c1', 'r1_war']);
-    planner.withArmies.value = false;
+    expect(captured.targetsOf('armies').map((p: Poi) => p.id)).toEqual(['r1_war']);
+    expect(captured.targetsOf('events').map((p: Poi) => p.id)).toEqual(['c1']);
+    planner.toggleMode('armies');
     await nextTick();
-    expect(localStorage.getItem('muscu:planner:armies')).toBe('0');
+    expect(localStorage.getItem('muscu:planner:mode')).toBe('events');
     app.unmount();
+  });
+
+  it('ancienne pastille « En marche » allumée : devient la 1re priorité, une seule fois', async () => {
+    localStorage.clear();
+    localStorage.setItem('muscu:planner:armies', '1');
+    localStorage.setItem('muscu:planner:controls', '1');
+    localStorage.setItem('muscu:planner:mode', 'rifts');
+    const { useExpeditionPlanner } = await import('@/composables/useExpeditionPlanner');
+    setActivePinia(createPinia());
+    const R = <T>(v: T) => computed(() => v);
+    const p = useExpeditionPlanner({
+      targets: ref([]) as never,
+      freeStable: ref([]),
+      now: R(T0),
+      coarseNow: R(T0),
+      heroLevel: R(1),
+      progressionLevel: R(1),
+      fighter: R({}) as never,
+      heroHealIn: R(0),
+      outpostBuilt: R(true),
+      travelMult: R(1),
+      roadCtx: R({ advGear: [] }) as never,
+      base: R(null),
+      cap: R(8),
+      settleDueSiege: async () => undefined,
+    });
+    expect(p.modes.value).toEqual(['armies', 'controls', 'rifts']);
+    expect(localStorage.getItem('muscu:planner:mode')).toBe('armies,controls,rifts');
+    expect(localStorage.getItem('muscu:planner:armies')).toBe('0');
+    expect(localStorage.getItem('muscu:planner:controls')).toBe('0');
   });
 
   it('⚠️ la durée annoncée est celle du RENDEZ-VOUS (interceptLeg), pas du lieu vu', async () => {

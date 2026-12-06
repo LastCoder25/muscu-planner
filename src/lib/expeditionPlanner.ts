@@ -40,7 +40,7 @@
  *  page ne propose que les lieux de RÉCOLTE (mine, source, sanctuaire, filon, ruines…). Une récolte
  *  sans le héros compte la route (`partyWinChance`) : à seuil égal elle demande une équipe de plus
  *  qu'un camp, donc le mode « Lieux » (le plus de voyages possible) la laissait toujours de côté. */
-export type PlanMode = 'events' | 'xp' | 'rifts' | 'harvest';
+export type PlanMode = 'events' | 'xp' | 'rifts' | 'harvest' | 'armies' | 'controls';
 
 /** ⏱️ La durée d'un voyage PLANIFIÉ : l'aller-retour du groupe le plus lent PLUS le temps passé
  *  sur place (`dwellMsFor` : la fouille d'une heure aux ruines d'un héros tombé, l'extraction
@@ -708,8 +708,9 @@ export async function planQuestTrips<T extends { id: string }>(
 // ── 🪄 PRIORITÉS MULTIPLES (2026-10-30, demandé : « sélectionner plusieurs options prises dans
 // l'ordre cliqué, par exemple les failles en priorité puis les lieux en second ; de 1 à 3 ») ──
 
-/** Les quatre optimisations, dans l'ordre d'affichage des tuiles. */
-const PLAN_MODES: readonly PlanMode[] = ['events', 'xp', 'rifts', 'harvest'];
+/** Les six priorités, dans l'ordre d'affichage des tuiles (⚔️ armées en marche et 🏰 points ennemis
+ *  sont des priorités comme les autres : demandé, « qu'elles passent avant de farmer »). */
+const PLAN_MODES: readonly PlanMode[] = ['armies', 'controls', 'events', 'xp', 'rifts', 'harvest'];
 /** Combien de priorités au plus (une par optimisation). */
 const MAX_MODES = PLAN_MODES.length;
 

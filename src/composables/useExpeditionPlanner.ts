@@ -82,11 +82,34 @@ const QUESTS_KEY = 'muscu:planner:quests';
 /** 🕳️ Mode « Failles » : seulement les failles, la plus urgente d'abord ; 💰 mode « Récoltes » :
  *  seulement les lieux de récolte ; sinon tous les lieux. */
 const planTargets = (pois: Poi[], mode: PlanMode): Poi[] =>
-  mode === 'rifts'
-    ? riftsByUrgency(pois)
-    : mode === 'harvest'
-      ? pois.filter((p) => HARVEST_TYPES.has(p.type))
-      : pois;
+  // ⚔️ Les armées en marche et 🏰 les points ennemis n'ont QUE leur priorité : les autres modes
+  // les laissent (ils passeraient sinon deux fois, ou hors de l'ordre voulu).
+  mode === 'armies'
+    ? pois.filter(isWarbandPoi)
+    : mode === 'controls'
+      ? pois.filter((p) => p.type === 'control')
+      : (mode === 'rifts'
+          ? riftsByUrgency(pois)
+          : mode === 'harvest'
+            ? pois.filter((p) => HARVEST_TYPES.has(p.type))
+            : pois
+        ).filter((p) => p.type !== 'control' && !isWarbandPoi(p));
+
+/** Les priorités mémorisées. ⚠️ Avant, « armées en marche » et « points ennemis » étaient deux
+ *  pastilles à part (clés `armies` / `controls`) : une pastille allumée devient la priorité
+ *  correspondante, EN TÊTE (armées d'abord, puis points), puis la clé est éteinte — une seule fois. */
+function initialModes(): PlanMode[] {
+  const modes = parseModes(readStr(MODE_KEY));
+  const legacy: PlanMode[] = [];
+  if (readStr(ARMIES_KEY) === '1' && !modes.includes('armies')) legacy.push('armies');
+  if (readStr(CONTROLS_KEY) === '1' && !modes.includes('controls')) legacy.push('controls');
+  save(ARMIES_KEY, '0');
+  save(CONTROLS_KEY, '0');
+  if (!legacy.length) return modes;
+  const merged = [...legacy, ...modes];
+  save(MODE_KEY, merged.join(','));
+  return merged;
+}
 
 function readNum(key: string, def: number): number {
   try {
@@ -174,32 +197,26 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
   const threshold = ref(Math.min(99, Math.max(50, readNum(THRESHOLD_KEY, 90))));
   /** 🪄 Les priorités, dans l'ordre cliqué (1 à 3) : la première est servie d'abord, la suivante
    *  avec ce qui reste. Ancienne préférence (une seule valeur) lue telle quelle. */
-  const modes = ref<PlanMode[]>(parseModes(readStr(MODE_KEY)));
+  const modes = ref<PlanMode[]>(initialModes());
   /** 👥 TOUT LE MONDE PART (demandé : « enlève Qui peut partir, on envoie tout le monde ») : le héros
    *  s'il est libre, et les champions en garnison prêts. Plus de réglage — ces deux valeurs restent
    *  des refs fixes que le calcul et l'écran lisent. */
   const withGarrisons = ref(true);
   const withHero = ref(true);
-  /** 🏰 Proposer aussi les points de contrôle ENNEMIS (hors forteresse). Éteint par défaut : prendre
-   *  un point POSTE des champions en garnison — un choix qu'on ne fait pas à la place du joueur, et
-   *  qu'un départ automatique ne doit pas faire sans qu'il l'ait voulu. */
-  const withControls = ref(readStr(CONTROLS_KEY) === '1');
-  watch(withControls, (v) => save(CONTROLS_KEY, v ? '1' : '0'));
-  /** ⚔️ Proposer aussi les ARMÉES ENNEMIES EN MARCHE (interceptions). Éteint par défaut : une armée
-   *  avance pendant qu'on la rejoint, le rendez-vous (et donc la durée) change à chaque minute, et
-   *  l'intercepter est un choix tactique que le joueur fait à la place du plan « lieux ». */
-  const withArmies = ref(readStr(ARMIES_KEY) === '1');
-  watch(withArmies, (v) => save(ARMIES_KEY, v ? '1' : '0'));
   /** 🎖️ Faire avancer les QUÊTES personnelles des champions (carnet de vocation) : pour chaque quête
    *  non terminée, le champion part EN TÊTE, sans le héros, sur le lieu qui compte le plus proche.
    *  Éteint par défaut : ces champions ne servent plus au plan ordinaire. */
   const withQuests = ref(readStr(QUESTS_KEY) === '1');
   watch(withQuests, (v) => save(QUESTS_KEY, v ? '1' : '0'));
   /** Les cibles du calcul : celles de la page, moins les points ennemis et les armées en marche
-   *  tant que leur pastille est éteinte. */
+   *  tant que leur priorité n'est pas choisie. 🏰 Prendre un point POSTE des champions en
+   *  garnison, et ⚔️ une armée avance pendant qu'on la rejoint (le rendez-vous change à chaque
+   *  minute) : deux choix qu'on ne fait pas à la place du joueur — d'où des priorités à choisir. */
   const targets = computed(() =>
     ctx.targets.value.filter(
-      (p) => (withControls.value || p.type !== 'control') && (withArmies.value || !isWarbandPoi(p)),
+      (p) =>
+        (modes.value.includes('controls') || p.type !== 'control') &&
+        (modes.value.includes('armies') || !isWarbandPoi(p)),
     ),
   );
   watch(threshold, (v) => save(THRESHOLD_KEY, String(v)));
@@ -692,19 +709,7 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     unreachable.value = [];
     sentCount.value = 0;
   }
-  watch(
-    [
-      threshold,
-      modes,
-      withGarrisons,
-      withHero,
-      withControls,
-      withArmies,
-      withQuests,
-      allowedSupplies,
-    ],
-    reset,
-  );
+  watch([threshold, modes, withGarrisons, withHero, withQuests, allowedSupplies], reset);
   // ⚔️ Un lieu attaqué depuis le calcul (envoi manuel, héros seul) quitte les cibles : sa
   // proposition s'efface, le reste du plan tient (`withoutEngaged`).
   watch(
@@ -838,12 +843,12 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
       xp: 'XP',
       rifts: 'Failles',
       harvest: 'Récoltes',
+      armies: 'Armées en marche',
+      controls: 'Points ennemis',
     };
     return [
       `${threshold.value} %`,
       modes.value.map((m) => names[m]).join(' → '),
-      withControls.value ? 'points ennemis' : '',
-      withArmies.value ? 'armées en marche' : '',
       withQuests.value ? 'quêtes' : '',
       allowedSupplies.value.length ? 'consommables' : '',
     ]
@@ -906,8 +911,6 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     withGarrisons,
     autoLaunch,
     withHero,
-    withControls,
-    withArmies,
     withQuests,
     criteria,
     quickRelaunch,

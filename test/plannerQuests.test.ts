@@ -267,7 +267,7 @@ describe('🎖️ la pastille « Quêtes » : le vrai composable et le vrai comp
     expect(c).toContain('planQuestTrips(targets.value, units, specs');
     expect(c).toContain('units.filter((u) => !questers.has(u.id))');
     expect(c).toContain('!questTargets.has(t.id)');
-    expect(c).toMatch(/withArmies,\s*withQuests,\s*allowedSupplies,?\s*\],\s*reset/);
+    expect(c).toMatch(/withHero,\s*withQuests,\s*allowedSupplies,?\s*\],\s*reset/);
     expect(c).toContain("withQuests.value ? 'quêtes' : ''");
     expect(src('src/components/ExpeditionPlanner.vue')).toContain('data-test="row-quest"');
   });

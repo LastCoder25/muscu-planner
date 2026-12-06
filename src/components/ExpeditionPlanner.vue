@@ -45,6 +45,15 @@
       <p class="pl-lab pl-help" data-test="modes-help">
         Touche dans l’ordre voulu : la 1re est servie en priorité, la suivante avec ce qui reste.
       </p>
+      <p v-if="modes.includes('controls')" class="pl-note" data-test="with-controls-note">
+        🏰 Les champions qui prennent un point y restent en garnison (les places du point, au plus)
+        ; le héros rentre toujours.
+      </p>
+      <p v-if="modes.includes('armies')" class="pl-note" data-test="with-armies-note">
+        ⚔️ Une armée avance pendant qu'on la rejoint : le plan vise le point où on la croise, et
+        n'écarte que les équipes qui arriveraient trop tard. Sa durée est celle de ce rendez-vous à
+        l'instant du calcul.
+      </p>
     </div>
 
     <!-- ⚙️ LES RÉGLAGES, REGROUPÉS (2026-12-05, demandé : épurer) : une seule carte au lieu de six
@@ -72,30 +81,6 @@
       <div class="pl-row">
         <span class="pl-lab">Inclure aussi</span>
         <div class="pl-chips">
-          <!-- 🏰 Les points de contrôle ENNEMIS (hors forteresse) : en prendre un poste des champions. -->
-          <button
-            type="button"
-            class="pl-chip"
-            :class="{ on: withControls }"
-            :aria-pressed="withControls"
-            data-test="with-controls"
-            title="Proposer aussi les points de contrôle ennemis, forteresse exceptée"
-            @click="withControls = !withControls"
-          >
-            🏰 Points ennemis
-          </button>
-          <!-- ⚔️ Les armées ennemies EN MARCHE (le rendez-vous bouge à chaque minute). -->
-          <button
-            type="button"
-            class="pl-chip"
-            :class="{ on: withArmies }"
-            :aria-pressed="withArmies"
-            data-test="with-armies"
-            title="Proposer aussi d'intercepter les armées ennemies en marche"
-            @click="withArmies = !withArmies"
-          >
-            ⚔️ En marche
-          </button>
           <!-- 🎖️ Les QUÊTES personnelles : le champion part en tête, sans le héros. -->
           <button
             type="button"
@@ -109,15 +94,6 @@
             🎖️ Quêtes
           </button>
         </div>
-        <p v-if="withControls" class="pl-note" data-test="with-controls-note">
-          🏰 Les champions qui prennent un point y restent en garnison (les places du point, au
-          plus) ; le héros rentre toujours.
-        </p>
-        <p v-if="withArmies" class="pl-note" data-test="with-armies-note">
-          ⚔️ Une armée avance pendant qu'on la rejoint : le plan vise le point où on la croise, et
-          n'écarte que les équipes qui arriveraient trop tard. Sa durée est celle de ce rendez-vous
-          à l'instant du calcul.
-        </p>
         <p v-if="withQuests" class="pl-note" data-test="with-quests-note">
           🎖️ Chaque champion qui a une quête non terminée part EN TÊTE, sans le héros (sa victoire
           n'est comptée qu'ainsi), sur le lieu qui compte le plus proche où l'équipe passe le seuil.
@@ -438,8 +414,8 @@
       </template>
     </template>
     <p v-if="section === 'plan'" class="pl-note">
-      Lieux fixes ennemis et armées en marche ne sont proposés que pastille allumée ; sinon ce sont
-      des choix à faire lieu par lieu.
+      Armées en marche et points ennemis ne sont proposés que si leur priorité est choisie ; sinon
+      ce sont des choix à faire lieu par lieu.
     </p>
   </div>
 </template>
@@ -477,8 +453,6 @@ const {
   withGarrisons,
   autoLaunch,
   withHero,
-  withControls,
-  withArmies,
   withQuests,
   supplyStock,
   toggleSupply,
@@ -510,6 +484,21 @@ const sumEl = ref<HTMLElement | null>(null);
 useScrollWhenReady(running, () => props.section === 'plan' && !!rows.value?.length, sumEl);
 
 const MODES: { id: PlanMode; emo: string; title: string; short: string; sub: string }[] = [
+  // ⚔️ 🏰 Demandé : « les armées en marche en priorité, les points fixes ennemis en seconde ».
+  {
+    id: 'armies',
+    emo: '⚔️',
+    title: 'Armées en marche',
+    short: 'Armées',
+    sub: 'les intercepter en route',
+  },
+  {
+    id: 'controls',
+    emo: '🏰',
+    title: 'Points ennemis',
+    short: 'Points',
+    sub: 'les prendre (forteresse exceptée)',
+  },
   {
     id: 'events',
     emo: '🗺️',
@@ -534,7 +523,7 @@ const MODES: { id: PlanMode; emo: string; title: string; short: string; sub: str
     sub: 'mines, sources, filons, ruines',
   },
 ];
-const RANKS = ['①', '②', '③', '④'];
+const RANKS = ['①', '②', '③', '④', '⑤', '⑥'];
 /** 🎒 Replié au démarrage : le réglage se lit sur l'en-tête sans l'ouvrir. */
 const suppliesOpen = ref(false);
 const engagedLabel = computed(() => {

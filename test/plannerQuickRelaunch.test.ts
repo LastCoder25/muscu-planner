@@ -157,13 +157,11 @@ describe('🚀 relance rapide du planificateur', { timeout: 60000 }, () => {
   });
 
   it('la bulle dit les critères mémorisés, dans l’ordre des priorités', async () => {
-    localStorage.setItem('muscu:planner:mode', 'events,rifts');
+    localStorage.setItem('muscu:planner:mode', 'armies,controls,events,rifts');
     localStorage.setItem('muscu:planner:threshold', '95');
-    localStorage.setItem('muscu:planner:controls', '1');
-    localStorage.setItem('muscu:planner:armies', '1');
     const { planner, app } = await setup(false, true);
     expect(planner.criteria.value).toBe(
-      '95 % · Lieux → Failles · points ennemis · armées en marche',
+      '95 % · Armées en marche → Points ennemis → Lieux → Failles',
     );
     app.unmount();
   });

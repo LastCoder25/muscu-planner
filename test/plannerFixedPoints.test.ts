@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { plannableControl, plannedTripMin } from '@/lib/expeditionPlanner';
+import { parseModes, plannableControl, plannedTripMin } from '@/lib/expeditionPlanner';
 import { startParty } from '@/lib/party';
 import { dwellMsFor, FALLEN_DWELL_MS, type ExpeditionOutcome, type Poi } from '@/lib/expedition';
 
@@ -51,17 +51,15 @@ describe('🏰 les points ennemis proposables', () => {
   });
 
   // Le câblage : l'interrupteur filtre bien les points ennemis, la page ne les écarte plus.
-  it('le planificateur ne les calcule que pastille allumée', () => {
+  it('le planificateur ne les calcule que priorité choisie', () => {
     const c = src('src/composables/useExpeditionPlanner.ts');
-    expect(c).toContain("withControls.value || p.type !== 'control'");
-    expect(c).toContain('withControls,');
+    expect(c).toContain("modes.value.includes('controls') || p.type !== 'control'");
     expect(c).toContain('dwellMsFor(t, advsOf(us).length)'); // la fouille est dans le trajet
-    expect(src('src/components/ExpeditionPlanner.vue')).toContain('data-test="with-controls"');
+    expect(src('src/components/ExpeditionPlanner.vue')).toContain("id: 'controls'");
     expect(src('src/pages/ExpeditionMapPage.vue')).toContain('plannableControl(p)');
   });
-  it('éteint par défaut : prendre un point poste des champions', () => {
-    expect(src('src/composables/useExpeditionPlanner.ts')).toContain(
-      "ref(readStr(CONTROLS_KEY) === '1')",
-    );
+  it('absent des priorités par défaut : prendre un point poste des champions', () => {
+    expect(parseModes(null)).toEqual(['events']);
+    expect(parseModes('controls,events')).toEqual(['controls', 'events']);
   });
 });

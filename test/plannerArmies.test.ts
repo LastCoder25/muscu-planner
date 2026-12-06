@@ -60,17 +60,14 @@ describe('🪄⚔️ plannedMeet : le rendez-vous du plan est celui de l’envoi
   });
 });
 
-describe('🪄⚔️ la pastille « armées en marche »', () => {
+describe('🪄⚔️ la priorité « armées en marche »', () => {
   const c = src('src/composables/useExpeditionPlanner.ts');
-  it('éteinte par défaut, persistée, et relancée au changement', () => {
-    expect(c).toContain("ref(readStr(ARMIES_KEY) === '1')");
-    expect(c).toContain("save(ARMIES_KEY, v ? '1' : '0')");
-    expect(c).toMatch(
-      /withControls,\s*withArmies,\s*withQuests,\s*allowedSupplies,?\s*\],\s*reset/,
-    );
+  it('absente par défaut, mémorisée avec les priorités, et relancée au changement', () => {
+    expect(c).toContain("watch(modes, (v) => save(MODE_KEY, v.join(',')))");
+    expect(c).toMatch(/withHero,\s*withQuests,\s*allowedSupplies,?\s*\],\s*reset/);
   });
-  it('les armées ne sont calculées que pastille allumée', () => {
-    expect(c).toContain('withArmies.value || !isWarbandPoi(p)');
+  it('les armées ne sont calculées que priorité choisie', () => {
+    expect(c).toContain("modes.value.includes('armies') || !isWarbandPoi(p)");
   });
   it('fits et tripMin lisent le rendez-vous (plannedMeet), pas le lieu où on l’a vue', () => {
     expect(c).toContain('!plannedMeet(t, now, legOfsOf(us, [])).late');
@@ -80,6 +77,6 @@ describe('🪄⚔️ la pastille « armées en marche »', () => {
     expect(src('src/pages/ExpeditionMapPage.vue')).toContain(
       '[...placePois.value, ...armyPois.value].filter(',
     );
-    expect(src('src/components/ExpeditionPlanner.vue')).toContain('data-test="with-armies"');
+    expect(src('src/components/ExpeditionPlanner.vue')).toContain("id: 'armies'");
   });
 });
