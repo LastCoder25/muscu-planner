@@ -10,7 +10,7 @@ const STEPS = [
   { id: 'c', name: 'Suspendu', step: 3, gear: 'barre de traction' },
 ];
 
-async function mount(selected: string[], picked: string[]) {
+async function mount(selected: string[], picked: string[], steps = STEPS) {
   const host = document.createElement('div');
   const app = createApp({
     render: () =>
@@ -18,7 +18,7 @@ async function mount(selected: string[], picked: string[]) {
         famKey: 'k',
         label: 'Pompes',
         ladder: true,
-        steps: STEPS,
+        steps,
         selected,
         onPick: (id: string) => picked.push(id),
       }),
@@ -53,5 +53,16 @@ describe('🪜 ExerciseFamily', () => {
     expect(host.querySelector('.fam-n')?.textContent).toContain('1');
     (host.querySelector('[data-test="step-c"]') as HTMLElement).click();
     expect(picked).toEqual(['c']);
+  });
+  it('🖼️ chaque niveau garde son illustration (icône sans image), la tuile aussi', async () => {
+    const real = [
+      { id: 'ex_pushup', name: 'Pompes', step: 3 },
+      { id: 'inconnu', name: 'Sans image', step: 4 },
+    ];
+    const host = await mount(['ex_pushup'], [], real);
+    expect(host.querySelector('.fam-thumb img')).not.toBeNull();
+    const rows = [...host.querySelectorAll('.fam-step')];
+    expect(rows[0]!.querySelector('.fam-pic img')).not.toBeNull();
+    expect(rows[1]!.querySelector('.fam-pic img')).toBeNull();
   });
 });

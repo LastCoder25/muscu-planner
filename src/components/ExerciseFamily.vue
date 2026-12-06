@@ -12,7 +12,10 @@
       :data-test="`family-${famKey}`"
       @click="open = !open"
     >
-      <span class="fam-emo" aria-hidden="true">{{ ladder ? '🪜' : '🧩' }}</span>
+      <span class="fam-thumb" aria-hidden="true">
+        <img v-if="headImg" :src="headImg" alt="" loading="lazy" />
+        <span v-else class="fam-emo">{{ ladder ? '🪜' : '🧩' }}</span>
+      </span>
       <span class="fam-main">
         <span class="fam-name">{{ label }}</span>
         <span class="fam-sub">
@@ -33,6 +36,10 @@
         :data-test="`step-${s.id}`"
         @click="$emit('pick', s.id)"
       >
+        <span class="fam-pic" aria-hidden="true">
+          <img v-if="exerciseImage(s.id)" :src="exerciseImage(s.id)" alt="" loading="lazy" />
+          <q-icon v-else name="fitness_center" size="20px" />
+        </span>
         <span v-if="ladder" class="fam-lvl">{{ s.step ?? '·' }}</span>
         <span class="fam-sname">
           {{ s.name }}
@@ -48,6 +55,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { exerciseImage } from '@/data/exerciseImages';
 
 export interface FamilyStep {
   id: string;
@@ -73,6 +81,14 @@ const props = defineProps<{
 defineEmits<{ pick: [id: string] }>();
 
 const nSel = computed(() => props.steps.filter((s) => props.selected.includes(s.id)).length);
+/** L'illustration de la tuile repliée : celle du premier niveau qui en a une. */
+const headImg = computed(() => {
+  for (const s of props.steps) {
+    const i = exerciseImage(s.id);
+    if (i) return i;
+  }
+  return undefined;
+});
 /** Ouverte d'emblée quand elle porte déjà un choix : on retrouve ce qu'on a pris. */
 const open = ref(props.selected.some((id) => props.steps.some((s) => s.id === id)));
 </script>
@@ -93,13 +109,37 @@ const open = ref(props.selected.some((id) => props.steps.some((s) => s.id === id
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 56px;
+  min-height: 64px;
   padding: 8px 12px;
   border: 0;
   background: none;
   color: var(--text);
   text-align: left;
   cursor: pointer;
+}
+.fam-thumb,
+.fam-pic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface-2, var(--bg));
+  color: var(--dim);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+.fam-thumb {
+  width: 48px;
+  height: 48px;
+}
+.fam-pic {
+  width: 44px;
+  height: 44px;
 }
 .fam-emo {
   font-size: 22px;
@@ -140,7 +180,7 @@ const open = ref(props.selected.some((id) => props.steps.some((s) => s.id === id
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 44px;
+  min-height: 56px;
   padding: 6px 10px;
   border-radius: 12px;
   border: 1.5px solid var(--line);
