@@ -207,8 +207,9 @@
 
           <div class="set-hint">
             Séries par groupe musculaire sur
-            {{ periodLong === 'semaine' ? 'une semaine' : periodLong }}. Tu choisiras tes exercices à l’étape
-            suivante, autant que tu veux par groupe : le volume du groupe est réparti entre eux.
+            {{ periodLong === 'semaine' ? 'une semaine' : periodLong }}. Tu choisiras tes exercices
+            à l’étape suivante, autant que tu veux par groupe : le volume du groupe est réparti
+            entre eux.
           </div>
           <!-- 🧭 Repère de volume (jamais un blocage) : léger = bien pour une reprise, soutenu = bien
                si tu charges moins lourd. Suit le volume et la durée en direct. -->
@@ -296,93 +297,121 @@
         </div>
 
         <!-- Faisables avec ton matériel (poids du corps inclus) -->
-        <template v-if="mineCandidates(curSlot).length">
-          <div v-if="otherCandidates(curSlot).length" class="grp-label">🎒 Avec ton matériel</div>
+        <template v-if="shownMine.length">
+          <div v-if="shownOther.length" class="grp-label">🎒 Avec ton matériel</div>
           <div class="tile-grid">
-            <button
-              v-for="e in shownMine"
-              :key="e.id"
-              type="button"
-              class="dtile"
-              :class="{
-                on: isSelected(curKey, e.id),
-              }"
-              @click="toggleExo(curKey, e.id)"
-            >
-              <div class="dtile-media">
-                <ExerciseAnim
-                  v-if="hasAnim(e.id)"
-                  :exercise-id="e.id"
-                  :size="tileMedia"
-                  :title="e.name"
-                />
-                <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
-                <span v-else class="dtile-badge"><q-icon name="fitness_center" size="24px" /></span>
-                <q-icon v-if="favSet.has(e.id)" name="star" size="15px" class="dtile-fav" />
-                <span
-                  v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
-                  class="bw-ic"
-                  title="Poids du corps (aucun matériel)"
-                  >🤸</span
-                >
-                <div v-if="isSelected(curKey, e.id)" class="dtile-check">
-                  <q-icon name="check_circle" size="22px" />
+            <template v-for="b in shownMine" :key="b.key">
+              <ExerciseFamily
+                v-if="b.kind === 'family'"
+                :fam-key="b.key"
+                :label="b.label"
+                :ladder="b.ladder"
+                :steps="stepsOf(b.items)"
+                :selected="picks[curKey]?.exercise_ids ?? []"
+                @pick="toggleExo(curKey, $event)"
+              />
+              <!-- Un exo seul : `[b.item]` redonne son nom `e` à la tuile d'origine. -->
+              <button
+                v-for="e in b.kind === 'single' ? [b.item] : []"
+                :key="e.id"
+                type="button"
+                class="dtile"
+                :class="{
+                  on: isSelected(curKey, e.id),
+                }"
+                @click="toggleExo(curKey, e.id)"
+              >
+                <div class="dtile-media">
+                  <ExerciseAnim
+                    v-if="hasAnim(e.id)"
+                    :exercise-id="e.id"
+                    :size="tileMedia"
+                    :title="e.name"
+                  />
+                  <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
+                  <span v-else class="dtile-badge"
+                    ><q-icon name="fitness_center" size="24px"
+                  /></span>
+                  <q-icon v-if="favSet.has(e.id)" name="star" size="15px" class="dtile-fav" />
+                  <span
+                    v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
+                    class="bw-ic"
+                    title="Poids du corps (aucun matériel)"
+                    >🤸</span
+                  >
+                  <div v-if="isSelected(curKey, e.id)" class="dtile-check">
+                    <q-icon name="check_circle" size="22px" />
+                  </div>
                 </div>
-              </div>
-              <div class="dtile-name">{{ e.name }}</div>
-              <div class="dtile-mus">{{ e.muscle_primary }}</div>
-            </button>
+                <div class="dtile-name">{{ e.name }}</div>
+                <div class="dtile-mus">{{ e.muscle_primary }}</div>
+              </button>
+            </template>
           </div>
         </template>
 
         <!-- Autres exos (matériel de salle non possédé) — accessibles si tu vas en salle -->
-        <template v-if="otherCandidates(curSlot).length">
+        <template v-if="shownOther.length">
           <!-- 🏋️ Replié par défaut : pas de machine de salle sous les yeux de qui n'y va pas. -->
           <button
-            v-if="mineCandidates(curSlot).length"
+            v-if="shownMine.length"
             type="button"
             class="gym-toggle"
             :aria-expanded="showGym"
             @click="showGym = !showGym"
           >
             🏋️ {{ showGym ? 'Masquer' : 'Voir' }} le matériel de salle
-            <span class="gym-count">{{ otherCandidates(curSlot).length }}</span>
+            <span class="gym-count">{{ shownOther.length }}</span>
           </button>
           <div v-if="showGymNow" class="grp-label alt">🏋️ En salle (autre matériel)</div>
           <div v-if="showGymNow" class="tile-grid">
-            <button
-              v-for="e in shownOther"
-              :key="e.id"
-              type="button"
-              class="dtile"
-              :class="{
-                on: isSelected(curKey, e.id),
-              }"
-              @click="toggleExo(curKey, e.id)"
-            >
-              <div class="dtile-media">
-                <ExerciseAnim
-                  v-if="hasAnim(e.id)"
-                  :exercise-id="e.id"
-                  :size="tileMedia"
-                  :title="e.name"
-                />
-                <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
-                <span v-else class="dtile-badge"><q-icon name="fitness_center" size="24px" /></span>
-                <q-icon v-if="favSet.has(e.id)" name="star" size="15px" class="dtile-fav" />
-                <span
-                  v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
-                  class="bw-ic"
-                  title="Poids du corps (aucun matériel)"
-                  >🤸</span
-                >
-                <div v-if="isSelected(curKey, e.id)" class="dtile-check">
-                  <q-icon name="check_circle" size="22px" />
+            <template v-for="b in shownOther" :key="b.key">
+              <ExerciseFamily
+                v-if="b.kind === 'family'"
+                :fam-key="b.key"
+                :label="b.label"
+                :ladder="b.ladder"
+                :steps="stepsOf(b.items)"
+                :selected="picks[curKey]?.exercise_ids ?? []"
+                @pick="toggleExo(curKey, $event)"
+              />
+              <!-- Un exo seul : `[b.item]` redonne son nom `e` à la tuile d'origine. -->
+              <button
+                v-for="e in b.kind === 'single' ? [b.item] : []"
+                :key="e.id"
+                type="button"
+                class="dtile"
+                :class="{
+                  on: isSelected(curKey, e.id),
+                }"
+                @click="toggleExo(curKey, e.id)"
+              >
+                <div class="dtile-media">
+                  <ExerciseAnim
+                    v-if="hasAnim(e.id)"
+                    :exercise-id="e.id"
+                    :size="tileMedia"
+                    :title="e.name"
+                  />
+                  <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
+                  <span v-else class="dtile-badge"
+                    ><q-icon name="fitness_center" size="24px"
+                  /></span>
+                  <q-icon v-if="favSet.has(e.id)" name="star" size="15px" class="dtile-fav" />
+                  <span
+                    v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
+                    class="bw-ic"
+                    title="Poids du corps (aucun matériel)"
+                    >🤸</span
+                  >
+                  <div v-if="isSelected(curKey, e.id)" class="dtile-check">
+                    <q-icon name="check_circle" size="22px" />
+                  </div>
                 </div>
-              </div>
-              <div class="dtile-name">{{ e.name }}</div>
-              <div class="dtile-mus">{{ e.muscle_primary }}</div>
-            </button>
+                <div class="dtile-name">{{ e.name }}</div>
+                <div class="dtile-mus">{{ e.muscle_primary }}</div>
+              </button>
+            </template>
           </div>
         </template>
 
@@ -642,7 +671,8 @@ import { useChallengesStore, isCardioChallengeRow } from '@/stores/challenges';
 import {
   COMBO_SLOTS,
   COMBO_OBJECTIVES,
-  groupVariantFamilies,
+  familyBlocksBy,
+  ladderStepOf,
   variantFamilyKey,
   type ComboSlot,
 } from '@/data/combo';
@@ -686,6 +716,8 @@ import {
 } from '@/lib/challenges';
 import { exerciseImage, exerciseFrames } from '@/data/exerciseImages';
 import ExerciseAnim from '@/components/ExerciseAnim.vue';
+import ExerciseFamily, { type FamilyStep } from '@/components/ExerciseFamily.vue';
+import { EQUIPMENT_ITEMS } from '@/data/profileOptions';
 import ComboVolumeAdvice from '@/components/ComboVolumeAdvice.vue';
 import ComboMuscleVolume from '@/components/ComboMuscleVolume.vue';
 import { balanceTargets, type PlanGroup } from '@/lib/muscleVolume';
@@ -947,23 +979,41 @@ function canDo(e: ExerciseRow): boolean {
 function mineCandidates(slot: ComboSlot): ExerciseRow[] {
   return candidates(slot).filter(canDo);
 }
-function otherCandidates(slot: ComboSlot): ExerciseRow[] {
-  return candidates(slot).filter((e) => !canDo(e));
+// 🪜 Ce qui s'AFFICHE : une tuile par FAMILLE (pompes, relevés de jambes…), ses niveaux du plus
+// facile au plus dur. La présélection (`applyPlan`) lit l'ordre d'origine (un favori passe avant
+// sa famille), pas celui-ci. ⚠️ On regroupe TOUS les candidats, matériel possédé ou non : une
+// famille qui mêle le sol et la barre reste UNE tuile (les niveaux sans ton matériel sont estompés),
+// et elle va dans « Avec ton matériel » dès qu'un de ses niveaux y est faisable.
+const blocks = computed(() =>
+  curSlot.value ? familyBlocksBy(candidates(curSlot.value), (e) => e.id) : [],
+);
+const blockDoable = (b: (typeof blocks.value)[number]) =>
+  b.kind === 'single' ? canDo(b.item) : b.items.some(canDo);
+const shownMine = computed(() => blocks.value.filter(blockDoable));
+const shownOther = computed(() => blocks.value.filter((b) => !blockDoable(b)));
+const EQUIP_LABELS: Record<string, string> = Object.fromEntries(
+  EQUIPMENT_ITEMS.map((e) => [e.value, e.label]),
+);
+/** Les niveaux d'une famille, avec le matériel qui manque (estompé) et le rang dans l'escalier. */
+function stepsOf(items: ExerciseRow[]): FamilyStep[] {
+  return items.map((e) => ({
+    id: e.id,
+    name: e.name,
+    step: ladderStepOf(e.id)?.step ?? null,
+    gear: canDo(e)
+      ? null
+      : (e.equipment_required ?? [])
+          .filter((r) => !ownedSet.value.has(r))
+          .map((r) => EQUIP_LABELS[r] ?? r)
+          .join(' + '),
+    fav: favSet.value.has(e.id),
+    time: e.unit === 'time',
+  }));
 }
-// 🧩 Ce qui s'AFFICHE : les variantes rangées à côté de leur exo de base. La présélection
-// (`applyPlan`) lit l'ordre d'origine (un favori passe avant sa famille), pas celui-ci.
-const shownMine = computed(() =>
-  curSlot.value ? groupVariantFamilies(mineCandidates(curSlot.value)) : [],
-);
-const shownOther = computed(() =>
-  curSlot.value ? groupVariantFamilies(otherCandidates(curSlot.value)) : [],
-);
 /** Le matériel de salle : replié, sauf si rien n'est faisable chez toi pour cet emplacement
  *  (sinon l'écran serait vide) ou si tu l'as déplié. */
 const showGym = ref(false);
-const showGymNow = computed(
-  () => !!curSlot.value && (showGym.value || !mineCandidates(curSlot.value).length),
-);
+const showGymNow = computed(() => !!curSlot.value && (showGym.value || !shownMine.value.length));
 function selectedExos(key: string): ExerciseRow[] {
   const ids = picks[key]?.exercise_ids ?? [];
   return ids.map((id) => lib.value.find((e) => e.id === id)).filter((e): e is ExerciseRow => !!e);
@@ -1150,16 +1200,16 @@ const totalSets = computed(() =>
 // Pendant les réglages (avant le choix des exos) tous les groupes actifs comptent ; ensuite seulement
 // ceux qui ont au moins un exo.
 const adviceGroups = computed(() =>
-  COMBO_SLOTS.filter(
-    (s) => enabled[s.key] && (step.value === 'setup' || pickCount(s.key) > 0),
-  ).map((s) => {
-    const p = picks[s.key];
-    return {
-      slot: s.key,
-      sets: p?.count_mode === 'reps' ? (p?.setsTarget ?? 0) : (p?.target ?? 0),
-      essential: s.essential,
-    };
-  }),
+  COMBO_SLOTS.filter((s) => enabled[s.key] && (step.value === 'setup' || pickCount(s.key) > 0)).map(
+    (s) => {
+      const p = picks[s.key];
+      return {
+        slot: s.key,
+        sets: p?.count_mode === 'reps' ? (p?.setsTarget ?? 0) : (p?.target ?? 0),
+        essential: s.essential,
+      };
+    },
+  ),
 );
 // Récap : emplacements inclus avec au moins un exo.
 const recapKeys = computed(() =>
@@ -1276,7 +1326,10 @@ function applyRepeatFromQuery() {
   const d = comboRepeatDraft(last, available);
   const oldSlots = Object.keys(d.picks).filter((k) => !COMBO_SLOTS.some((s) => s.key === k));
   if (!Object.keys(d.picks).length || oldSlots.length === Object.keys(d.picks).length) {
-    $q.notify({ type: 'warning', message: 'Rien à reprendre du dernier défi : choisis tes exercices.' });
+    $q.notify({
+      type: 'warning',
+      message: 'Rien à reprendre du dernier défi : choisis tes exercices.',
+    });
     return;
   }
   keepRepeat = true;

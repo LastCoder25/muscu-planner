@@ -104,41 +104,58 @@
           >
         </div>
         <div v-else class="ex-list">
-          <button
-            v-for="e in filteredLib"
-            :key="e.id"
-            type="button"
-            class="ex-row"
-            :class="{ sel: exercise?.id === e.id }"
-            @click="pickExercise(e)"
-          >
-            <q-icon v-if="favSet.has(e.id)" name="star" size="16px" color="primary" class="fav" />
-            <q-icon
-              v-else-if="sugIndex.has(e.id)"
-              name="local_fire_department"
-              size="15px"
-              color="primary"
-              class="fav"
+          <template v-for="b in filteredLib" :key="b.key">
+            <ExerciseFamily
+              v-if="b.kind === 'family'"
+              :fam-key="b.key"
+              :label="b.label"
+              :ladder="b.ladder"
+              :steps="familySteps(b.items)"
+              :selected="exercise ? [exercise.id] : []"
+              @pick="pickById"
             />
-            <div class="ex-main">
-              <div class="ex-name">
-                {{ e.name }}
-                <span
-                  v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
-                  class="bw-ic"
-                  title="Poids du corps (aucun matériel)"
-                  >🤸</span
-                >
+            <!-- Un exo seul : `[b.item]` redonne son nom `e` à la ligne d'origine. -->
+            <button
+              v-for="e in b.kind === 'single' ? [b.item] : []"
+              :key="e.id"
+              type="button"
+              class="ex-row"
+              :class="{ sel: exercise?.id === e.id }"
+              @click="pickExercise(e)"
+            >
+              <q-icon v-if="favSet.has(e.id)" name="star" size="16px" color="primary" class="fav" />
+              <q-icon
+                v-else-if="sugIndex.has(e.id)"
+                name="local_fire_department"
+                size="15px"
+                color="primary"
+                class="fav"
+              />
+              <div class="ex-main">
+                <div class="ex-name">
+                  {{ e.name }}
+                  <span
+                    v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
+                    class="bw-ic"
+                    title="Poids du corps (aucun matériel)"
+                    >🤸</span
+                  >
+                </div>
+                <div class="ex-meta">
+                  {{ e.muscle_primary }} · {{ e.unit === 'time' ? 'temps' : 'reps' }}
+                  <span v-if="fractionOnlyOf(e)" class="fonly"
+                    >· 🔁 fractionné seul ({{ occupantReason(availOf(e).classic!) }})</span
+                  >
+                </div>
               </div>
-              <div class="ex-meta">
-                {{ e.muscle_primary }} · {{ e.unit === 'time' ? 'temps' : 'reps' }}
-                <span v-if="fractionOnlyOf(e)" class="fonly"
-                  >· 🔁 fractionné seul ({{ occupantReason(availOf(e).classic!) }})</span
-                >
-              </div>
-            </div>
-            <q-icon v-if="exercise?.id === e.id" name="check_circle" color="primary" size="20px" />
-          </button>
+              <q-icon
+                v-if="exercise?.id === e.id"
+                name="check_circle"
+                color="primary"
+                size="20px"
+              />
+            </button>
+          </template>
         </div>
 
         <!-- Exécution + descriptif de l'exo sélectionné -->
@@ -614,7 +631,8 @@ import {
   type ChallengeConfig,
 } from '@/lib/challenges';
 import { exerciseInstructions } from '@/data/exerciseInstructions';
-import { groupVariantFamilies } from '@/data/combo';
+import { familyBlocksBy, ladderStepOf } from '@/data/combo';
+import ExerciseFamily, { type FamilyStep } from '@/components/ExerciseFamily.vue';
 import { exerciseImage, exerciseFrames } from '@/data/exerciseImages';
 import ExerciseAnim from '@/components/ExerciseAnim.vue';
 import { useLibraryStore, type ExerciseRow } from '@/stores/library';
@@ -920,11 +938,26 @@ const filteredLib = computed(() => {
           (e.muscle_secondary ?? []).some((m) => m.toLowerCase().includes(n)),
       )
     : visible;
-  // 🧩 Les variantes à côté de leur exo de base : on regroupe AVANT de couper à 60.
-  return groupVariantFamilies(
+  // 🪜 Une tuile par FAMILLE (ses niveaux du plus facile au plus dur) : on regroupe AVANT de couper
+  // à 60 — la coupe porte sur les blocs, jamais au milieu d'une famille.
+  return familyBlocksBy(
     [...base].sort((a, b) => focusRank(b) - focusRank(a) || exRank(b.id) - exRank(a.id)),
+    (e) => e.id,
   ).slice(0, 60);
 });
+function familySteps(items: ExerciseRow[]): FamilyStep[] {
+  return items.map((e) => ({
+    id: e.id,
+    name: e.name,
+    step: ladderStepOf(e.id)?.step ?? null,
+    fav: favSet.value.has(e.id),
+    time: e.unit === 'time',
+  }));
+}
+function pickById(id: string) {
+  const e = lib.value.find((x) => x.id === id);
+  if (e) pickExercise(e);
+}
 
 function next() {
   if (!canNext.value || step.value >= STEP_TITLES.length) return;

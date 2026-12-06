@@ -1,0 +1,198 @@
+<template>
+  <!-- 🪜 UNE FAMILLE D'EXERCICES = UNE TUILE (v1.393.0 ; demandé : « regrouper les exercices avec
+       leurs variantes, du plus facile au plus dur »). Repliée : le nom, le nombre de niveaux et ce
+       qui est choisi ; dépliée : l'escalier, un niveau par ligne (44 px). Les niveaux dont le
+       matériel manque restent visibles (on voit la suite de la progression), estompés, avec le
+       matériel à avoir. Elle ne décide rien : elle rend l'identifiant touché. -->
+  <div class="fam" :class="{ open }" data-test="family">
+    <button
+      type="button"
+      class="fam-head"
+      :aria-expanded="open"
+      :data-test="`family-${famKey}`"
+      @click="open = !open"
+    >
+      <span class="fam-emo" aria-hidden="true">{{ ladder ? '🪜' : '🧩' }}</span>
+      <span class="fam-main">
+        <span class="fam-name">{{ label }}</span>
+        <span class="fam-sub">
+          {{ steps.length }} {{ ladder ? 'niveaux · du plus facile au plus dur' : 'variantes' }}
+        </span>
+      </span>
+      <span v-if="nSel" class="fam-n">{{ nSel }} ✓</span>
+      <q-icon :name="open ? 'expand_less' : 'expand_more'" size="22px" class="fam-chev" />
+    </button>
+    <div v-if="open" class="fam-steps" role="group" :aria-label="label">
+      <button
+        v-for="s in steps"
+        :key="s.id"
+        type="button"
+        class="fam-step"
+        :class="{ on: selected.includes(s.id), muted: !!s.gear }"
+        :aria-pressed="selected.includes(s.id)"
+        :data-test="`step-${s.id}`"
+        @click="$emit('pick', s.id)"
+      >
+        <span v-if="ladder" class="fam-lvl">{{ s.step ?? '·' }}</span>
+        <span class="fam-sname">
+          {{ s.name }}
+          <q-icon v-if="s.fav" name="star" size="13px" class="fam-fav" />
+        </span>
+        <span v-if="s.time" class="fam-chip">tenue</span>
+        <span v-if="s.gear" class="fam-chip gear">{{ s.gear }}</span>
+        <q-icon v-if="selected.includes(s.id)" name="check_circle" size="20px" class="fam-ok" />
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+
+export interface FamilyStep {
+  id: string;
+  name: string;
+  /** Rang dans l'escalier (1 = le plus facile) ; `null` hors escalier. */
+  step: number | null;
+  /** Le matériel qui manque, à afficher ; absent = faisable chez soi. */
+  gear?: string | null;
+  fav?: boolean;
+  /** Exercice tenu (au temps). */
+  time?: boolean;
+}
+
+const props = defineProps<{
+  famKey: string;
+  label: string;
+  /** Une famille à escalier de difficulté (numéros) ou de simples variantes (sans numéros). */
+  ladder: boolean;
+  steps: FamilyStep[];
+  /** Les exercices déjà choisis (un seul pour un choix simple, plusieurs pour le Défi 360). */
+  selected: readonly string[];
+}>();
+defineEmits<{ pick: [id: string] }>();
+
+const nSel = computed(() => props.steps.filter((s) => props.selected.includes(s.id)).length);
+/** Ouverte d'emblée quand elle porte déjà un choix : on retrouve ce qu'on a pris. */
+const open = ref(props.selected.some((id) => props.steps.some((s) => s.id === id)));
+</script>
+
+<style scoped lang="scss">
+.fam {
+  grid-column: 1 / -1;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+  &.open {
+    border-color: var(--accent);
+  }
+}
+.fam-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.fam-emo {
+  font-size: 22px;
+}
+.fam-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fam-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+.fam-sub {
+  font-size: 12px;
+  color: var(--dim);
+}
+.fam-n {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink, #15120e);
+  font-size: 12px;
+  font-weight: 800;
+}
+.fam-chev {
+  color: var(--dim);
+}
+.fam-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 10px 10px;
+}
+.fam-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-2, var(--surface));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  &.on {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  }
+  &.muted .fam-sname {
+    opacity: 0.6;
+  }
+}
+.fam-lvl {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 13px;
+}
+.fam-sname {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fam-fav {
+  color: var(--accent);
+}
+.fam-chip {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 600;
+  &.gear {
+    border-style: dashed;
+  }
+}
+.fam-ok {
+  flex: none;
+  color: var(--accent);
+}
+</style>

@@ -290,8 +290,163 @@ export function groupVariantFamiliesBy<T>(list: readonly T[], idOf: (e: T) => st
   }
   const out: T[] = [];
   for (const block of blocks.values())
-    out.push(...[...block].sort((a, b) => (VARIANT_RANK[idOf(a)] ?? 0) - (VARIANT_RANK[idOf(b)] ?? 0)));
+    out.push(
+      ...[...block].sort((a, b) => (VARIANT_RANK[idOf(a)] ?? 0) - (VARIANT_RANK[idOf(b)] ?? 0)),
+    );
   return out;
+}
+
+// ── 🪜 L'ESCALIER DE DIFFICULTÉ D'UNE FAMILLE (v1.393.0 ; demandé par l'utilisateur : « je ne sais
+// pas lesquels représentent quelle difficulté… regrouper les exercices avec leurs variantes, du
+// plus facile au plus dur : pompes sur les genoux, puis normales, puis… ») ──────────────────────
+//
+// ⚠️ Un ORDRE ÉDITORIAL, du plus facile au plus dur, fait à la main : la colonne `difficulty` de la
+// base (1 à 3) est trop grossière pour ranger 9 sortes de pompes. Il ne dit pas « combien de
+// charge » mais « quel cran vient avant quel autre ». Une famille SANS escalier (rowing, curl, développés :
+// des variantes de MATÉRIEL, pas de difficulté) se regroupe sans numéros. Les tests verrouillent
+// qu'un escalier contient EXACTEMENT les membres de sa famille.
+const LADDERS: Record<string, string[]> = {
+  ex_pushup: [
+    'ex_pushup_knees',
+    'ex_pushup_incline',
+    'ex_pushup',
+    'ex_pushup_hold',
+    'ex_pushup_wide',
+    'ex_diamond_pushup',
+    'ex_pushup_decline',
+    'ex_pike_pushup',
+    'ex_pushup_archer',
+  ],
+  ex_dips: ['ex_dips_bench', 'ex_dips_assisted', 'ex_dips'],
+  ex_pullup: [
+    'ex_lat_pulldown',
+    'ex_pullup_assisted',
+    'ex_chinup',
+    'ex_chinup_biceps',
+    'ex_pullup_neutral',
+    'ex_pullup',
+    'ex_pullup_wide',
+    'ex_chinup_hold',
+  ],
+  ex_squat_barbell: [
+    'ex_bw_squat',
+    'ex_squat_hold',
+    'ex_band_squat',
+    'ex_kb_goblet_squat',
+    'ex_squat_sumo',
+    'ex_squat_barbell',
+    'ex_squat_pistol_assisted',
+  ],
+  ex_bw_lunge: ['ex_bw_lunge', 'ex_lunge_reverse', 'ex_lunge_walking', 'ex_squat_bulgarian'],
+  ex_glute_bridge: [
+    'ex_glute_bridge',
+    'ex_glute_bridge_hold',
+    'ex_glute_bridge_single',
+    'ex_glute_bridge_single_hold',
+    'ex_hip_thrust',
+  ],
+  ex_superman: ['ex_superman', 'ex_superman_hold'],
+  ex_romanian_deadlift: ['ex_romanian_deadlift', 'ex_rdl_single'],
+  ex_plank: [
+    'ex_plank_knees',
+    'ex_plank',
+    'ex_plank_high',
+    'ex_plank_side',
+    'ex_plank_side_hand',
+    'ex_plank_feet',
+    'ex_plank_long',
+    'ex_plank_high_long',
+  ],
+  ex_ab_wheel_knees: ['ex_ab_wheel_knees', 'ex_ab_wheel'],
+  ex_hanging_leg_raise: [
+    'ex_knee_raise_floor',
+    'ex_knee_raise_floor_hold',
+    'ex_leg_raise_floor',
+    'ex_leg_raise_hold',
+    'ex_knee_raise_hanging',
+    'ex_knee_raise_hold',
+    'ex_hanging_leg_raise',
+    'ex_leg_raise_hang_hold',
+  ],
+};
+
+/** Le nom d'une famille, tel qu'on l'affiche sur sa tuile (clé = premier id du groupe). */
+const FAMILY_LABEL: Record<string, string> = {
+  ex_pushup: 'Pompes',
+  ex_dips: 'Dips',
+  ex_pullup: 'Tractions et tirage vertical',
+  ex_squat_barbell: 'Squats',
+  ex_bw_lunge: 'Fentes',
+  ex_glute_bridge: 'Pont fessier',
+  ex_superman: 'Superman',
+  ex_romanian_deadlift: 'Soulevé de terre roumain',
+  ex_row_barbell: 'Rowing',
+  ex_curl_barbell: 'Curl biceps',
+  ex_skullcrusher: 'Triceps au front',
+  ex_triceps_pushdown: 'Extension triceps',
+  ex_bench_barbell: 'Développé couché',
+  ex_incline_dumbbell: 'Développé incliné',
+  ex_shoulder_press_db: 'Développé épaules',
+  ex_lateral_raise: 'Élévations latérales',
+  ex_plank: 'Gainage',
+  ex_ab_wheel_knees: 'Roue abdominale',
+  ex_crunch: 'Crunchs',
+  ex_hanging_leg_raise: 'Relevés de jambes et de genoux',
+  ex_calf_raise: 'Mollets',
+};
+
+/** Le rang (1 = le plus facile) d'un exo dans l'escalier de sa famille, et la taille de l'escalier ;
+ *  `null` pour un exo sans escalier (variante de matériel, ou sans famille). */
+export function ladderStepOf(exerciseId: string): { step: number; of: number } | null {
+  const ladder = LADDERS[variantFamilyKey(exerciseId)];
+  const i = ladder ? ladder.indexOf(exerciseId) : -1;
+  return ladder && i >= 0 ? { step: i + 1, of: ladder.length } : null;
+}
+
+/** Les familles de variantes et leurs escaliers, pour les tests. */
+export const FAMILY_CATALOG = {
+  families: EXERCISE_VARIANT_FAMILIES,
+  ladders: LADDERS,
+  labels: FAMILY_LABEL,
+} as const;
+
+/** Un bloc d'une liste de choix : un exo seul, ou une FAMILLE (≥ 2 membres présents), ses membres
+ *  rangés du plus facile au plus dur. */
+export type FamilyBlock<T> =
+  | { kind: 'single'; key: string; item: T }
+  | { kind: 'family'; key: string; label: string; ladder: boolean; items: T[] };
+
+/** 🪜 Regroupe une liste de choix par FAMILLE : la famille prend la place de son premier membre,
+ *  ses membres suivent l'escalier de difficulté (sinon l'ordre de la famille). Un exo sans variante
+ *  présente reste seul. ⚠️ Pur, copie ; un seul membre présent = un bloc seul (rien à déplier). */
+export function familyBlocksBy<T>(list: readonly T[], idOf: (e: T) => string): FamilyBlock<T>[] {
+  const order: string[] = [];
+  const by = new Map<string, T[]>();
+  for (const e of list) {
+    const key = variantFamilyKey(idOf(e));
+    const block = by.get(key);
+    if (block) block.push(e);
+    else {
+      by.set(key, [e]);
+      order.push(key);
+    }
+  }
+  return order.map((key): FamilyBlock<T> => {
+    const items = by.get(key)!;
+    if (items.length < 2) return { kind: 'single', key, item: items[0]! };
+    const ladder = LADDERS[key];
+    const rank = (e: T) => {
+      const i = ladder ? ladder.indexOf(idOf(e)) : -1;
+      return i >= 0 ? i : 1000 + (VARIANT_RANK[idOf(e)] ?? 0);
+    };
+    return {
+      kind: 'family',
+      key,
+      label: FAMILY_LABEL[key] ?? 'Variantes',
+      ladder: !!ladder,
+      items: [...items].sort((a, b) => rank(a) - rank(b)),
+    };
+  });
 }
 
 // ── 🔁 EXOS QUI SE FRACTIONNENT (demandé par l'utilisateur : « une traction toutes les

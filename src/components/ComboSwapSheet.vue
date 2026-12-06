@@ -13,13 +13,12 @@
            (dernière série, sinon milieu de sa fourchette), corrigeables une par une. -->
       <template v-if="pending && plan && plan.scope === 'rest'">
         <p class="sw-note">
-          <b>{{ plan.moved ?? restCount }} {{ unitWord }} à faire</b> de {{ leg.exercise_name }} passent
-          sur
-          <b>{{ pending.name }}</b
+          <b>{{ plan.moved ?? restCount }} {{ unitWord }} à faire</b> de
+          {{ leg.exercise_name }} passent sur <b>{{ pending.name }}</b
           >.
           <template v-if="(plan.moved ?? restCount) < restCount">
-            {{ leg.exercise_name }} reste dans ton défi avec ses {{ doneCount }} {{ unitWord }}
-            déjà faites et {{ restCount - (plan.moved ?? restCount) }} encore à faire.
+            {{ leg.exercise_name }} reste dans ton défi avec ses {{ doneCount }} {{ unitWord }} déjà
+            faites et {{ restCount - (plan.moved ?? restCount) }} encore à faire.
           </template>
           <template v-else>
             {{ leg.exercise_name }} reste dans ton défi avec ses {{ doneCount }} {{ unitWord }}
@@ -28,7 +27,13 @@
         </p>
         <!-- ⏱️ Vers une tenue neuve, depuis un exo compté en séries : en SÉRIES de tenues (N tenues,
              saisies en secondes) ou en DURÉE (N × 30 s à tenir au total). -->
-        <div v-if="canPickTimeUnit" class="sw-unit" role="radiogroup" aria-label="Compter en" data-test="sw-unit">
+        <div
+          v-if="canPickTimeUnit"
+          class="sw-unit"
+          role="radiogroup"
+          aria-label="Compter en"
+          data-test="sw-unit"
+        >
           <span class="sw-unit-lbl">Compter en</span>
           <button
             type="button"
@@ -352,8 +357,11 @@
           {{ inCombo.length ? 'Ou un autre exo du groupe' : 'Un autre exo du groupe' }}
         </div>
         <p v-if="entryHidden > 0" class="sw-note" data-test="sw-entry-hint">
-          💡 {{ entryHidden }} exo{{ entryHidden > 1 ? 's' : '' }} se saisi{{ entryHidden > 1 ? 'ssent' : 't' }}
-          autrement (reps ↔ secondes) : choisis « Seulement le reste » pour {{ entryHidden > 1 ? 'les' : 'le' }} voir.
+          💡 {{ entryHidden }} exo{{ entryHidden > 1 ? 's' : '' }} se saisi{{
+            entryHidden > 1 ? 'ssent' : 't'
+          }}
+          autrement (reps ↔ secondes) : choisis « Seulement le reste » pour
+          {{ entryHidden > 1 ? 'les' : 'le' }} voir.
         </p>
         <div v-if="loading" class="sw-empty">Chargement…</div>
         <div v-else-if="!fresh.length" class="sw-empty">
@@ -361,31 +369,43 @@
           autrement).
         </div>
         <div v-else class="sw-grid">
-          <button
-            v-for="e in fresh"
-            :key="e.id"
-            type="button"
-            class="sw-tile"
-            :disabled="busy"
-            @click="pick({ exercise: newExercise(e) }, e.name)"
-          >
-            <div class="sw-media">
-              <ExerciseAnim v-if="hasAnim(e.id)" :exercise-id="e.id" :size="72" :title="e.name" />
-              <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
-              <q-icon v-else name="fitness_center" size="24px" />
-              <span
-                v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
-                class="sw-bw"
-                title="Poids du corps (aucun matériel)"
-                >🤸</span
-              >
-            </div>
-            <div class="sw-name">
-              {{ e.name }}
-              <HoldMuscleChip :muscle="e.muscle_primary" :time="e.unit === 'time'" />
-            </div>
-            <div v-if="groupOf(slotOf(e))" class="sw-grp-tag">{{ groupOf(slotOf(e)) }}</div>
-          </button>
+          <template v-for="b in freshBlocks" :key="b.key">
+            <ExerciseFamily
+              v-if="b.kind === 'family'"
+              :fam-key="b.key"
+              :label="b.label"
+              :ladder="b.ladder"
+              :steps="familySteps(b.items)"
+              :selected="[]"
+              @pick="pickById"
+            />
+            <!-- Un exo seul : `[b.item]` redonne son nom `e` à la tuile d'origine. -->
+            <button
+              v-for="e in b.kind === 'single' ? [b.item] : []"
+              :key="e.id"
+              type="button"
+              class="sw-tile"
+              :disabled="busy"
+              @click="pick({ exercise: newExercise(e) }, e.name)"
+            >
+              <div class="sw-media">
+                <ExerciseAnim v-if="hasAnim(e.id)" :exercise-id="e.id" :size="72" :title="e.name" />
+                <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
+                <q-icon v-else name="fitness_center" size="24px" />
+                <span
+                  v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
+                  class="sw-bw"
+                  title="Poids du corps (aucun matériel)"
+                  >🤸</span
+                >
+              </div>
+              <div class="sw-name">
+                {{ e.name }}
+                <HoldMuscleChip :muscle="e.muscle_primary" :time="e.unit === 'time'" />
+              </div>
+              <div v-if="groupOf(slotOf(e))" class="sw-grp-tag">{{ groupOf(slotOf(e)) }}</div>
+            </button>
+          </template>
         </div>
       </template>
     </q-card>
@@ -398,7 +418,8 @@ import { useQuasar } from 'quasar';
 import ExerciseAnim from './ExerciseAnim.vue';
 import HoldMuscleChip from './HoldMuscleChip.vue';
 import { exerciseImage, exerciseFrames } from '@/data/exerciseImages';
-import { comboSlot, groupVariantFamilies } from '@/data/combo';
+import { comboSlot, familyBlocksBy, groupVariantFamilies, ladderStepOf } from '@/data/combo';
+import ExerciseFamily, { type FamilyStep } from './ExerciseFamily.vue';
 import { exoAvailability, occupantsOf } from '@/lib/exoExclusivity';
 import {
   comboTransferBlocker,
@@ -460,9 +481,7 @@ const doneCount = computed(() => (leg.value ? legDone(leg.value) : 0));
 const restCount = computed(() => (leg.value ? legRemaining(leg.value) : 0));
 /** Basculer le reste : il faut du restant, et soit du fait (l'exo garde son objectif atteint),
  *  soit au moins 2 restants (une PART du reste laisse un objectif > 0 à l'exo). */
-const canRest = computed(() =>
-  doneCount.value > 0 ? restCount.value > 0 : restCount.value > 1,
-);
+const canRest = computed(() => (doneCount.value > 0 ? restCount.value > 0 : restCount.value > 1));
 /** 🔀 Combien du reste on peut basculer : tout si l'exo est entamé, sinon tout sauf 1 (l'exo
  *  ne peut pas rester avec un objectif nul). */
 const amountMax = computed(() =>
@@ -470,16 +489,15 @@ const amountMax = computed(() =>
 );
 /** La part choisie (par défaut tout), toujours dans [1, amountMax]. */
 const amount = ref(0);
-const amountEff = computed(() => Math.min(amountMax.value, Math.max(1, amount.value || amountMax.value)));
+const amountEff = computed(() =>
+  Math.min(amountMax.value, Math.max(1, amount.value || amountMax.value)),
+);
 const amountStep = computed(() => {
   const m = leg.value ? legMode(leg.value) : 'sets';
   return m === 'sets' ? 1 : m === 'time' ? 10 : 5;
 });
 function stepAmount(d: number) {
-  amount.value = Math.min(
-    amountMax.value,
-    Math.max(1, amountEff.value + d * amountStep.value),
-  );
+  amount.value = Math.min(amountMax.value, Math.max(1, amountEff.value + d * amountStep.value));
 }
 /** Portée choisie : le reste par défaut dès que l'exo est entamé (le cas courant : finir ses
  *  séries manquantes sur un autre exo), sinon tout. Remise à chaque ouverture. */
@@ -547,8 +565,13 @@ const inCombo = computed(() => {
   return cc.legs.filter(
     (x) =>
       x !== l &&
-      comboTransferBlocker(cc, l.exercise_id, { leg: x.exercise_id }, effScope.value, moveAmount.value) ===
-        null,
+      comboTransferBlocker(
+        cc,
+        l.exercise_id,
+        { leg: x.exercise_id },
+        effScope.value,
+        moveAmount.value,
+      ) === null,
   );
 });
 
@@ -595,8 +618,7 @@ const fresh = computed(() => {
           { exercise: newExercise(e) },
           effScope.value,
           moveAmount.value,
-        ) ===
-          null,
+        ) === null,
     )
     .sort(
       (a, b) =>
@@ -627,6 +649,23 @@ function groupOf(slot: string | undefined): string | null {
 
 function close() {
   emit('update:modelValue', false);
+}
+
+/** 🪜 Les candidats en tuiles : une par famille (niveaux du plus facile au plus dur). */
+const freshBlocks = computed(() => familyBlocksBy(fresh.value, (e) => e.id));
+function familySteps(items: ExerciseRow[]): FamilyStep[] {
+  const fav = new Set(profile.profile?.favorite_exercises ?? []);
+  return items.map((e) => ({
+    id: e.id,
+    name: e.name,
+    step: ladderStepOf(e.id)?.step ?? null,
+    fav: fav.has(e.id),
+    time: e.unit === 'time',
+  }));
+}
+function pickById(id: string) {
+  const e = fresh.value.find((x) => x.id === id);
+  if (e) pick({ exercise: newExercise(e) }, e.name);
 }
 
 function pick(to: ComboTransferTarget, name: string) {
@@ -713,7 +752,9 @@ const unitOptions = computed(() => {
   return legUnitChoices(l)
     .filter((m) => comboUnitBlocker(cc, l.exercise_id, m) === null)
     .map((m) => {
-      const after = switchLegUnit(cc, l.exercise_id, m).find((x) => x.exercise_id === l.exercise_id)!;
+      const after = switchLegUnit(cc, l.exercise_id, m).find(
+        (x) => x.exercise_id === l.exercise_id,
+      )!;
       return {
         mode: m,
         label: UNIT_LABEL[m],
@@ -728,7 +769,10 @@ async function switchUnit(m: ComboCountMode) {
   busy.value = true;
   try {
     await combo.switchUnit(cc.id, l.exercise_id, m);
-    $q.notify({ type: 'positive', message: `🔁 ${l.exercise_name} : ${UNIT_LABEL[m].toLowerCase()}.` });
+    $q.notify({
+      type: 'positive',
+      message: `🔁 ${l.exercise_name} : ${UNIT_LABEL[m].toLowerCase()}.`,
+    });
     close();
   } catch (e) {
     $q.notify({ type: 'negative', message: e instanceof Error ? e.message : 'Échec.' });

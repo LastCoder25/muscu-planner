@@ -274,13 +274,13 @@ describe('📊 récap : volume par muscle', () => {
         // Biceps : le groupe Biceps + la moitié des séries de tirage.
         const groups = (key: string) =>
           Number(
-            h.querySelector(`[data-test="group-note-${key}"]`)!.textContent!.match(/de (\d+) séries/)![1],
+            h
+              .querySelector(`[data-test="group-note-${key}"]`)!
+              .textContent!.match(/de (\d+) séries/)![1],
           );
         const biceps = groups('biceps') + groups('pull') / 2;
         expect(chip(h, 'biceps')).toContain(String(biceps).replace('.', ','));
-        expect(h.querySelector('[data-test="volume-unreached"]')!.textContent).toContain(
-          'mollets',
-        );
+        expect(h.querySelector('[data-test="volume-unreached"]')!.textContent).toContain('mollets');
         expect(h.innerHTML.indexOf('muscle-volume')).toBeLessThan(h.innerHTML.indexOf('slot-card'));
       },
       { lib },
@@ -295,7 +295,9 @@ describe('📊 récap : volume par muscle', () => {
         ['pull', 'squat', 'biceps'].map((k) => [
           k,
           Number(
-            h.querySelector(`[data-test="group-note-${k}"]`)!.textContent!.match(/de (\d+) séries/)![1],
+            h
+              .querySelector(`[data-test="group-note-${k}"]`)!
+              .textContent!.match(/de (\d+) séries/)![1],
           ),
         ]),
       );
@@ -352,9 +354,7 @@ describe('📊 récap : volume par muscle', () => {
         const share = () =>
           Number(h.querySelector('[data-test="share-ex_row_barbell"]')!.textContent);
         const bicepsSets = () =>
-          Number(
-            h.querySelector('[data-test="muscle-biceps"] b')!.textContent!.replace(',', '.'),
-          );
+          Number(h.querySelector('[data-test="muscle-biceps"] b')!.textContent!.replace(',', '.'));
         const [s0, b0] = [share(), bicepsSets()];
         for (let i = 0; i < 3; i++) await click(h, '[data-test="more-ex_row_barbell"]');
         expect(share()).toBeGreaterThan(s0);
@@ -476,7 +476,9 @@ describe('récap : répartition éditable en mode exo (total du groupe fixe)', (
 
 describe('🧭 conseil de volume à la création (réglages et récap)', () => {
   const tile = async (host: HTMLElement, sel: string, text: string) => {
-    const el = [...host.querySelectorAll<HTMLElement>(sel)].find((b) => b.textContent?.includes(text));
+    const el = [...host.querySelectorAll<HTMLElement>(sel)].find((b) =>
+      b.textContent?.includes(text),
+    );
     expect(el, `${sel} « ${text} »`).toBeTruthy();
     el!.click();
     await tick();
@@ -538,9 +540,33 @@ describe('✏️ « Ajuster avant » : l’écran de création rouvert sur le de
     duration_days: 5,
     status: 'done',
     legs: [
-      { slot: 'push', exercise_id: 'bench', exercise_name: 'Développé couché', rep_weight: 1, target: 5, count_mode: 'sets', sets: [] },
-      { slot: 'push', exercise_id: 'pushup', exercise_name: 'Pompes', rep_weight: 1, target: 2, count_mode: 'sets', sets: [] },
-      { slot: 'pull', exercise_id: 'row', exercise_name: 'Rowing', rep_weight: 1, target: 4, count_mode: 'sets', sets: [] },
+      {
+        slot: 'push',
+        exercise_id: 'bench',
+        exercise_name: 'Développé couché',
+        rep_weight: 1,
+        target: 5,
+        count_mode: 'sets',
+        sets: [],
+      },
+      {
+        slot: 'push',
+        exercise_id: 'pushup',
+        exercise_name: 'Pompes',
+        rep_weight: 1,
+        target: 2,
+        count_mode: 'sets',
+        sets: [],
+      },
+      {
+        slot: 'pull',
+        exercise_id: 'row',
+        exercise_name: 'Rowing',
+        rep_weight: 1,
+        target: 4,
+        count_mode: 'sets',
+        sets: [],
+      },
     ],
     ...over,
   });
@@ -558,12 +584,16 @@ describe('✏️ « Ajuster avant » : l’écran de création rouvert sur le de
     const { logicalToday } = await import('@/lib/challenges');
     const { addDaysUtcIso } = await import('@/lib/startDate');
     const tomorrow = addDaysUtcIso(logicalToday(), 1);
-    const { created, err } = await runRepeat(last(), '?repeat=last&start=' + tomorrow, async (h, c) => {
-      expect(h.querySelector('.slot-card')).not.toBeNull(); // on est au bilan
-      expect(h.querySelector('[data-test="split-total-push"]')?.textContent).toBe('7');
-      await click(h, '.foot-bar q-btn');
-      expect(c.input).not.toBeNull();
-    });
+    const { created, err } = await runRepeat(
+      last(),
+      '?repeat=last&start=' + tomorrow,
+      async (h, c) => {
+        expect(h.querySelector('.slot-card')).not.toBeNull(); // on est au bilan
+        expect(h.querySelector('[data-test="split-total-push"]')?.textContent).toBe('7');
+        await click(h, '.foot-bar q-btn');
+        expect(c.input).not.toBeNull();
+      },
+    );
     expect(err).toBeNull();
     const input = created.input;
     expect(input.duration_days).toBe(5);
@@ -587,10 +617,32 @@ describe('✏️ « Ajuster avant » : l’écran de création rouvert sur le de
   it('un défi par groupe se rouvre en mode groupe, cibles de groupe comprises', async () => {
     const g = last({
       legs: [
-        { slot: 'push', exercise_id: 'bench', exercise_name: 'Développé couché', rep_weight: 1, target: 0, count_mode: 'sets', sets: [] },
-        { slot: 'pull', exercise_id: 'row', exercise_name: 'Rowing', rep_weight: 1, target: 0, count_mode: 'sets', sets: [] },
+        {
+          slot: 'push',
+          exercise_id: 'bench',
+          exercise_name: 'Développé couché',
+          rep_weight: 1,
+          target: 0,
+          count_mode: 'sets',
+          sets: [],
+        },
+        {
+          slot: 'pull',
+          exercise_id: 'row',
+          exercise_name: 'Rowing',
+          rep_weight: 1,
+          target: 0,
+          count_mode: 'sets',
+          sets: [],
+        },
       ],
-      config: { mode: 'group', groups: [{ slot: 'push', target: 9 }, { slot: 'pull', target: 6 }] },
+      config: {
+        mode: 'group',
+        groups: [
+          { slot: 'push', target: 9 },
+          { slot: 'pull', target: 6 },
+        ],
+      },
     });
     const { created, err } = await runRepeat(g, '?repeat=last', async (h) => {
       expect(h.querySelector('[data-test="group-note-push"]')).not.toBeNull();
@@ -607,7 +659,15 @@ describe('✏️ « Ajuster avant » : l’écran de création rouvert sur le de
   it('« Ajuster avant » reprend l’objectif du dernier défi, pas celui du profil', async () => {
     const g = last({
       legs: [
-        { slot: 'push', exercise_id: 'bench', exercise_name: 'Développé couché', rep_weight: 1, target: 0, count_mode: 'sets', sets: [] },
+        {
+          slot: 'push',
+          exercise_id: 'bench',
+          exercise_name: 'Développé couché',
+          rep_weight: 1,
+          target: 0,
+          count_mode: 'sets',
+          sets: [],
+        },
       ],
       config: { mode: 'group', groups: [{ slot: 'push', target: 9 }], objective: 'force' },
     });
@@ -628,8 +688,8 @@ describe('✏️ « Ajuster avant » : l’écran de création rouvert sur le de
   }, 30_000);
 });
 
-describe('🧩 variantes à côté de leur exo de base dans le choix des exos', () => {
-  it('une variante suit son exo de base au lieu de passer après tous les exos de base', async () => {
+describe('🪜 une tuile par famille dans le choix des exos', () => {
+  it('les variantes forment UNE tuile, du plus facile au plus dur, l’exo seul reste une tuile', async () => {
     const lib = [
       ex('ex_pushup', 'Pompes', 'pectoraux'),
       ex('ex_bench_barbell', 'Développé couché', 'pectoraux'),
@@ -639,7 +699,13 @@ describe('🧩 variantes à côté de leur exo de base dans le choix des exos', 
       async (h) => {
         await click(h, '.foot-cta'); // premier groupe : Poussée
         const names = [...h.querySelectorAll('.dtile-name')].map((n) => n.textContent?.trim());
-        expect(names).toEqual(['Pompes', 'Pompes inclinées', 'Développé couché']);
+        expect(names).toEqual(['Développé couché']); // l'exo seul garde sa tuile
+        expect(h.querySelectorAll('[data-test="family"]')).toHaveLength(1);
+        // La présélection a pris « Pompes » : la tuile s'ouvre d'emblée sur le choix.
+        expect(h.querySelector('.fam.open')).not.toBeNull();
+        // L'escalier : inclinées (cran 2) AVANT les pompes (cran 3), pas l'ordre de la base.
+        const steps = [...h.querySelectorAll('.fam-sname')].map((n) => n.textContent?.trim());
+        expect(steps).toEqual(['Pompes inclinées', 'Pompes']);
       },
       { lib },
     );
