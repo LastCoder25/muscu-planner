@@ -3373,6 +3373,7 @@ import {
   ARENA_PLAY,
   type PartyResult,
   poiLabel,
+  armyForecast,
 } from '@/lib/expedition';
 import {
   categoryCounts,
@@ -5952,6 +5953,7 @@ async function syncPush(force = false) {
           attackAt: p.control!.attackAt!,
           label: poiLabel(p),
         })),
+      armies: armyForecast(char.row.expedition_map),
       condition: nextRareCondition(char.row.expedition_map, now),
       plunder: char.row.expedition_map
         ? plunderForecast(

@@ -327,6 +327,8 @@ describe('🔔 la prévision de notification = ce que la carte applique', () => 
       pacified: false,
       playerLevel: 30,
       plunder: null,
+
+      armies: [],
       controls: [],
     };
     let s = 7;

@@ -2994,6 +2994,17 @@ export function riftOverflows(map: ExpeditionMap, now: number): Poi[] {
 }
 
 /**
+ * ⚔️ Les armées À VENIR : chaque faille ouverte déborde à `spawnedAt + lifespanMs.rift` et son
+ * armée se met alors en marche (`advanceWorld` ci-dessous). Même date que celle du jeu, par
+ * construction — c'est la règle de `riftOverflows`. Sert à les notifier.
+ */
+export function armyForecast(map: ExpeditionMap | null | undefined): { id: string; at: number }[] {
+  return (map?.pois ?? [])
+    .filter((p) => isRiftPoi(p))
+    .map((p) => ({ id: p.id, at: p.spawnedAt + EXPE.lifespanMs.rift }));
+}
+
+/**
  * 🏴‍☠️ Quand apparaîtra la PROCHAINE caravane pillée ? — pour la notifier.
  *
  * ⚠️ La carte n'avance que quand l'app tourne, mais elle est DÉTERMINISTE : on la rejoue en

@@ -30,6 +30,7 @@ export const CLIENT_PUSH_KINDS = [
   'hero_home',
   'party_home',
   'plunder',
+  'army',
   'condition',
   'control_warn',
   'control_attack',
@@ -54,6 +55,7 @@ export const PUSH_KIND_INFO: Record<
   control_warn: { group: 'carte', emo: '⚠️', label: 'Point tenu bientôt attaqué' },
   control_attack: { group: 'carte', emo: '🏰', label: 'Point tenu attaqué' },
   plunder: { group: 'carte', emo: '🏴‍☠️', label: 'Caravane pillée' },
+  army: { group: 'carte', emo: '⚔️', label: 'Armée en marche' },
   condition: { group: 'carte', emo: '🌗', label: 'Condition d’île rare' },
   fboss_invite: { group: 'boss', emo: '⚔️', label: 'Un ami demande de l’aide' },
   fboss_joined: { group: 'boss', emo: '🤝', label: 'Un ami rejoint ton boss' },
@@ -150,6 +152,10 @@ export interface PushContext {
   playerLevel: number;
   /** 🏴‍☠️ La prochaine caravane pillée (`nextPlunderSpawn`), ou null. ⚠️ REQUIS. */
   plunder: { id: string; at: number } | null;
+  /** ⚔️ Les failles ouvertes et l'heure où chacune déborde : son ARMÉE se met alors en marche
+   *  (`armyForecast`). ⚠️ REQUIS : sans elle, on apprend l'armée en rouvrant l'app, une fois
+   *  la fenêtre d'interception entamée. */
+  armies: { id: string; at: number }[];
   /** 🌗 La prochaine condition d'île RARE (`nextRareCondition`), ou null. ⚠️ REQUIS. */
   condition: { id: string; at: number; emo: string; label: string; effect: string } | null;
   /** 🏰 Les points de contrôle TENUS et l'heure de leur prochaine attaque ennemie
@@ -284,6 +290,20 @@ export function planPushes(
       // « pillée » se lisait comme un pillage de MES biens, à chercher dans la boîte).
       title: '🏴‍☠️ Une caravane pillée est apparue sur la carte',
       body: 'Des pillards l’ont prise : va la reprendre, son or est à toi. Elle repart dans quelques heures.',
+      url: '/expedition-map',
+    });
+  }
+
+  // ⚔️ Une armée sort de chaque faille qui déborde. Avare, comme le reste : elle ne dit ni la
+  // faction ni l'effectif (la Tour de guet les fait payer). Liée à l'id de la FAILLE : replanifier
+  // ne la double pas, et elle s'efface si la faille tombe avant (attaquée, prise).
+  for (const a of ctx.armies) {
+    add({
+      kind: 'army',
+      dedupe: `army:${a.id}`,
+      sendAt: a.at,
+      title: '⚔️ Une armée est en marche',
+      body: 'Elle sort d’une faille et avance vers ta ville : tu peux encore l’intercepter en route.',
       url: '/expedition-map',
     });
   }
