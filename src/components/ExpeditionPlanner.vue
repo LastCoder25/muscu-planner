@@ -238,6 +238,16 @@
       ✅ {{ sentCount }} expédition{{ sentCount > 1 ? 's' : '' }}
       {{ sentCount > 1 ? 'sont parties' : 'est partie' }}.
     </output>
+    <p
+      v-if="section === 'plan' && fixedMiss.length && !running"
+      class="pl-note"
+      data-test="fixed-miss"
+    >
+      🔎 Hors de portée à {{ threshold }} % :
+      <template v-for="(m, i) in fixedMiss" :key="m.id"
+        ><template v-if="i"> · </template>{{ m.text }}</template
+      >.
+    </p>
     <template v-if="section === 'plan' && rows && !running">
       <p
         v-if="!rows.length && modes.length === 1 && modes[0] === 'harvest' && nothingToPlan"
@@ -462,6 +472,7 @@ const {
   progress,
   rows,
   unreachable,
+  fixedMiss,
   launching,
   sending,
   sentCount,

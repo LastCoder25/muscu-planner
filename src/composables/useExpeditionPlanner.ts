@@ -13,7 +13,15 @@ import {
 } from '@/lib/caravan';
 import { combatPowerRaw, type Combatant } from '@/lib/combat';
 import { deployAnchors, legFromSpot, readyGarrisons } from '@/lib/controlRoutes';
-import { dwellMsFor, HARVEST_TYPES, isWarbandPoi, poiForceOf, type Poi } from '@/lib/expedition';
+import {
+  dwellMsFor,
+  HARVEST_TYPES,
+  isWarbandPoi,
+  poiEmo,
+  poiForceOf,
+  poiLabel,
+  type Poi,
+} from '@/lib/expedition';
 import { mapOutpostLevel } from '@/lib/archipelago';
 import { buildDeploymentAsync } from '@/lib/deployPlan';
 import {
@@ -260,6 +268,10 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
   const progress = ref(0);
   const rows = ref<PlannerRow[] | null>(null);
   const unreachable = ref<Poi[]>([]);
+  /** 🔎 Pourquoi une priorité « points ennemis » ou « armées » n'a rien proposé : chaque lieu choisi
+   *  que personne n'atteint au seuil, avec la MEILLEURE chance de l'équipe la plus forte
+   *  (`null` = aucune équipe ne peut y partir). Sans ça, un départ automatique restait muet. */
+  const fixedMiss = ref<{ id: string; text: string }[]>([]);
   const launching = ref<string | null>(null);
   /** 🚀 Où en est un lancement groupé (`null` hors lancement). */
   const sending = ref<{ done: number; total: number } | null>(null);
@@ -311,6 +323,7 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     progress.value = 0;
     rows.value = null;
     unreachable.value = [];
+    fixedMiss.value = [];
     sentCount.value = 0;
     /** 🚀 En départ automatique, la proposition ne passe JAMAIS par la liste. */
     let auto: PlannerRow[] | null = null;
@@ -514,6 +527,27 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
         supplies: [...sup(tr.kit)],
       }));
       unreachable.value = res.unreachable;
+      // 🔎 Les lieux qu'une PRIORITÉ choisie visait et que personne n'atteint : on dit pourquoi.
+      const strongest = [...rest].sort((a, b) => b.power - a.power);
+      fixedMiss.value = res.unreachable
+        .filter((t) => t.type === 'control' || isWarbandPoi(t))
+        .map((t) => {
+          let best: number | null = null;
+          for (let k = Math.min(MAX_TEAM, strongest.length); k >= 1; k--) {
+            const team = strongest.slice(0, k);
+            if (!deps.fits(t, team)) continue;
+            best = deps.win(t, team, []) ?? 1;
+            break;
+          }
+          const name = `${poiEmo(t)} ${poiLabel(t)} (niv. ${t.level})`;
+          return {
+            id: t.id,
+            text:
+              best === null
+                ? `${name} : aucune équipe ne peut y partir`
+                : `${name} : ta meilleure équipe n'a que ${Math.round(best * 100)} % de chances`,
+          };
+        });
       progress.value = 1;
       if ((autoLaunch.value || launch) && built.length && !launching.value) auto = built;
       else rows.value = built;
@@ -523,6 +557,15 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     // 🚀 Départ automatique : APRÈS la fin du calcul (le panneau n'est plus « en calcul »), et
     // seulement si ce calcul est toujours le dernier (un réglage changé entre-temps l'annule).
     if (auto && me === run) await launchAllAuto(auto, me);
+    // 🔎 En départ automatique il n'y a pas de liste où lire la note : on le dit ici.
+    if ((autoLaunch.value || launch) && me === run && fixedMiss.value.length)
+      $q.notify({
+        type: 'warning',
+        message: `Priorité sans départ — hors de portée à ${threshold.value} % : ${fixedMiss.value
+          .map((m) => m.text)
+          .join(' · ')}`,
+        timeout: 9000,
+      });
   }
 
   /**
@@ -707,6 +750,7 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     running.value = false;
     rows.value = null;
     unreachable.value = [];
+    fixedMiss.value = [];
     sentCount.value = 0;
   }
   watch([threshold, modes, withGarrisons, withHero, withQuests, allowedSupplies], reset);
@@ -923,6 +967,7 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     progress,
     rows,
     unreachable,
+    fixedMiss,
     launching,
     sending,
     sentCount,
