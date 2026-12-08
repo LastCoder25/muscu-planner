@@ -148,6 +148,7 @@
                chaque tranche de 15 s est majorée. « Terminer » ne fait que PRÉ-REMPLIR la saisie :
                c'est le flux habituel (« Frapper ») qui envoie. -->
           <div v-if="holdMode" class="fb-hold" :class="{ on: holdT.running.value }">
+            <HoldAnnounceToggle :compact="holdT.running.value" />
             <template v-if="!holdT.running.value">
               <button class="fb-btn big wide fb-hold-go" :disabled="busy" @click="startHold">
                 ⏱️ Démarrer le chrono
@@ -657,6 +658,7 @@
 </template>
 
 <script setup lang="ts">
+import HoldAnnounceToggle from '@/components/HoldAnnounceToggle.vue';
 import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';

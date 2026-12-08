@@ -203,6 +203,8 @@
           {{ settings.signals ? '🔔 Bips et vibration' : '🔕 Silencieux' }}
         </button>
 
+        <HoldAnnounceToggle />
+
         <button
           v-if="voiceSupported"
           type="button"
@@ -261,6 +263,7 @@
             +{{ s }} s
           </button>
         </div>
+        <HoldAnnounceToggle compact />
         <button type="button" class="hd-stop" data-test="hold-stop" @click="onStop">
           Terminer
         </button>
@@ -298,6 +301,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import HoldAnnounceToggle from '@/components/HoldAnnounceToggle.vue';
 import { useHoldTimer } from '@/composables/useHoldTimer';
 import { useVoiceCommand } from '@/composables/useVoiceCommand';
 import type { VoiceCommand } from '@/lib/voiceCommand';
@@ -326,7 +330,7 @@ const props = withDefaults(
 const emit = defineEmits<{ finish: [sec: number] }>();
 
 const open = ref(false);
-const { settings, view, active, prime, start, stop, halt, cancel, extend } = useHoldTimer(
+const { settings, view, active, reload, prime, start, stop, halt, cancel, extend } = useHoldTimer(
   (sec) => {
     emit('finish', sec);
     open.value = false;
@@ -335,6 +339,7 @@ const { settings, view, active, prime, start, stop, halt, cancel, extend } = use
 /** Ouvre l'écran de tenue (le bouton, ou le « Prochaine série » d'une séance) : un geste du
  *  joueur, qui prépare aussi le son pour un départ à la voix. */
 function openPanel() {
+  reload();
   prime();
   open.value = true;
 }

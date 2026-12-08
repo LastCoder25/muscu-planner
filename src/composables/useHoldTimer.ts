@@ -11,6 +11,7 @@ import {
   type HoldSettings,
   type HoldView,
 } from '@/lib/holdTimer';
+import { useHoldAnnounce } from './useHoldAnnounce';
 
 const SETTINGS_KEY = 'muscu:hold:settings';
 /** Rafraîchissement de l'écran. Le TEMPS, lui, vient de l'horloge (`holdView`) : un intervalle
@@ -69,6 +70,12 @@ export function useHoldTimer(onFinish: (sec: number) => void) {
     { deep: true },
   );
 
+  const announce = useHoldAnnounce();
+  /** Relit les réglages : chaque ligne d'une page a son chrono, un autre a pu les changer. */
+  function reload() {
+    if (!run.value) settings.value = readSettings();
+  }
+
   const run = ref<HoldRun | null>(null);
   const now = ref(Date.now());
   const view = computed<HoldView | null>(() => (run.value ? holdView(run.value, now.value) : null));
@@ -126,6 +133,7 @@ export function useHoldTimer(onFinish: (sec: number) => void) {
     timer = undefined;
     run.value = null;
     last = null;
+    announce.reset();
     unlockScreen();
     document.removeEventListener('visibilitychange', onVisible);
   }
@@ -136,6 +144,10 @@ export function useHoldTimer(onFinish: (sec: number) => void) {
     const v = holdView(run.value, now.value);
     for (const cue of holdCues(last, v)) beep(cue);
     last = v;
+    // 🔊 La durée tenue, à voix haute. Pas dans les 3 dernières secondes d'un minuteur : le
+    // décompte en bips et le bip de fin parlent déjà.
+    if (v.phase === 'run' && (v.remainingSec === null || v.remainingSec > 3))
+      announce.follow(v.heldSec);
     // Minuteur arrivé à sa cible : on RESTE sur l'écran (à 0), un seul bip (cue « end », émis par
     // holdCues) et on n'enregistre qu'à la validation (« OK »). Ne pas enregistrer ici : celui qui
     // est debout, loin du téléphone, ne doit pas voir sa série validée avant d'avoir entendu le bip.
@@ -214,5 +226,5 @@ export function useHoldTimer(onFinish: (sec: number) => void) {
 
   const finished = computed(() => view.value?.phase === 'done');
 
-  return { settings, view, active, finished, prime, start, stop, halt, cancel, extend };
+  return { settings, view, active, finished, reload, prime, start, stop, halt, cancel, extend };
 }

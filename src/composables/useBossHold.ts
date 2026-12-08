@@ -1,5 +1,6 @@
 import { ref, computed, onUnmounted } from 'vue';
 import { holdBonusTier, holdBonusMult, holdEffectiveSeconds, holdRing } from '@/lib/friendBoss';
+import { useHoldAnnounce } from './useHoldAnnounce';
 
 /** ⏱️ Le chrono d'une tenue contre le boss. Le temps vient de `Date.now()` (jamais d'un compteur
  *  de `setInterval`, que l'onglet en veille ralentit) ; l'intervalle ne fait que rafraîchir
@@ -8,6 +9,7 @@ import { holdBonusTier, holdBonusMult, holdEffectiveSeconds, holdRing } from '@/
 type WakeLockSentinelLike = { release: () => Promise<void> };
 
 export function useBossHold() {
+  const announce = useHoldAnnounce();
   const running = ref(false);
   const startedAt = ref(0);
   const nowMs = ref(0);
@@ -64,7 +66,10 @@ export function useBossHold() {
     startedAt.value = Date.now();
     nowMs.value = startedAt.value;
     running.value = true;
-    timer = setInterval(() => (nowMs.value = Date.now()), 200);
+    timer = setInterval(() => {
+      nowMs.value = Date.now();
+      announce.follow(seconds.value);
+    }, 200);
     document.addEventListener('visibilitychange', onVisible);
     void acquireLock();
   }
@@ -79,6 +84,7 @@ export function useBossHold() {
 
   function cleanup() {
     running.value = false;
+    announce.reset();
     if (timer) clearInterval(timer);
     timer = null;
     document.removeEventListener('visibilitychange', onVisible);
