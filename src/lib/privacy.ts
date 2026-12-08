@@ -94,8 +94,8 @@ export const DATA_ITEMS: readonly DataItem[] = [
     basis: 'Consentement (envoi manuel, supprimé avec ton compte)',
   },
   {
-    what: 'Voix, par le micro (seulement si tu actives la dictée ou la commande vocale du chrono)',
-    why: 'Écrire un commentaire ou lancer et arrêter une tenue — le son est traité par ton navigateur, jamais enregistré sur nos serveurs',
+    what: 'Voix, par le micro (seulement si tu actives la dictée, la commande vocale du chrono ou le compte des répétitions)',
+    why: 'Écrire un commentaire, lancer et arrêter une tenue ou compter tes répétitions — le son est traité par ton navigateur, jamais enregistré sur nos serveurs',
     basis: 'Consentement (réglage éteint par défaut et autorisation du navigateur)',
   },
   {
@@ -122,7 +122,7 @@ export const PROCESSORS: readonly Processor[] = [
   { name: 'Google Fonts', role: 'Polices d’écriture (reçoit ton adresse IP)' },
   {
     name: 'Ton navigateur (Google, Apple…)',
-    role: 'Reconnaissance vocale (dictée des commentaires, commande « go / stop » du chrono) et acheminement des notifications',
+    role: 'Reconnaissance vocale (dictée des commentaires, commande « go / stop » du chrono, compte des répétitions) et acheminement des notifications',
   },
 ];
 

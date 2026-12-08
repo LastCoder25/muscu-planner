@@ -13,6 +13,21 @@
       <!-- 🔢 REPS : un grand chiffre, des ± et la fourchette de l'exo en pastilles. -->
       <section class="sl-block" aria-label="Répétitions">
         <div class="sl-cap">Reps</div>
+        <!-- 🎙️ COMPTER À LA VOIX : éteint par défaut, retenu sur l'appareil. Le compte part de 0 et
+             suit ce qu'on dit ; on valide soi-même à la fin. -->
+        <template v-if="canCount">
+          <button
+            type="button"
+            class="sl-chip sl-voice"
+            :class="{ on: counting }"
+            :aria-pressed="counting"
+            data-test="count-voice"
+            @click="toggleCounting"
+          >
+            {{ counting ? '🎙️ Je compte à la voix' : '🎙️ Compter à la voix' }}
+          </button>
+          <output v-if="counting" class="sl-mic" data-test="count-mic">{{ micText }}</output>
+        </template>
         <div class="sl-step">
           <button
             type="button"
@@ -32,6 +47,7 @@
               min="1"
               aria-label="Nombre de reps"
               @focus="selectAll"
+              @input="byHand"
             />
           </div>
           <button type="button" class="sl-pm" aria-label="Une rep de plus" @click="bumpReps(1)">
@@ -46,7 +62,7 @@
             class="sl-chip"
             :class="{ on: reps === n }"
             :aria-pressed="reps === n"
-            @click="reps = n"
+            @click="pickReps(n)"
           >
             {{ n }}
           </button>
@@ -152,6 +168,7 @@
           no-caps
           class="sl-ok"
           :label="saveLabel || 'Valider'"
+          :disabled="counting && !reps"
           @click="save"
         />
       </div>
@@ -164,6 +181,8 @@
 // (fiche + séance générée) et les défis simples en mode Séries (ChallengeDetailPage).
 import { ref, watch, computed } from 'vue';
 import { ELASTIC_BANDS, repQuickPicks, stepWeight, type ElasticBand } from '@/lib/combo';
+import { advanceCount } from '@/lib/repCount';
+import { speechSupported, useSpeechListen } from '@/composables/useSpeechListen';
 
 type ElasticMode = 'none' | 'assist' | 'resist';
 const ELASTIC_MODES: { id: ElasticMode; label: string; sub: string; ico: string }[] = [
@@ -224,8 +243,59 @@ function selectAll(e: Event) {
 
 /** Steppers de la charte : ±1 rep, ±2,5 kg (pas de clavier en salle). */
 function bumpReps(d: number) {
+  byHand();
   reps.value = Math.max(1, Math.round((reps.value || 0) + d));
 }
+function pickReps(n: number) {
+  byHand();
+  reps.value = n;
+}
+
+// ── 🎙️ Compter à la voix ──────────────────────────────────────────────────────────────────────
+const COUNT_KEY = 'muscu:count:voice';
+function readCounting(): boolean {
+  try {
+    return localStorage.getItem(COUNT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+const countPref = ref(readCounting());
+/** Les phrases déjà entendues quand on a corrigé à la main : le navigateur peut les renvoyer,
+ *  elles ne doivent plus rien changer. */
+let heard = '';
+const stale = new Set<string>();
+function byHand() {
+  if (heard) stale.add(heard);
+}
+/** Pas pour une durée (aucune pastille de reps), ni quand on CORRIGE une série déjà faite. */
+const canCount = computed(
+  () => speechSupported() && !props.saveLabel && !(props.repOptions && !props.repOptions.length),
+);
+const counting = computed(() => canCount.value && countPref.value);
+const listen = useSpeechListen(
+  computed(() => props.modelValue && counting.value),
+  (session, index, text) => {
+    heard = `${session}:${index}`;
+    if (!stale.has(heard)) reps.value = advanceCount(reps.value || 0, text);
+  },
+);
+function toggleCounting() {
+  countPref.value = !countPref.value;
+  try {
+    localStorage.setItem(COUNT_KEY, countPref.value ? '1' : '0');
+  } catch {
+    /* stockage indisponible : le choix ne survit pas */
+  }
+  // Le compte part de zéro ; coupé avant d'avoir rien dit, on retrouve la valeur proposée.
+  if (countPref.value) reps.value = 0;
+  else if (!reps.value) reps.value = props.initialReps ?? 10;
+}
+const micText = computed(() => {
+  if (listen.status.value === 'blocked') return 'Micro indisponible (autorisation ou réseau)';
+  if (listen.status.value !== 'listening') return '…';
+  return 'J’écoute : compte « un, deux, trois… » (le son passe par ton navigateur)';
+});
 function bumpWeight(d: 1 | -1) {
   weight.value = stepWeight(weight.value, d);
 }
@@ -235,7 +305,7 @@ watch(
   () => props.modelValue,
   (open) => {
     if (!open) return;
-    reps.value = props.initialReps ?? 10;
+    reps.value = counting.value ? 0 : (props.initialReps ?? 10);
     weight.value = props.initialWeight ?? null;
     assisted.value = !!props.initialAssisted;
     band.value = props.initialBand ?? null;
@@ -262,6 +332,18 @@ function save() {
 </script>
 
 <style scoped lang="scss">
+.sl-voice {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 8px;
+}
+.sl-mic {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--accent);
+  text-align: center;
+}
 .setlog-card {
   background: var(--surface);
   color: var(--text);
