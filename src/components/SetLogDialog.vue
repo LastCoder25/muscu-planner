@@ -13,8 +13,8 @@
       <!-- 🔢 REPS : un grand chiffre, des ± et la fourchette de l'exo en pastilles. -->
       <section class="sl-block" aria-label="Répétitions">
         <div class="sl-cap">Reps</div>
-        <!-- 🎙️ COMPTER À LA VOIX : éteint par défaut, retenu sur l'appareil. Le compte part de 0 et
-             suit ce qu'on dit ; on valide soi-même à la fin. -->
+        <!-- 🎙️ DIRE LE NOMBRE : éteint par défaut, retenu sur l'appareil. On part de 0, le dernier
+             nombre dit s'affiche ; on valide soi-même. -->
         <template v-if="canCount">
           <button
             type="button"
@@ -24,7 +24,7 @@
             data-test="count-voice"
             @click="toggleCounting"
           >
-            {{ counting ? '🎙️ Je compte à la voix' : '🎙️ Compter à la voix' }}
+            {{ counting ? '🎙️ Nombre à la voix' : '🎙️ Dire le nombre' }}
           </button>
           <output v-if="counting" class="sl-mic" data-test="count-mic">{{ micText }}</output>
         </template>
@@ -181,7 +181,7 @@
 // (fiche + séance générée) et les défis simples en mode Séries (ChallengeDetailPage).
 import { ref, watch, computed } from 'vue';
 import { ELASTIC_BANDS, repQuickPicks, stepWeight, type ElasticBand } from '@/lib/combo';
-import { advanceCount } from '@/lib/repCount';
+import { spokenReps } from '@/lib/repCount';
 import { speechSupported, useSpeechListen } from '@/composables/useSpeechListen';
 
 type ElasticMode = 'none' | 'assist' | 'resist';
@@ -277,7 +277,8 @@ const listen = useSpeechListen(
   computed(() => props.modelValue && counting.value),
   (session, index, text) => {
     heard = `${session}:${index}`;
-    if (!stale.has(heard)) reps.value = advanceCount(reps.value || 0, text);
+    const n = spokenReps(text);
+    if (n !== null && !stale.has(heard)) reps.value = n;
   },
 );
 function toggleCounting() {
@@ -287,14 +288,14 @@ function toggleCounting() {
   } catch {
     /* stockage indisponible : le choix ne survit pas */
   }
-  // Le compte part de zéro ; coupé avant d'avoir rien dit, on retrouve la valeur proposée.
+  // On part de zéro ; coupé avant d'avoir rien dit, on retrouve la valeur proposée.
   if (countPref.value) reps.value = 0;
   else if (!reps.value) reps.value = props.initialReps ?? 10;
 }
 const micText = computed(() => {
   if (listen.status.value === 'blocked') return 'Micro indisponible (autorisation ou réseau)';
   if (listen.status.value !== 'listening') return '…';
-  return 'J’écoute : compte « un, deux, trois… » (le son passe par ton navigateur)';
+  return 'J’écoute : dis ton nombre, par exemple « 14 » (le son passe par ton navigateur)';
 });
 function bumpWeight(d: 1 | -1) {
   weight.value = stepWeight(weight.value, d);

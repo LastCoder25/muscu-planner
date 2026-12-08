@@ -1,12 +1,11 @@
-// 🎙️ COMPTER SES RÉPÉTITIONS À VOIX HAUTE (demandé : « si je compte mes répétitions, ça les mettra
-// à jour automatiquement, et je validerai à la fin »). Pur, testé.
+// 🎙️ DIRE SON NOMBRE DE RÉPÉTITIONS (demandé : « il faudrait juste pouvoir donner le nombre à la
+// fin de la série ; si je lui dis 14, qu'il me mette 14 »). Pur, testé.
 //
-// ⚠️ Un compte AVANCE, il ne saute pas : un nombre n'est retenu que s'il suit le compte courant de
-// près (au plus `MAX_JUMP` de plus). C'est ce qui écarte un « 20 kilos » entendu à côté, et ce
-// qui répare le travers des reconnaissances vocales qui COLLENT les chiffres (« un, deux, trois »
-// rendu « 123 »).
+// Le DERNIER nombre dit l'emporte, qu'il soit plus grand ou plus petit : on peut annoncer son total
+// d'un mot, se reprendre, ou compter (le dernier du compte est le total). La première version
+// n'acceptait qu'un nombre suivant le précédent : téléphone loin, seul « 1 » passait, et « 14 »
+// était ensuite refusé.
 
-const MAX_JUMP = 5;
 const MAX_REPS = 200;
 
 const UNITS = [
@@ -64,47 +63,59 @@ SPOKEN.set('cette', 7);
 SPOKEN.set('sis', 6);
 const LONGEST = Math.max(...[...SPOKEN.keys()].map((k) => k.split(' ').length));
 
-/** Les nombres d'une transcription, dans l'ordre : chiffres tels quels, mots traduits. */
-function numbersIn(text: string): string[] {
+/** « 123 », « 1213 » : la reconnaissance COLLE parfois les chiffres d'un compte. On rend alors le
+ *  dernier de la suite ; `null` si ce n'en est pas une. */
+function lastOfRun(token: string): number | null {
+  if (token.length < 3) return null; // « 12 » est douze, pas « un, deux »
+  for (let first = 1; first < 100; first++) {
+    let rest = token;
+    let n = first;
+    while (rest.startsWith(String(n))) {
+      rest = rest.slice(String(n).length);
+      n++;
+    }
+    if (!rest && n - first > 1) return n - 1;
+  }
+  return null;
+}
+
+/** Le nombre de répétitions annoncé par `text` — le dernier dit — ou `null` si la phrase n'en
+ *  donne aucun. Un nombre suivi de « kilos » est une charge, pas un compte ; « un » au milieu
+ *  d'une phrase (« encore un effort ») n'est qu'un article. */
+export function spokenReps(text: string): number | null {
   const tokens = text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
-  const out: string[] = [];
+  let found: number | null = null;
+  let article: number | null = null;
+  let chatter = false;
   for (let i = 0; i < tokens.length; i++) {
+    let value: number | null = null;
+    let used = 1;
     if (/^\d+$/.test(tokens[i]!)) {
-      out.push(tokens[i]!);
+      value = lastOfRun(tokens[i]!) ?? Number(tokens[i]);
+    } else {
+      for (let len = Math.min(LONGEST, tokens.length - i); len >= 1; len--) {
+        const n = SPOKEN.get(tokens.slice(i, i + len).join(' '));
+        if (n === undefined) continue;
+        value = n;
+        used = len;
+        break;
+      }
+    }
+    if (value === null) {
+      chatter = true;
       continue;
     }
-    for (let len = Math.min(LONGEST, tokens.length - i); len >= 1; len--) {
-      const n = SPOKEN.get(tokens.slice(i, i + len).join(' '));
-      if (n === undefined) continue;
-      out.push(String(n));
-      i += len - 1;
-      break;
-    }
+    const isArticle = used === 1 && (tokens[i] === 'un' || tokens[i] === 'une');
+    i += used - 1;
+    if (/^(kg|kilos?)$/.test(tokens[i + 1] ?? '')) continue;
+    if (value < 1 || value > MAX_REPS) continue;
+    if (isArticle) article = value;
+    else found = value;
   }
-  return out;
-}
-
-/** Le compte après avoir entendu `text`. Il ne recule jamais ; entendre deux fois la même phrase
- *  ne change rien. */
-export function advanceCount(count: number, text: string): number {
-  let c = count;
-  for (const token of numbersIn(text)) {
-    const n = Number(token);
-    if (n > c && n <= c + MAX_JUMP && n <= MAX_REPS) {
-      c = n;
-      continue;
-    }
-    // Chiffres collés (« 456 ») : on les relit un par un tant qu'ils se suivent.
-    let rest = token;
-    while (c < MAX_REPS && rest.startsWith(String(c + 1))) {
-      rest = rest.slice(String(c + 1).length);
-      c += 1;
-    }
-  }
-  return c;
+  return found ?? (chatter ? null : article);
 }

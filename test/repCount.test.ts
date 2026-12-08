@@ -4,35 +4,31 @@
 // une reconnaissance vocale simulée.
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, ref } from 'vue';
-import { advanceCount } from '@/lib/repCount';
+import { spokenReps } from '@/lib/repCount';
 
-const say = (from: number, ...texts: string[]) => texts.reduce((c, t) => advanceCount(c, t), from);
-
-describe('🎙️ le compte', () => {
-  it('suit les nombres dits, en chiffres ou en mots', () => {
-    expect(say(0, 'un', 'deux', 'trois')).toBe(3);
-    expect(say(0, '1 2 3 4 5')).toBe(5);
-    expect(say(15, 'seize dix-sept dix huit')).toBe(18);
-    expect(say(20, 'vingt et un', 'vingt-deux')).toBe(22);
-    expect(say(69, 'soixante-dix', 'soixante et onze')).toBe(71);
-    expect(say(79, 'quatre-vingts', 'quatre-vingt-un')).toBe(81);
+describe('🎙️ le nombre annoncé', () => {
+  it('un total dit d’un mot, en chiffres ou en lettres', () => {
+    expect(spokenReps('14')).toBe(14);
+    expect(spokenReps('quatorze')).toBe(14);
+    expect(spokenReps('j’en ai fait quatorze')).toBe(14);
+    expect(spokenReps('vingt-deux')).toBe(22);
+    expect(spokenReps('soixante et onze')).toBe(71);
+    expect(spokenReps('quatre-vingt-un')).toBe(81);
+    expect(spokenReps('12')).toBe(12);
+    expect(spokenReps('un')).toBe(1);
   });
-  it('chiffres collés par la reconnaissance : relus un à un', () => {
-    expect(say(0, '123')).toBe(3);
-    expect(say(3, '456')).toBe(6);
-    expect(say(0, '12')).toBe(2);
-    expect(say(11, '12')).toBe(12);
-    expect(say(8, '91011')).toBe(11);
+  it('le DERNIER nombre l’emporte : on se reprend, ou on compte', () => {
+    expect(spokenReps('15 non 14')).toBe(14);
+    expect(spokenReps('un deux trois')).toBe(3);
+    expect(spokenReps('123')).toBe(3);
+    expect(spokenReps('1213')).toBe(13);
   });
-  it('⚠️ un nombre loin du compte ne le fait pas sauter, et il ne recule jamais', () => {
-    expect(say(4, '20 kilos')).toBe(4);
-    expect(say(4, 'cent')).toBe(4);
-    expect(say(8, 'trois')).toBe(8);
-    expect(say(3, 'allez encore, courage')).toBe(3);
-  });
-  it('la même phrase renvoyée ne change rien ; un nombre manqué se rattrape', () => {
-    expect(say(0, '1 2 3', '1 2 3', '1 2 3 4')).toBe(4);
-    expect(say(4, 'sept')).toBe(7);
+  it('⚠️ ni une charge, ni un article, ni une phrase sans nombre', () => {
+    expect(spokenReps('20 kilos')).toBeNull();
+    expect(spokenReps('14 avec 20 kg')).toBe(14);
+    expect(spokenReps('encore un effort')).toBeNull();
+    expect(spokenReps('allez courage')).toBeNull();
+    expect(spokenReps('999')).toBeNull();
   });
 });
 
@@ -136,17 +132,19 @@ describe('🎙️ la saisie d’une série', () => {
     m.unmount();
   });
 
-  it('allumé : part de 0, suit le compte, et c’est le joueur qui valide', async () => {
+  it('allumé : part de 0, prend le nombre dit, et c’est le joueur qui valide', async () => {
     const m = await mount();
     await m.tap(m.q('count-voice')!);
     expect(m.reps()).toBe('0');
     expect(m.button('Valider').disabled).toBe(true); // rien entendu : rien à valider
-    await m.hear('un deux trois');
-    await m.hear('quatre cinq');
-    expect(m.reps()).toBe('5');
+    await m.hear('un'); // seul « 1 » est entendu pendant la série (téléphone loin)
+    expect(m.reps()).toBe('1');
+    await m.hear('14'); // … puis le total, annoncé à la fin : il le prend
+    await m.hear('merci'); // une phrase sans nombre ne change rien
+    expect(m.reps()).toBe('14');
     expect(m.saved).toEqual([]);
     await m.tap(m.button('Valider'));
-    expect(m.saved).toEqual([5]);
+    expect(m.saved).toEqual([14]);
     await nextTick();
     expect(FakeRec.live()).toHaveLength(0); // fenêtre fermée : micro coupé
     expect(localStorage.getItem('muscu:count:voice')).toBe('1');
@@ -169,7 +167,7 @@ describe('🎙️ la saisie d’une série', () => {
     expect(m.reps()).toBe('4');
     await m.hear('1 2 3 4 5', 0);
     expect(m.reps()).toBe('4');
-    await m.hear('cinq'); // une nouvelle phrase compte, depuis la valeur corrigée
+    await m.hear('cinq'); // une nouvelle phrase compte toujours
     expect(m.reps()).toBe('5');
     m.unmount();
   });
