@@ -24,9 +24,12 @@
             data-test="count-voice"
             @click="toggleCounting"
           >
-            {{ counting ? '🎙️ Nombre à la voix' : '🎙️ Dire le nombre' }}
+            {{ counting ? '🎙️ Série à la voix' : '🎙️ Dicter la série' }}
           </button>
           <output v-if="counting" class="sl-mic" data-test="count-mic">{{ micText }}</output>
+          <output v-if="counting && heardText" class="sl-heard" data-test="count-heard">
+            Entendu : « {{ heardText }} »
+          </output>
         </template>
         <div class="sl-step">
           <button
@@ -95,6 +98,7 @@
               :disabled="lestOff"
               aria-label="Poids en kilos"
               @focus="selectAll"
+              @input="byHand"
             />
             <span class="sl-unit">kg</span>
           </div>
@@ -181,7 +185,7 @@
 // (fiche + séance générée) et les défis simples en mode Séries (ChallengeDetailPage).
 import { ref, watch, computed } from 'vue';
 import { ELASTIC_BANDS, repQuickPicks, stepWeight, type ElasticBand } from '@/lib/combo';
-import { spokenReps } from '@/lib/repCount';
+import { spokenSet } from '@/lib/repCount';
 import { speechSupported, useSpeechListen } from '@/composables/useSpeechListen';
 
 type ElasticMode = 'none' | 'assist' | 'resist';
@@ -261,6 +265,8 @@ function readCounting(): boolean {
   }
 }
 const countPref = ref(readCounting());
+/** La dernière phrase entendue, montrée telle quelle : téléphone loin, on voit ce qu'il a compris. */
+const heardText = ref('');
 /** Les phrases déjà entendues quand on a corrigé à la main : le navigateur peut les renvoyer,
  *  elles ne doivent plus rien changer. */
 let heard = '';
@@ -277,8 +283,12 @@ const listen = useSpeechListen(
   computed(() => props.modelValue && counting.value),
   (session, index, text) => {
     heard = `${session}:${index}`;
-    const n = spokenReps(text);
-    if (n !== null && !stale.has(heard)) reps.value = n;
+    heardText.value = text.trim();
+    if (stale.has(heard)) return;
+    const said = spokenSet(text);
+    if (said.reps !== null) reps.value = said.reps;
+    // Avec un élastique qui aide, il n'y a pas de lest à régler.
+    if (said.weight !== undefined && !lestOff.value) weight.value = said.weight;
   },
 );
 function toggleCounting() {
@@ -295,9 +305,10 @@ function toggleCounting() {
 const micText = computed(() => {
   if (listen.status.value === 'blocked') return 'Micro indisponible (autorisation ou réseau)';
   if (listen.status.value !== 'listening') return '…';
-  return 'J’écoute : dis ton nombre, par exemple « 14 » (le son passe par ton navigateur)';
+  return 'J’écoute : « 14 » ou « 14 à 20 kilos » (le son passe par ton navigateur)';
 });
 function bumpWeight(d: 1 | -1) {
+  byHand();
   weight.value = stepWeight(weight.value, d);
 }
 
@@ -307,6 +318,7 @@ watch(
   (open) => {
     if (!open) return;
     reps.value = counting.value ? 0 : (props.initialReps ?? 10);
+    heardText.value = '';
     weight.value = props.initialWeight ?? null;
     assisted.value = !!props.initialAssisted;
     band.value = props.initialBand ?? null;
@@ -333,6 +345,14 @@ function save() {
 </script>
 
 <style scoped lang="scss">
+.sl-heard {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--dim);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .sl-voice {
   width: 100%;
   min-height: 44px;

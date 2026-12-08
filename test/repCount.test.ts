@@ -4,7 +4,9 @@
 // une reconnaissance vocale simulée.
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, ref } from 'vue';
-import { spokenReps } from '@/lib/repCount';
+import { spokenSet } from '@/lib/repCount';
+
+const spokenReps = (t: string) => spokenSet(t).reps;
 
 describe('🎙️ le nombre annoncé', () => {
   it('un total dit d’un mot, en chiffres ou en lettres', () => {
@@ -29,6 +31,36 @@ describe('🎙️ le nombre annoncé', () => {
     expect(spokenReps('encore un effort')).toBeNull();
     expect(spokenReps('allez courage')).toBeNull();
     expect(spokenReps('999')).toBeNull();
+  });
+});
+
+describe('🏋️ le poids, désigné par « kilos »', () => {
+  it('reps et poids en une phrase', () => {
+    expect(spokenSet('14 à 20 kilos')).toEqual({ reps: 14, weight: 20 });
+    expect(spokenSet('quatorze avec vingt kilos')).toEqual({ reps: 14, weight: 20 });
+    expect(spokenSet('20kg 8')).toEqual({ reps: 8, weight: 20 });
+  });
+  it('les demi-kilos, sous toutes leurs formes', () => {
+    for (const t of [
+      '22,5 kilos',
+      '22.5 kg',
+      '22 kilos et demi',
+      '22 et demi kilos',
+      '22 virgule 5 kilos',
+    ])
+      expect(spokenSet(t)).toEqual({ reps: null, weight: 22.5 });
+  });
+  it('« poids 20 », « lest de 10 », et « sans poids »', () => {
+    expect(spokenSet('12 poids 20')).toEqual({ reps: 12, weight: 20 });
+    expect(spokenSet('lest de 10')).toEqual({ reps: null, weight: 10 });
+    expect(spokenSet('15 sans poids')).toEqual({ reps: 15, weight: null });
+    expect(spokenSet('poids du corps')).toEqual({ reps: null, weight: null });
+    expect(spokenSet('un kilo')).toEqual({ reps: null, weight: 1 });
+  });
+  it('⚠️ un nombre sans « kilos » n’est jamais un poids, quel que soit son rang', () => {
+    expect(spokenSet('14')).toEqual({ reps: 14 });
+    expect(spokenSet('14 20')).toEqual({ reps: 20 });
+    expect(spokenSet('999 kilos')).toEqual({ reps: null });
   });
 });
 
@@ -176,6 +208,26 @@ describe('🎙️ la saisie d’une série', () => {
     localStorage.setItem('muscu:count:voice', '1');
     const m = await mount({}, true);
     expect(FakeRec.live()).toHaveLength(1);
+    m.unmount();
+  });
+
+  it('« 14 à 20 kilos » remplit les deux, montre ce qui est entendu, et la correction tient', async () => {
+    const m = await mount();
+    await m.tap(m.q('count-voice')!);
+    const kg = () =>
+      document.body.querySelectorAll(
+        'input[aria-label="Poids en kilos"]',
+      ) as NodeListOf<HTMLInputElement>;
+    const weight = () => kg()[kg().length - 1]!.value;
+    await m.hear('14 à 20 kilos', 0);
+    expect(m.reps()).toBe('14');
+    expect(weight()).toBe('20');
+    expect(m.q('count-heard')!.textContent).toContain('14 à 20 kilos');
+    await m.tap(m.button('Plus de poids'));
+    await m.hear('14 à 20 kilos', 0); // la même phrase renvoyée : la correction reste
+    expect(weight()).toBe('22.5');
+    await m.tap(m.button('Valider'));
+    expect(m.saved).toEqual([14]);
     m.unmount();
   });
 

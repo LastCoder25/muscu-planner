@@ -6,7 +6,13 @@
 // n'acceptait qu'un nombre suivant le précédent : téléphone loin, seul « 1 » passait, et « 14 »
 // était ensuite refusé.
 
+//
+// 🏋️ LE POIDS (choix de l'utilisateur : « avec le mot kilos ») : un nombre n'est une charge que s'il
+// est désigné — « 20 kilos », « poids 20 », « lest 10 » — jamais deviné par son rang dans la phrase.
+// Sinon un nombre mal entendu ferait passer le poids dans les répétitions.
+
 const MAX_REPS = 200;
+const MAX_KG = 500;
 
 const UNITS = [
   '',
@@ -79,43 +85,85 @@ function lastOfRun(token: string): number | null {
   return null;
 }
 
-/** Le nombre de répétitions annoncé par `text` — le dernier dit — ou `null` si la phrase n'en
- *  donne aucun. Un nombre suivi de « kilos » est une charge, pas un compte ; « un » au milieu
- *  d'une phrase (« encore un effort ») n'est qu'un article. */
-export function spokenReps(text: string): number | null {
+export interface SpokenSet {
+  /** Répétitions annoncées (la dernière dite) ; `null` = la phrase n'en donne pas. */
+  reps: number | null;
+  /** Charge en kg ; `null` = « sans poids » ; absent = la phrase n'en parle pas. */
+  weight?: number | null;
+}
+
+const KILO = /^(kg|kgs|kilos?|kilogrammes?)$/;
+
+/** Ce que la phrase annonce d'une série. « un » au milieu d'une phrase (« encore un effort ») n'est
+ *  qu'un article, pas une répétition. */
+export function spokenSet(text: string): SpokenSet {
   const tokens = text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
-    .split(/[^a-z0-9]+/)
+    .replace(/(\d)([a-z])/g, '$1 $2') // « 20kg »
+    .split(/[^a-z0-9.,]+/)
+    .map((t) => t.replace(/^[.,]+|[.,]+$/g, ''))
     .filter(Boolean);
-  let found: number | null = null;
+
+  /** Le nombre qui commence au mot `i` (chiffres, décimales ou lettres) et sa longueur en mots. */
+  const numberAt = (i: number): { value: number; used: number } | null => {
+    const t = tokens[i];
+    if (!t) return null;
+    if (/^\d+$/.test(t)) return { value: lastOfRun(t) ?? Number(t), used: 1 };
+    if (/^\d+[.,]\d+$/.test(t)) return { value: Number(t.replace(',', '.')), used: 1 };
+    for (let len = Math.min(LONGEST, tokens.length - i); len >= 1; len--) {
+      const n = SPOKEN.get(tokens.slice(i, i + len).join(' '));
+      if (n !== undefined) return { value: n, used: len };
+    }
+    return null;
+  };
+  const half = (i: number) => tokens[i] === 'et' && /^demie?$/.test(tokens[i + 1] ?? '');
+
+  const out: SpokenSet = { reps: null };
+  if (/\bsans (poids|lest|charge)\b|\bpoids du corps\b/.test(tokens.join(' '))) out.weight = null;
+
   let article: number | null = null;
   let chatter = false;
   for (let i = 0; i < tokens.length; i++) {
-    let value: number | null = null;
-    let used = 1;
-    if (/^\d+$/.test(tokens[i]!)) {
-      value = lastOfRun(tokens[i]!) ?? Number(tokens[i]);
-    } else {
-      for (let len = Math.min(LONGEST, tokens.length - i); len >= 1; len--) {
-        const n = SPOKEN.get(tokens.slice(i, i + len).join(' '));
-        if (n === undefined) continue;
-        value = n;
-        used = len;
-        break;
-      }
-    }
-    if (value === null) {
+    const found = numberAt(i);
+    if (!found) {
       chatter = true;
       continue;
     }
-    const isArticle = used === 1 && (tokens[i] === 'un' || tokens[i] === 'une');
-    i += used - 1;
-    if (/^(kg|kilos?)$/.test(tokens[i + 1] ?? '')) continue;
-    if (value < 1 || value > MAX_REPS) continue;
+    let { value } = found;
+    const isArticle = found.used === 1 && (tokens[i] === 'un' || tokens[i] === 'une');
+    // « poids 20 », « lest de 10 »
+    const before = tokens[i - 1] === 'de' || tokens[i - 1] === 'a' ? tokens[i - 2] : tokens[i - 1];
+    let isWeight = before === 'poids' || before === 'lest' || before === 'charge';
+    let end = i + found.used;
+    // « 22 virgule 5 », « 22 et demi », « 22 kilos et demi »
+    const dec = tokens[end] === 'virgule' ? numberAt(end + 1) : null;
+    if (dec) {
+      value += dec.value / 10 ** String(dec.value).length;
+      end += 1 + dec.used;
+    }
+    if (half(end)) {
+      value += 0.5;
+      end += 2;
+    }
+    if (KILO.test(tokens[end] ?? '')) {
+      isWeight = true;
+      end += 1;
+      if (half(end)) {
+        value += 0.5;
+        end += 2;
+      }
+    }
+    i = end - 1;
+    if (isWeight) {
+      if (value >= 0 && value <= MAX_KG) out.weight = value > 0 ? value : null;
+      continue;
+    }
+    if (!Number.isInteger(value) || value < 1 || value > MAX_REPS) continue;
     if (isArticle) article = value;
-    else found = value;
+    else out.reps = value;
   }
-  return found ?? (chatter ? null : article);
+  if (out.reps === null && !chatter && out.weight === undefined) out.reps = article;
+  return out;
 }
