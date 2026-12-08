@@ -21,6 +21,8 @@ export interface HoldSettings {
   prepSec: number;
   /** Bips et vibration. */
   signals: boolean;
+  /** 🎙️ Commande vocale « go » / « stop » (éteinte par défaut : elle ouvre le micro). */
+  voice: boolean;
 }
 
 export const HOLD_PREP_CHOICES = [0, 5, 10, 15] as const;
@@ -39,6 +41,7 @@ export const DEFAULT_HOLD_SETTINGS: HoldSettings = {
   targetSec: 30,
   prepSec: 0,
   signals: true,
+  voice: false,
 };
 
 const clampInt = (v: unknown, min: number, max: number, def: number): number => {
@@ -57,6 +60,7 @@ export function normalizeHoldSettings(raw: unknown): HoldSettings {
     targetSec: clampInt(o.targetSec, HOLD_TARGET_MIN, HOLD_TARGET_MAX, d.targetSec),
     prepSec: clampInt(o.prepSec, 0, HOLD_PREP_MAX, d.prepSec),
     signals: typeof o.signals === 'boolean' ? o.signals : d.signals,
+    voice: typeof o.voice === 'boolean' ? o.voice : d.voice,
   };
 }
 

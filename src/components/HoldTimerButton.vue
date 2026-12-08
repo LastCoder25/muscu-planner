@@ -10,7 +10,7 @@
     :class="[variant, { running: active }]"
     data-test="hold-open"
     :aria-label="`Tenue : ${label}`"
-    @click="open = true"
+    @click="openPanel"
   >
     <span aria-hidden="true">{{ active ? '⏳' : '⏱' }}</span>
     <span class="htb-t">{{ buttonText }}</span>
@@ -31,6 +31,11 @@
           ✕
         </button>
       </header>
+
+      <!-- 🎙️ L'état du micro, tant que la commande vocale est active (on doit VOIR qu'on est écouté). -->
+      <output v-if="settings.voice && review === null" class="hd-mic" data-test="hold-mic">
+        {{ micText }}
+      </output>
 
       <!-- ⑤ CONTRÔLE DU CHRONO (v1.370.0 ; demandé : « j'ai tenu 20 s mais le temps d'arrêter le
            chrono il est monté à 21 : je veux corriger »). Le chrono est arrêté, le temps relevé est
@@ -198,6 +203,22 @@
           {{ settings.signals ? '🔔 Bips et vibration' : '🔕 Silencieux' }}
         </button>
 
+        <button
+          v-if="voiceSupported"
+          type="button"
+          class="hd-chip hd-sig"
+          :class="{ on: settings.voice }"
+          :aria-pressed="settings.voice"
+          data-test="hold-voice"
+          @click="settings.voice = !settings.voice"
+        >
+          {{ settings.voice ? '🎙️ « Go » et « stop » à la voix' : '🎙️ Commande vocale (essai)' }}
+        </button>
+        <p v-if="voiceSupported && settings.voice" class="hd-hint">
+          Dis « go » pour lancer, « stop » pour arrêter. Le son du micro est traité par ton
+          navigateur (chez Google sur Android) et n’est pas enregistré par l’app. Il faut du réseau.
+        </p>
+
         <button type="button" class="hd-go" data-test="hold-start" @click="start">
           Lancer
           <small>{{ summary }}</small>
@@ -278,6 +299,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useHoldTimer } from '@/composables/useHoldTimer';
+import { useVoiceCommand } from '@/composables/useVoiceCommand';
+import type { VoiceCommand } from '@/lib/voiceCommand';
 import {
   bumpTarget,
   fmtHold,
@@ -303,12 +326,19 @@ const props = withDefaults(
 const emit = defineEmits<{ finish: [sec: number] }>();
 
 const open = ref(false);
-/** Ouvre l'écran de tenue depuis l'extérieur (le bouton « Prochaine série » d'une séance). */
-defineExpose({ openPanel: () => (open.value = true) });
-const { settings, view, active, start, stop, halt, cancel, extend } = useHoldTimer((sec) => {
-  emit('finish', sec);
-  open.value = false;
-});
+const { settings, view, active, prime, start, stop, halt, cancel, extend } = useHoldTimer(
+  (sec) => {
+    emit('finish', sec);
+    open.value = false;
+  },
+);
+/** Ouvre l'écran de tenue (le bouton, ou le « Prochaine série » d'une séance) : un geste du
+ *  joueur, qui prépare aussi le son pour un départ à la voix. */
+function openPanel() {
+  prime();
+  open.value = true;
+}
+defineExpose({ openPanel });
 
 // ⑤ Contrôle du chrono : le temps relevé à l'arrêt, corrigeable avant d'être enregistré.
 /** Secondes à enregistrer pendant le contrôle ; null = pas de contrôle en cours. */
@@ -342,6 +372,27 @@ function dropReview() {
 // Quitter l'écran pendant le contrôle : on garde le temps relevé (comme en pleine tenue).
 onBeforeUnmount(() => {
   if (review.value !== null && review.value > 0) emit('finish', review.value);
+});
+
+// 🎙️ La commande vocale : le micro n'écoute que sur CET écran, réglage allumé, hors contrôle du
+// chrono. « go » lance ; « stop » annule la préparation, arrête la tenue, ou valide le minuteur fini.
+function onVoice(cmd: VoiceCommand) {
+  const v = view.value;
+  if (cmd === 'go') {
+    if (!v) start();
+  } else if (v?.phase === 'prep') cancel();
+  else if (v?.phase === 'run') onStop();
+  else if (v?.phase === 'done') stop();
+}
+const { supported: voiceSupported, status: micStatus } = useVoiceCommand(
+  computed(() => open.value && settings.value.voice && review.value === null),
+  onVoice,
+);
+const micText = computed(() => {
+  if (micStatus.value === 'unsupported') return '🎙️ Ce navigateur ne sait pas écouter';
+  if (micStatus.value === 'blocked') return '🎙️ Micro indisponible (autorisation ou réseau)';
+  if (micStatus.value !== 'listening') return '🎙️ …';
+  return view.value ? '🎙️ J’écoute : dis « stop »' : '🎙️ J’écoute : dis « go »';
 });
 
 /** Les durées proposées : les quatre usuelles, plus l'objectif de la série s'il en diffère. */
@@ -378,6 +429,17 @@ watch(active, (a) => {
 </script>
 
 <style scoped lang="scss">
+.hd-mic {
+  display: block;
+  margin: 0 16px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px dashed var(--accent);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
 .htb {
   display: inline-flex;
   align-items: center;

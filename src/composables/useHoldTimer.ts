@@ -149,9 +149,9 @@ export function useHoldTimer(onFinish: (sec: number) => void) {
     }
   }
 
-  function start() {
-    if (run.value) return;
-    // Le contexte audio se crée ICI, dans le geste du joueur.
+  /** Prépare le son DANS un geste du joueur : un départ à la voix n'en est pas un, et le
+   *  navigateur laisserait les bips muets. */
+  function prime() {
     const C = audioCtor();
     if (C && !ctx) {
       try {
@@ -161,6 +161,11 @@ export function useHoldTimer(onFinish: (sec: number) => void) {
       }
     }
     void ctx?.resume?.().catch(() => undefined);
+  }
+
+  function start() {
+    if (run.value) return;
+    prime();
     now.value = Date.now();
     run.value = startHoldRun(settings.value, now.value);
     last = null;
@@ -209,5 +214,5 @@ export function useHoldTimer(onFinish: (sec: number) => void) {
 
   const finished = computed(() => view.value?.phase === 'done');
 
-  return { settings, view, active, finished, start, stop, halt, cancel, extend };
+  return { settings, view, active, finished, prime, start, stop, halt, cancel, extend };
 }

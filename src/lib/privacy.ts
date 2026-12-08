@@ -94,6 +94,11 @@ export const DATA_ITEMS: readonly DataItem[] = [
     basis: 'Consentement (envoi manuel, supprimé avec ton compte)',
   },
   {
+    what: 'Voix, par le micro (seulement si tu actives la dictée ou la commande vocale du chrono)',
+    why: 'Écrire un commentaire ou lancer et arrêter une tenue — le son est traité par ton navigateur, jamais enregistré sur nos serveurs',
+    basis: 'Consentement (réglage éteint par défaut et autorisation du navigateur)',
+  },
+  {
     what: 'Position approximative (seulement si tu l’autorises pour la météo)',
     why: 'Afficher la météo de ton créneau de sortie — non enregistrée sur nos serveurs',
     basis: 'Consentement (autorisation du navigateur)',
@@ -117,7 +122,7 @@ export const PROCESSORS: readonly Processor[] = [
   { name: 'Google Fonts', role: 'Polices d’écriture (reçoit ton adresse IP)' },
   {
     name: 'Ton navigateur (Google, Apple…)',
-    role: 'Dictée vocale des commentaires et acheminement des notifications',
+    role: 'Reconnaissance vocale (dictée des commentaires, commande « go / stop » du chrono) et acheminement des notifications',
   },
 ];
 

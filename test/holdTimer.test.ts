@@ -38,7 +38,13 @@ describe('réglages sauvegardés', () => {
   });
   it('valeurs hors bornes ramenées, types faux écartés', () => {
     const n = normalizeHoldSettings({ mode: 'timer', targetSec: 99999, prepSec: -4, signals: 'oui' });
-    expect(n).toEqual({ mode: 'timer', targetSec: HOLD_TARGET_MAX, prepSec: 0, signals: true });
+    expect(n).toEqual({
+      mode: 'timer',
+      targetSec: HOLD_TARGET_MAX,
+      prepSec: 0,
+      signals: true,
+      voice: false,
+    });
     expect(normalizeHoldSettings({ mode: 'nimporte', targetSec: 1, prepSec: 500 })).toMatchObject({
       mode: 'chrono',
       targetSec: HOLD_TARGET_MIN,
@@ -284,7 +290,9 @@ describe('useHoldTimer', () => {
     await nextTick();
     app.unmount();
     mountTimer();
-    expect(api.settings.value).toEqual({ mode: 'timer', targetSec: 45, prepSec: 10, signals: false });
+    expect(api.settings.value).toEqual(
+      S({ mode: 'timer', targetSec: 45, prepSec: 10, signals: false }),
+    );
   });
 
   it('bips et vibration : au départ et à la fin ; aucun si « silencieux »', () => {
