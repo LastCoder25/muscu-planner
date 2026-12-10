@@ -422,7 +422,7 @@
               <button class="c3-stop" :title="comboStop.ok" @click="confirmStopCombo">🗑</button>
             </div>
             <!-- Barre de 0 à 100 % en deux zones (secondaire / objectif). -->
-            <ComboProgressBar :pace="pace" thin />
+            <ComboProgressBar :pace="pace" :slices="slices" thin />
           </div>
           <div class="c3-cta-row q-mb-sm">
             <!-- La séance générée est calée sur des cibles PAR EXO : pas encore en mode groupe. -->
@@ -710,6 +710,7 @@ import {
   legRepRange,
   comboStopPlan,
   comboPace,
+  comboSlices,
   activeCombo as activeComboOf,
   NO_PACE,
   type ComboChallenge,
@@ -921,6 +922,7 @@ const comboWeek = computed(() =>
 const pace = computed(() =>
   activeCombo.value ? comboPace(activeCombo.value, logicalToday()) : NO_PACE,
 );
+const slices = computed(() => (activeCombo.value ? comboSlices(activeCombo.value) : []));
 
 // Détail d'une série affiché DANS sa cellule jaune : « 12×15kg » (ou « 12 » au poids
 // du corps, « 12·a » si assisté). Vide si la série n'existe pas encore.

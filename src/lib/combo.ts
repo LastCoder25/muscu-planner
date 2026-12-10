@@ -929,6 +929,48 @@ export function comboBar(pace: ComboPace): ComboBarState {
   return { fill, late, mark: pace.showMark ? pace.onTimePct : null, ticks, today };
 }
 
+/** Séries qu'il reste à faire sur tout le défi. Un objectif en reps ou en durée est converti :
+ *  une série = le milieu de la fourchette de reps, ou une bulle de `COMBO_HOLD_SEC` secondes
+ *  (les mêmes équivalences que « compter autrement »). Pur. */
+export function comboSetsLeft(c: ComboChallenge): number {
+  return comboGoals(c).reduce((a, g) => {
+    const rem = Math.max(0, g.target - g.done);
+    const leg = g.legs[0];
+    if (g.group || !leg || legMode(leg) === 'sets') return a + rem;
+    return a + Math.ceil(rem / (legMode(leg) === 'time' ? COMBO_HOLD_SEC : legMidReps(leg)));
+  }, 0);
+}
+
+/** Un carré de la barre : rempli, ou les séries qu'il faut encore pour le remplir. */
+export interface ComboSlice {
+  full: boolean;
+  left: number;
+}
+
+/** 🔢 UN CARRÉ PAR JOUR, ET CE QU'IL LUI MANQUE. Les séries restantes du défi sont réparties sur
+ *  la partie VIDE de la barre : la somme des carrés vaut exactement `comboSetsLeft`, un carré
+ *  rempli n'a rien à afficher, et le carré entamé annonce sa seule part vide (au moins 1). La
+ *  barre étant une moyenne par objectif, ce n'est pas « telle série de tel exo » : c'est le
+ *  volume qu'il reste, découpé comme la barre. Pur. */
+export function comboSlices(c: ComboChallenge): ComboSlice[] {
+  const n = Math.max(1, Math.round(c.duration_days));
+  const filled = (Math.max(0, Math.min(100, comboProgressPct(c))) / 100) * n;
+  const empty = Array.from({ length: n }, (_, i) => Math.max(0, Math.min(1, i + 1 - filled)));
+  const total = empty.reduce((a, e) => a + e, 0);
+  const sets = comboSetsLeft(c);
+  const first = empty.findIndex((e) => e > 1e-9);
+  if (first < 0 || sets <= 0) return empty.map((e) => ({ full: e <= 1e-9, left: 0 }));
+  // Le carré entamé d'abord (jamais « 0 » tant qu'il n'est pas plein), le reste à parts égales.
+  const head = Math.min(sets, Math.max(1, Math.round((sets * empty[first]!) / total)));
+  const after = n - first - 1;
+  const share = (k: number) => (after ? Math.round(((sets - head) * k) / after) : 0);
+  return empty.map((e, i) => {
+    if (i < first) return { full: true, left: 0 };
+    if (i === first) return { full: false, left: after ? head : sets };
+    return { full: false, left: share(i - first) - share(i - first - 1) };
+  });
+}
+
 /** Les exos TERMINÉS (objectif atteint) passent en bas de la liste, chacun dans son ordre
  *  d'origine (demandé par l'utilisateur) : ce qui reste à faire est en tête. Copie, jamais en
  *  place. */

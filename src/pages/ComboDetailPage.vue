@@ -16,7 +16,7 @@
         </div>
         <div class="hc-week">📅 Semaine du {{ comboWeek }}</div>
         <!-- Barre de 0 à 100 % : avancement, retard (rose) et repère « dans les temps ». -->
-        <ComboProgressBar :pace="pace" />
+        <ComboProgressBar :pace="pace" :slices="slices" />
         <div v-if="notStarted" class="not-started">
           <span>📅</span>
           <span
@@ -304,6 +304,7 @@ import {
   legSetsDone,
   comboStopPlan,
   comboPace,
+  comboSlices,
   NO_PACE,
   type ComboChallenge,
   legDone,
@@ -476,6 +477,8 @@ const startTxt = computed(() => (c.value ? startLabel(c.value.start_date, logica
 /** Où l’on devrait en être — règle et bornes dans la lib, partagées avec l’onglet
  *  🎯 Défi 360 : les deux écrans peignaient la même barre, chacun sa copie. */
 const pace = computed(() => (c.value ? comboPace(c.value, logicalToday()) : NO_PACE));
+// Seulement en cours : sur un défi arrêté, ces séries ne sont plus à faire.
+const slices = computed(() => (c.value?.status === 'active' ? comboSlices(c.value) : []));
 const onTimePct = computed(() => pace.value.onTimePct);
 const showOnTime = computed(() => pace.value.showPace);
 const onTimeState = computed(() => pace.value.state);

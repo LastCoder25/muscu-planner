@@ -5,12 +5,13 @@
        en être. 📅 v1.354.0 (demandé : « pas de texte sous la barre, mais voir sur la barre la
        répartition théorique selon la durée choisie ») : la barre est DÉCOUPÉE en autant de
        tranches que de jours (traits fins) et la tranche du jour est teintée. Plus de ligne
-       dessous. Tout vient de `comboBar` (lib, testée). -->
+       dessous. 🔢 v1.401.0 : chaque carré (un jour) porte les séries qu'il lui reste, ✓ une fois
+       rempli (`comboSlices`). Tout vient de la lib (`comboBar`, `comboSlices`, testées). -->
   <div class="cpb-wrap" :class="{ thin }">
     <div
       class="cpb-seg"
       role="progressbar"
-      :aria-label="`Avancement du défi, ${bar.ticks.length + 1} jours`"
+      :aria-label="label"
       :aria-valuenow="Math.round(bar.fill)"
       aria-valuemin="0"
       aria-valuemax="100"
@@ -33,16 +34,29 @@
         :style="{ left: bar.mark + '%' }"
         :title="`Pour être dans les temps : ${pace.onTimePct}%`"
       />
+      <span v-if="slices?.length" class="cpb-nums" aria-hidden="true">
+        <span v-for="(s, i) in slices" :key="i" class="cpb-cell">
+          <b v-if="s.full" class="cpb-done">✓</b>
+          <b v-else-if="s.left > 0" class="cpb-num">{{ s.left }}</b>
+        </span>
+      </span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { comboBar, type ComboPace } from '@/lib/combo';
+import { comboBar, type ComboPace, type ComboSlice } from '@/lib/combo';
 
-const props = defineProps<{ pace: ComboPace; thin?: boolean }>();
+const props = defineProps<{ pace: ComboPace; thin?: boolean; slices?: ComboSlice[] }>();
 const bar = computed(() => comboBar(props.pace));
+const label = computed(() => {
+  const base = `Avancement du défi, ${bar.value.ticks.length + 1} jours`;
+  const left = (props.slices ?? []).reduce((a, s) => a + s.left, 0);
+  return left > 0
+    ? `${base}, ${left} série${left > 1 ? 's' : ''} restante${left > 1 ? 's' : ''}`
+    : base;
+});
 </script>
 
 <style scoped lang="scss">
@@ -52,14 +66,14 @@ const bar = computed(() => comboBar(props.pace));
 .cpb-seg {
   position: relative;
   display: block;
-  height: 12px;
-  border-radius: 6px;
+  height: 22px;
+  border-radius: 7px;
   overflow: hidden;
   background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
 }
 .cpb-wrap.thin .cpb-seg {
-  height: 10px;
-  border-radius: 5px;
+  height: 20px;
+  border-radius: 6px;
 }
 .cpb-fill,
 .cpb-late,
@@ -103,5 +117,40 @@ const bar = computed(() => comboBar(props.pace));
   box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
   pointer-events: none;
   z-index: 2;
+}
+/* 🔢 Les chiffres : une case par jour, la pastille sombre reste lisible sur le jaune, le rose
+   et la piste vide, y compris quand le remplissage la traverse. */
+.cpb-nums {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+  z-index: 3;
+}
+.cpb-cell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cpb-num,
+.cpb-done {
+  font-family: 'Oswald', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.cpb-num {
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 8px;
+  text-align: center;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+.cpb-done {
+  color: var(--accent-ink);
 }
 </style>
