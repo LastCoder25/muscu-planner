@@ -354,6 +354,9 @@ async function saveQuick() {
     qMinutes.value = 0;
     qDiscipline.value = 'musculation';
     fetched = false; // l'historique se rechargera à la prochaine ouverture
+    // Saisie enregistrée → retour à l'accueil (comme le cardio ; l'animation d'XP est un
+    // overlay global, elle continue par-dessus).
+    void router.push('/');
   } catch (e) {
     $q.notify({ type: 'negative', message: e instanceof Error ? e.message : 'Échec.' });
   } finally {
