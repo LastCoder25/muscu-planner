@@ -325,7 +325,8 @@ import {
   legLastAssisted,
   legLastBand,
   lastEnteredSet,
-  repQuickPicks,
+  repHabitPicks,
+  exerciseHistorySets,
   setCellLabel,
   holdLestLabel,
   legHoldLoadable,
@@ -517,7 +518,7 @@ const setRepOptions = computed(() => {
   const l = setLeg.value;
   if (!l) return undefined;
   const r = legRange(l);
-  return repQuickPicks(r.min, r.max, legIsHold(l));
+  return repHabitPicks(exerciseHistorySets(combo.list, l.exercise_id), r.min, r.max, legIsHold(l));
 });
 const setCount = ref(1);
 const setInitReps = ref(10);

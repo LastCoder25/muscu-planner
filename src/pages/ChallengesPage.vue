@@ -698,7 +698,7 @@ import {
   lastEnteredSet,
   exerciseHistorySets,
   ownSets,
-  repQuickPicks,
+  repHabitPicks,
   setCellLabel,
   legHoldLoadable,
   legHoldLest,
@@ -940,7 +940,7 @@ const setRepOptions = computed(() => {
   const l = setLeg.value;
   if (!l) return undefined;
   const r = legRepRange(l, profileStore.profile?.objective);
-  return repQuickPicks(r.min, r.max, legIsHold(l));
+  return repHabitPicks(exerciseHistorySets(comboStore.list, l.exercise_id), r.min, r.max, legIsHold(l));
 });
 /** Série en cours de CORRECTION (index), ou null quand on en ajoute une. */
 const editIndex = ref<number | null>(null);

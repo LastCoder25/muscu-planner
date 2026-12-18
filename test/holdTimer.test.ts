@@ -43,7 +43,6 @@ describe('réglages sauvegardés', () => {
       targetSec: HOLD_TARGET_MAX,
       prepSec: 0,
       signals: true,
-      voice: false,
     });
     expect(normalizeHoldSettings({ mode: 'nimporte', targetSec: 1, prepSec: 500 })).toMatchObject({
       mode: 'chrono',

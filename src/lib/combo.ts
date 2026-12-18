@@ -564,6 +564,36 @@ export function repQuickPicks(min?: number | null, max?: number | null, time = f
   return [...out];
 }
 
+/** 🔢 REPS HABITUELLES : les valeurs que le joueur fait LE PLUS SOUVENT sur cet exo (tous défis
+ *  confondus, `exerciseHistorySets`), jusqu'à 3, par ordre croissant — ex. pompes : 10, 12, 15.
+ *  À égalité, la plus récente gagne. Moins de 3 valeurs distinctes : on complète avec la
+ *  fourchette de l'exo (`repQuickPicks`) ; aucun historique : la fourchette seule. Une durée :
+ *  aucune pastille. */
+export function repHabitPicks(
+  history: readonly { reps: number }[],
+  min?: number | null,
+  max?: number | null,
+  time = false,
+): number[] {
+  if (time) return [];
+  const seen = new Map<number, { n: number; last: number }>();
+  history.forEach((s, i) => {
+    const r = Math.round(s.reps);
+    if (!(r >= 1)) return;
+    seen.set(r, { n: (seen.get(r)?.n ?? 0) + 1, last: i });
+  });
+  if (!seen.size) return repQuickPicks(min, max);
+  const top = [...seen.entries()]
+    .sort((a, b) => b[1].n - a[1].n || b[1].last - a[1].last)
+    .slice(0, 3)
+    .map(([r]) => r);
+  for (const r of repQuickPicks(min, max)) {
+    if (top.length >= 3) break;
+    if (!top.includes(r)) top.push(r);
+  }
+  return top.sort((a, b) => a - b);
+}
+
 /** Niveau d'élastique de résistance de préremplissage : celui de la dernière série. */
 export function legLastBand(leg: ComboLeg): ElasticBand | null {
   const s = ownSets(leg);

@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { DEFAULT_HOLD_SETTINGS, type HoldSettings } from '@/lib/holdTimer';
 import { announceMark, parseAnnounce, spokenDuration } from '@/lib/holdAnnounce';
-import { voiceCommandsIn } from '@/lib/voiceCommand';
 
 describe('🔊 les règles', () => {
   it('éteinte par défaut, 15 s, valeurs hors choix écartées', () => {
@@ -20,12 +19,11 @@ describe('🔊 les règles', () => {
     expect(announceMark(15, 15)).toBe(15);
     expect(announceMark(52.8, 15)).toBe(45);
   });
-  it('se dit en français, sans jamais prononcer une commande vocale', () => {
+  it('se dit en français', () => {
     expect(spokenDuration(45)).toBe('45 secondes');
     expect(spokenDuration(60)).toBe('1 minute');
     expect(spokenDuration(75)).toBe('1 minute 15');
     expect(spokenDuration(150)).toBe('2 minutes 30');
-    for (let s = 10; s <= 600; s += 5) expect(voiceCommandsIn(spokenDuration(s))).toEqual([]);
   });
 });
 

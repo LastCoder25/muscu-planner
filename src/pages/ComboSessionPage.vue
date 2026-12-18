@@ -393,7 +393,7 @@ import {
   lastEnteredSet,
   exerciseHistorySets,
   ownSets,
-  repQuickPicks,
+  repHabitPicks,
   type ElasticBand,
   comboDayQuota,
   COMBO_QUOTA_MAX_SETS,
@@ -881,7 +881,12 @@ function validate(i: number, j: number, reps: number) {
     : (exo.weight_kg ?? recallWeight(exo.exercise_id));
   logAssisted.value = seed?.assisted ?? false;
   logBand.value = seed ? (seed.band ?? null) : leg ? legLastBand(leg) : null;
-  logRepOptions.value = repQuickPicks(exo.rep_min, exo.rep_max, !!leg && legIsHold(leg));
+  logRepOptions.value = repHabitPicks(
+    exerciseHistorySets(combo.list, exo.exercise_id),
+    exo.rep_min,
+    exo.rep_max,
+    !!leg && legIsHold(leg),
+  );
   logAssistable.value = !!leg?.assistable;
   logHint.value = exoRangeLabel(exo);
   logOpen.value = true;

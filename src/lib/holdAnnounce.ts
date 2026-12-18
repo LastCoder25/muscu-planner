@@ -30,8 +30,7 @@ export function announceMark(sec: number, every: number): number {
   return Math.max(0, Math.floor(sec / every) * every);
 }
 
-/** « 45 secondes », « 1 minute », « 2 minutes 15 ». ⚠️ Aucun de ces mots ne doit être une
- *  commande vocale (`voiceCommand.ts`) : le micro peut entendre l'annonce. */
+/** « 45 secondes », « 1 minute », « 2 minutes 15 ». */
 export function spokenDuration(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = Math.round(sec % 60);
