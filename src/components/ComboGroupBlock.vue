@@ -11,17 +11,26 @@
       v-for="g in rows"
       :key="g.key"
       class="cgb-group"
-      :class="{ done: g.complete }"
+      :class="{ done: g.complete, closed: !isOpen(g) }"
       :style="{ '--mc': g.color }"
       :data-test="'group-' + g.key"
     >
-      <header class="cgb-head">
+      <!-- Groupe bouclé : replié par défaut (grisé), un toucher le rouvre ; les autres sont ouverts. -->
+      <button
+        type="button"
+        class="cgb-head"
+        :aria-expanded="isOpen(g)"
+        :aria-controls="'cgb-body-' + g.key"
+        :data-test="'toggle-' + g.key"
+        @click="toggle(g)"
+      >
         <span class="cgb-emo">{{ g.emoji }}</span>
         <span class="cgb-name font-display">{{ g.label }}</span>
         <span class="cgb-count" :data-test="'count-' + g.key"
           >{{ g.done }} / {{ g.target }} séries<template v-if="g.complete"> ✓</template></span
         >
-      </header>
+        <span class="cgb-chev" :class="{ open: isOpen(g) }" aria-hidden="true">▾</span>
+      </button>
       <div
         class="cgb-bar"
         role="progressbar"
@@ -32,8 +41,8 @@
       >
         <i :style="{ width: g.pct + '%' }" />
       </div>
-      <ComboGroupBalance v-if="g.balance" :balance="g.balance" of="sets" />
-      <ul class="cgb-legs">
+      <ComboGroupBalance v-if="g.balance && isOpen(g)" :balance="g.balance" of="sets" />
+      <ul v-show="isOpen(g)" :id="'cgb-body-' + g.key" class="cgb-legs">
         <li v-for="l in g.legs" :key="l.exercise_id" class="cgb-leg">
           <!-- Même forme sur toutes les lignes : vignette · nom (toute la largeur, place pour deux
                lignes) au-dessus de la fourchette et du compteur · ＋. Le compteur à droite du nom
@@ -91,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, reactive } from 'vue';
 import ExerciseDemo from './ExerciseDemo.vue';
 import ComboGroupBalance from './ComboGroupBalance.vue';
 import HoldTimerButton from './HoldTimerButton.vue';
@@ -136,6 +145,16 @@ function rangeLabel(l: ComboLeg): string {
 function nLabel(l: ComboLeg): string {
   const n = legSetsDone(l);
   return `${n} série${n > 1 ? 's' : ''}`;
+}
+
+/** Ouverture choisie par le joueur, par groupe. Sans choix : ouvert tant que le groupe n'est pas
+ *  bouclé, replié une fois bouclé. */
+const toggled = reactive<Record<string, boolean>>({});
+function isOpen(g: { key: string; complete: boolean }): boolean {
+  return toggled[g.key] ?? !g.complete;
+}
+function toggle(g: { key: string; complete: boolean }): void {
+  toggled[g.key] = !isOpen(g);
 }
 
 /** Les groupes dans l'ordre des emplacements, ceux qui sont BOUCLÉS en bas (comme les exos finis
@@ -197,6 +216,15 @@ const rows = computed(() => {
   opacity: 0.62;
 }
 .cgb-head {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -223,6 +251,24 @@ const rows = computed(() => {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.cgb-chev {
+  flex: none;
+  color: var(--dim);
+  font-size: 16px;
+  transition: transform 0.15s;
+  transform: rotate(-90deg);
+}
+.cgb-chev.open {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cgb-chev {
+    transition: none;
+  }
+}
+.cgb-group.closed {
+  padding-bottom: 10px;
 }
 .cgb-bar {
   margin: 8px 0 4px;
