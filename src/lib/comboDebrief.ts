@@ -19,9 +19,17 @@
 // seul jour alors que la durée permet deux passages espacés de 48 h · un même groupe fortement
 // travaillé deux jours d'affilée.
 import { addDaysUtcIso } from '@/lib/startDate';
-import { comboGoals, comboEndDate, goalComplete, legSets, setOrigin } from '@/lib/combo';
+import {
+  comboGoals,
+  comboEndDate,
+  goalComplete,
+  legSets,
+  legSetsDone,
+  setOrigin,
+} from '@/lib/combo';
 import type { ComboChallenge } from '@/lib/combo';
 import { comboDayMin, dayMinMet } from '@/lib/comboDayRules';
+import { bestOfFamily, exerciseInterest, familyLabelOf } from '@/data/exerciseInterest';
 
 /** Un jour qui porte au moins cette part du volume total est un « pic ». */
 const PEAK_SHARE = 0.4;
@@ -79,7 +87,8 @@ export type DebriefTipId =
   | 'singleDay'
   | 'backToBack'
   | 'missed'
-  | 'noRest';
+  | 'noRest'
+  | 'lowInterest';
 interface DebriefTip {
   id: DebriefTipId;
   /** 'good' = un constat positif ; 'tip' = un conseil. */
@@ -129,6 +138,43 @@ function longestGap(totals: readonly number[]): { len: number; from: number } {
     } else run = 0;
   }
   return best;
+}
+
+const LOW_INTEREST_MIN_SETS = 8;
+const LOW_INTEREST_SHARE = 0.7;
+/** 💡 Le conseil « intérêt » (`exerciseInterest`) : une famille notée dont ≥ 70 % des séries (≥ 8)
+ *  vont à des exos ★ alors que sa référence ★★★ n'est pas au menu. Informatif : aucun compteur ne bouge. */
+function lowInterestTip(c: ComboChallenge): DebriefTip | null {
+  const fam = new Map<string, { total: number; low: number; slots: Set<string>; legId: string; lowNames: Set<string> }>();
+  for (const l of c.legs) {
+    const stars = exerciseInterest(l.exercise_id);
+    const best = bestOfFamily(l.exercise_id);
+    if (stars === null || !best) continue;
+    const n = legSetsDone(l);
+    const f = fam.get(best.id) ?? { total: 0, low: 0, slots: new Set(), legId: l.exercise_id, lowNames: new Set() };
+    f.total += n;
+    if (stars === 1) {
+      f.low += n;
+      if (n) f.lowNames.add(l.exercise_name);
+    }
+    f.slots.add(l.slot);
+    fam.set(best.id, f);
+  }
+  for (const [bestId, f] of fam) {
+    const best = bestOfFamily(f.legId)!;
+    if (c.legs.some((l) => l.exercise_id === bestId && exerciseInterest(l.exercise_id) === 3 && legSetsDone(l) > 0)) continue;
+    if (f.total < LOW_INTEREST_MIN_SETS || f.low / f.total < LOW_INTEREST_SHARE) continue;
+    const pct = Math.round((f.low / f.total) * 100);
+    return {
+      id: 'lowInterest',
+      tone: 'tip',
+      slots: [...f.slots],
+      text:
+        `${pct} % de tes séries de « ${familyLabelOf(f.legId)} » vont à des exos à faible marge de progression (★) : ` +
+        `${best.name} (★★★) travaille la même chose en plus rentable, si tu as le matériel.`,
+    };
+  }
+  return null;
 }
 
 /** Le bilan de répartition d'un défi. `null` quand rien n'a été fait dans la fenêtre : il n'y a
@@ -314,6 +360,11 @@ export function comboDebrief(c: ComboChallenge): ComboDebrief | null {
         `est là, laisse la marge de rattraper un jour manqué.`,
     });
   }
+
+  // 7b. Presque toutes les séries d'une famille vont à des exos à peu de marge de progression
+  //     (★), alors que la référence de la famille (★★★) travaille la même chose en mieux.
+  const lowInterest = lowInterestTip(c);
+  if (lowInterest) tips.push(lowInterest);
 
   // 8. Rien à redire : le dire (un bilan qui ne fait que corriger décourage).
   if (!tips.length && activeDays >= Math.min(D, 3)) {

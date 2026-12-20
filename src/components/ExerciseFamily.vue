@@ -45,6 +45,14 @@
           {{ s.name }}
           <q-icon v-if="s.fav" name="star" size="13px" class="fam-fav" />
         </span>
+        <span
+          v-if="s.interest"
+          class="fam-interest"
+          :title="`Intérêt ${s.interest} sur 3 : marge de progression en charge`"
+          :aria-label="`Intérêt ${s.interest} sur 3`"
+          :data-test="`interest-${s.id}`"
+          >{{ interestStars(s.interest) }}</span
+        >
         <span v-if="s.time" class="fam-chip">tenue</span>
         <span v-if="s.gear" class="fam-chip gear">{{ s.gear }}</span>
         <q-icon v-if="selected.includes(s.id)" name="check_circle" size="20px" class="fam-ok" />
@@ -56,6 +64,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { exerciseImage } from '@/data/exerciseImages';
+import { interestStars, type Interest } from '@/data/exerciseInterest';
 
 export interface FamilyStep {
   id: string;
@@ -65,6 +74,8 @@ export interface FamilyStep {
   /** Le matériel qui manque, à afficher ; absent = faisable chez soi. */
   gear?: string | null;
   fav?: boolean;
+  /** Intérêt dans la famille (1 à 3 étoiles), absent = non noté. */
+  interest?: Interest | null;
   /** Exercice tenu (au temps). */
   time?: boolean;
 }
@@ -218,6 +229,13 @@ const open = ref(props.selected.some((id) => props.steps.some((s) => s.id === id
 }
 .fam-fav {
   color: var(--accent);
+}
+.fam-interest {
+  flex: none;
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 1px;
+  white-space: nowrap;
 }
 .fam-chip {
   flex: none;

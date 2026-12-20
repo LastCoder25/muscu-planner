@@ -419,6 +419,7 @@ import ExerciseAnim from './ExerciseAnim.vue';
 import HoldMuscleChip from './HoldMuscleChip.vue';
 import { exerciseImage, exerciseFrames } from '@/data/exerciseImages';
 import { comboSlot, familyBlocksBy, groupVariantFamilies, ladderStepOf } from '@/data/combo';
+import { exerciseInterest } from '@/data/exerciseInterest';
 import ExerciseFamily, { type FamilyStep } from './ExerciseFamily.vue';
 import { exoAvailability, occupantsOf } from '@/lib/exoExclusivity';
 import {
@@ -659,6 +660,7 @@ function familySteps(items: ExerciseRow[]): FamilyStep[] {
     id: e.id,
     name: e.name,
     step: ladderStepOf(e.id)?.step ?? null,
+    interest: exerciseInterest(e.id),
     fav: fav.has(e.id),
     time: e.unit === 'time',
   }));

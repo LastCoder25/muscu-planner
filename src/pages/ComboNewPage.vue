@@ -758,6 +758,7 @@ import { exerciseImage, exerciseFrames } from '@/data/exerciseImages';
 import ExerciseAnim from '@/components/ExerciseAnim.vue';
 import ExerciseFamily, { type FamilyStep } from '@/components/ExerciseFamily.vue';
 import { EQUIPMENT_ITEMS } from '@/data/profileOptions';
+import { exerciseInterest } from '@/data/exerciseInterest';
 import {
   COMBO_DAY_CAP_DEFAULT,
   COMBO_DAY_MIN_DEFAULT,
@@ -1066,6 +1067,7 @@ function stepsOf(items: ExerciseRow[]): FamilyStep[] {
     id: e.id,
     name: e.name,
     step: ladderStepOf(e.id)?.step ?? null,
+    interest: exerciseInterest(e.id),
     gear: canDo(e)
       ? null
       : (e.equipment_required ?? [])
