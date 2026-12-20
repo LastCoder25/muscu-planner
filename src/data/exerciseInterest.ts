@@ -40,6 +40,27 @@ const INTEREST: Record<string, Interest> = {
   ex_pushup_decline: 3,
   ex_pike_pushup: 3,
   ex_pushup_archer: 3,
+  // Gainage : calé sur la DIFFICULTÉ (l'escalier), pas sur la charge — on n'y charge pas, on durcit le levier.
+  ex_plank_knees: 1,
+  ex_plank: 2,
+  ex_plank_high: 2,
+  ex_plank_side: 2,
+  ex_plank_side_hand: 3,
+  ex_plank_feet: 3,
+  ex_plank_long: 3,
+  ex_plank_high_long: 3,
+  // Roue abdominale.
+  ex_ab_wheel_knees: 1,
+  ex_ab_wheel: 3,
+  // Relevés de jambes : genoux au sol, puis jambes tendues, puis suspendu.
+  ex_knee_raise_floor: 1,
+  ex_knee_raise_floor_hold: 1,
+  ex_leg_raise_floor: 2,
+  ex_leg_raise_hold: 2,
+  ex_knee_raise_hanging: 2,
+  ex_knee_raise_hold: 2,
+  ex_hanging_leg_raise: 3,
+  ex_leg_raise_hang_hold: 3,
   // Tractions : les versions assistées ou tenues servent à y arriver, pas à progresser ; les
   // tractions strictes se lestent.
   ex_pullup_assisted: 1,
@@ -86,6 +107,9 @@ const BEST: Record<string, { id: string; name: string }> = {
   ex_glute_bridge: { id: 'ex_hip_thrust', name: 'Hip thrust' },
   ex_squat_barbell: { id: 'ex_squat_barbell', name: 'Squat barre' },
   ex_pushup: { id: 'ex_pushup_decline', name: 'Pompes déclinées' },
+  ex_plank: { id: 'ex_plank_high_long', name: 'Planche haute mains avancées' },
+  ex_ab_wheel_knees: { id: 'ex_ab_wheel', name: 'Roue abdominale (debout)' },
+  ex_hanging_leg_raise: { id: 'ex_hanging_leg_raise', name: 'Relevé de jambes suspendu' },
   ex_pullup: { id: 'ex_pullup', name: 'Tractions' },
   ex_dips: { id: 'ex_dips', name: 'Dips' },
   ex_row_barbell: { id: 'ex_row_barbell', name: 'Rowing barre' },
@@ -93,6 +117,18 @@ const BEST: Record<string, { id: string; name: string }> = {
   ex_romanian_deadlift: { id: 'ex_romanian_deadlift', name: 'Soulevé de terre roumain' },
   ex_calf_raise: { id: 'ex_calf_raise', name: 'Mollets debout (machine)' },
   ex_shoulder_press_db: { id: 'ex_shoulder_press_db', name: 'Développé épaules haltères' },
+};
+
+/** Ce que disent les étoiles d'une famille : sa DIFFICULTÉ (exos au poids du corps ou tenus : on
+ *  n'y charge pas, on durcit le levier) ou sa MARGE DE PROGRESSION EN CHARGE (les autres). */
+export type InterestKind = 'difficulty' | 'load';
+const DIFFICULTY_FAMILIES = new Set(['ex_pushup', 'ex_plank', 'ex_ab_wheel_knees', 'ex_hanging_leg_raise']);
+export const interestKindOf = (id: string): InterestKind =>
+  DIFFICULTY_FAMILIES.has(variantFamilyKey(id)) ? 'difficulty' : 'load';
+/** La légende affichée sous les étoiles. */
+export const INTEREST_LEGEND: Record<InterestKind, string> = {
+  difficulty: '★ = difficulté, de la plus facile (★) à la plus dure (★★★)',
+  load: '★ = marge de progression en charge',
 };
 
 export const exerciseInterest = (id: string): Interest | null => INTEREST[id] ?? null;

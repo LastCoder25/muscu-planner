@@ -29,7 +29,12 @@ import {
 } from '@/lib/combo';
 import type { ComboChallenge } from '@/lib/combo';
 import { comboDayMin, dayMinMet } from '@/lib/comboDayRules';
-import { bestOfFamily, exerciseInterest, familyLabelOf } from '@/data/exerciseInterest';
+import {
+  bestOfFamily,
+  exerciseInterest,
+  familyLabelOf,
+  interestKindOf,
+} from '@/data/exerciseInterest';
 
 /** Un jour qui porte au moins cette part du volume total est un « pic ». */
 const PEAK_SHARE = 0.4;
@@ -170,8 +175,11 @@ function lowInterestTip(c: ComboChallenge): DebriefTip | null {
       tone: 'tip',
       slots: [...f.slots],
       text:
-        `${pct} % de tes séries de « ${familyLabelOf(f.legId)} » vont à des exos à faible marge de progression (★) : ` +
-        `${best.name} (★★★) travaille la même chose en plus rentable, si tu as le matériel.`,
+        interestKindOf(f.legId) === 'difficulty'
+          ? `${pct} % de tes séries de « ${familyLabelOf(f.legId)} » sont sur les variantes les plus faciles (★) : ` +
+            `passe à ${best.name} (★★★) quand elles deviennent faciles, pour continuer à progresser.`
+          : `${pct} % de tes séries de « ${familyLabelOf(f.legId)} » vont à des exos à faible marge de progression (★) : ` +
+            `${best.name} (★★★) travaille la même chose en plus rentable, si tu as le matériel.`,
     };
   }
   return null;

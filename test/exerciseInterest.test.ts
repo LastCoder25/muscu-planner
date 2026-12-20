@@ -5,6 +5,7 @@ import {
   INTEREST_IDS,
   bestOfFamily,
   exerciseInterest,
+  interestKindOf,
   interestStars,
 } from '@/data/exerciseInterest';
 import { comboDebrief } from '@/lib/comboDebrief';
@@ -35,6 +36,13 @@ describe('le barème', () => {
   it('🙌 pompes : mains surélevées plus faciles, pieds surélevés plus durs', () => {
     expect(exerciseInterest('ex_pushup_incline')).toBeLessThan(exerciseInterest('ex_pushup')!);
     expect(exerciseInterest('ex_pushup')).toBeLessThan(exerciseInterest('ex_pushup_decline')!);
+  });
+  it('🧭 pompes, gainage, roue, relevés : étoiles de DIFFICULTÉ ; les autres : marge de charge', () => {
+    for (const id of ['ex_pushup', 'ex_plank_knees', 'ex_ab_wheel', 'ex_knee_raise_floor'])
+      expect(interestKindOf(id), id).toBe('difficulty');
+    for (const id of ['ex_glute_bridge', 'ex_squat_barbell', 'ex_pullup'])
+      expect(interestKindOf(id), id).toBe('load');
+    expect(exerciseInterest('ex_plank_knees')).toBeLessThan(exerciseInterest('ex_plank_high_long')!);
   });
   it('les étoiles', () => {
     expect(interestStars(1)).toBe('★☆☆');
@@ -73,6 +81,14 @@ describe('le conseil du bilan', () => {
     expect(t?.text).toContain('90 %');
     expect(t?.text).toContain('Hip thrust (★★★)');
     expect(t?.slots).toEqual(['hinge']);
+  });
+  it('gainage : le conseil parle de difficulté, pas de rentabilité', () => {
+    const legP = (n: number): ComboLeg => ({ ...leg('ex_plank_knees', 'core', n), exercise_name: 'Planche sur les genoux' });
+    const c = combo([legP(9)]);
+    c.config = { mode: 'group', groups: [{ slot: 'core', target: 12 }] };
+    const t = tip(c);
+    expect(t?.text).toContain('variantes les plus faciles');
+    expect(t?.text).toContain('Planche haute mains avancées (★★★)');
   });
   it('le hip thrust est déjà au menu et travaillé : rien', () => {
     expect(tip(combo([leg('ex_glute_bridge', 'hinge', 9), leg('ex_hip_thrust', 'hinge', 2)]))).toBeUndefined();

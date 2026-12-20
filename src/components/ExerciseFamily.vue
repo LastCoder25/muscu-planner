@@ -26,6 +26,7 @@
       <q-icon :name="open ? 'expand_less' : 'expand_more'" size="22px" class="fam-chev" />
     </button>
     <div v-if="open" class="fam-steps" role="group" :aria-label="label">
+      <p v-if="legend" class="fam-legend" data-test="interest-legend">{{ legend }}</p>
       <button
         v-for="s in steps"
         :key="s.id"
@@ -48,7 +49,7 @@
         <span
           v-if="s.interest"
           class="fam-interest"
-          :title="`Intérêt ${s.interest} sur 3 : marge de progression en charge`"
+          :title="`${s.interest} étoile${s.interest > 1 ? 's' : ''} sur 3 — ${legend}`"
           :aria-label="`Intérêt ${s.interest} sur 3`"
           :data-test="`interest-${s.id}`"
           >{{ interestStars(s.interest) }}</span
@@ -64,7 +65,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { exerciseImage } from '@/data/exerciseImages';
-import { interestStars, type Interest } from '@/data/exerciseInterest';
+import {
+  INTEREST_LEGEND,
+  interestKindOf,
+  interestStars,
+  type Interest,
+} from '@/data/exerciseInterest';
 
 export interface FamilyStep {
   id: string;
@@ -91,6 +97,11 @@ const props = defineProps<{
 }>();
 defineEmits<{ pick: [id: string] }>();
 
+/** Ce que disent les étoiles de cette famille (difficulté ou charge), s'il y en a. */
+const legend = computed(() => {
+  const rated = props.steps.find((s) => s.interest);
+  return rated ? INTEREST_LEGEND[interestKindOf(rated.id)] : '';
+});
 const nSel = computed(() => props.steps.filter((s) => props.selected.includes(s.id)).length);
 /** L'illustration de la tuile repliée : celle du premier niveau qui en a une. */
 const headImg = computed(() => {
@@ -229,6 +240,12 @@ const open = ref(props.selected.some((id) => props.steps.some((s) => s.id === id
 }
 .fam-fav {
   color: var(--accent);
+}
+.fam-legend {
+  margin: 0;
+  padding: 6px 12px 2px;
+  font-size: 11.5px;
+  color: var(--dim);
 }
 .fam-interest {
   flex: none;
