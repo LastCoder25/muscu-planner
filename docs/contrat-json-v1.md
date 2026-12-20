@@ -297,7 +297,7 @@ reste `1.0` (un profil sans ces champs est valide). Présents dans `src/lib/type
 `profiles.payload` (JSONB), sans nouvelle colonne extraite.
 
 - `available_equipment` : `EquipmentItem[]` — matériel détaillé réellement possédé (atomes :
-  `barbell`, `rack`, `bench`, `dumbbells`, `kettlebell`, `bands`, `cable`, `machine`, `pullup_bar`,
+  `barbell`, `trap_bar`, `rack`, `bench`, `dumbbells`, `kettlebell`, `bands`, `cable`, `machine`, `pullup_bar`,
   `dip_station` ; le poids du corps est implicite). Le champ `equipment` (enum grossier) en est dérivé.
 - `sports` : `SportPractice[]` (`{ name, sessions_per_week, intensity? }`) — pratiques en parallèle,
   utilisées par le générateur pour équilibrer le volume musculaire.

@@ -47,6 +47,11 @@ export const EQUIPMENT_GROUPS: EquipmentGroup[] = [
     group: 'Barres & racks',
     items: [
       { value: 'barbell', label: 'Barre + disques', desc: 'Squat, développé, soulevé de terre…' },
+      {
+        value: 'trap_bar',
+        label: 'Barre hexagonale',
+        desc: 'Soulevé de terre « façon squat » ou « façon roumain »',
+      },
       { value: 'rack', label: 'Rack / cage à squat' },
       { value: 'bench', label: 'Banc', desc: 'Plat ou inclinable' },
     ],

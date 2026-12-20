@@ -18,6 +18,7 @@ export type EquipmentItem =
   | 'barbell'
   | 'rack'
   | 'ez_bar'
+  | 'trap_bar'
   | 'bench'
   | 'dumbbells'
   | 'kettlebell'

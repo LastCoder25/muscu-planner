@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { emptyProfileForm, formToProfile, profileToForm } from '@/lib/profileForm';
 import { EQUIPMENT_ITEMS } from '@/data/profileOptions';
+import { isBodyweightExercise } from '@/lib/challenges';
 
 describe('matériel du profil', () => {
   const roundTrip = (items: string[]) => {
@@ -25,6 +26,14 @@ describe('matériel du profil', () => {
   it('🏋️ la barre EZ est proposée, conservée, et suffit à un profil « haltères »', () => {
     expect(EQUIPMENT_ITEMS.map((o) => o.value)).toContain('ez_bar');
     expect(roundTrip(['ez_bar'])).toEqual(['ez_bar']);
+  });
+
+  it('🏋️ la barre hexagonale est proposée, conservée, et vaut un profil « home gym »', () => {
+    expect(EQUIPMENT_ITEMS.map((o) => o.value)).toContain('trap_bar');
+    expect(roundTrip(['trap_bar'])).toEqual(['trap_bar']);
+    expect(isBodyweightExercise(['trap_bar'], 'Soulevé de terre hexagonale')).toBe(false);
+    const form = { ...emptyProfileForm(), name: 'T', available_equipment: ['trap_bar'] as never };
+    expect(formToProfile(form).equipment).toBe('home_gym');
   });
 
   it('un atome inconnu reste écarté', () => {

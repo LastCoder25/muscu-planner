@@ -22,13 +22,15 @@ describe('le barème', () => {
       const rated = members.map((id) => exerciseInterest(id)).filter((n) => n !== null);
       expect(new Set(rated).size, key).toBeGreaterThanOrEqual(2);
       expect(rated, key).toContain(3);
-      expect(bestOfFamily(members[0]!), key).not.toBeNull();
+      const best = bestOfFamily(members[0]!);
+      expect(best, key).not.toBeNull();
+      expect(exerciseInterest(best!.id), key).toBe(3);
     }
   });
   it('l’exo de référence d’une famille est bien noté ★★★', () => {
     expect(exerciseInterest('ex_hip_thrust')).toBe(3);
     expect(exerciseInterest('ex_glute_bridge')).toBe(1);
-    expect(exerciseInterest('ex_pushup')).toBeNull(); // famille non notée
+    expect(exerciseInterest('ex_curl_barbell')).toBeNull(); // famille non notée
   });
   it('les étoiles', () => {
     expect(interestStars(1)).toBe('★☆☆');

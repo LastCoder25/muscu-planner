@@ -78,7 +78,8 @@ export function profileToForm(p: Profile): ProfileForm {
 function deriveCoarseEquipment(items: EquipmentItem[]): Equipment {
   const has = (x: EquipmentItem) => items.includes(x);
   if (has('machine') && has('cable') && has('barbell')) return 'salle_complete';
-  if (has('barbell') || has('machine') || has('cable') || has('rack')) return 'home_gym';
+  if (has('barbell') || has('trap_bar') || has('machine') || has('cable') || has('rack'))
+    return 'home_gym';
   if (has('dumbbells') || has('kettlebell') || has('bands') || has('ez_bar')) return 'halteres';
   return 'poids_du_corps';
 }
@@ -99,6 +100,7 @@ const VALID_EQUIPMENT_SET: Record<EquipmentItem, true> = {
   barbell: true,
   rack: true,
   ez_bar: true,
+  trap_bar: true,
   bench: true,
   dumbbells: true,
   kettlebell: true,

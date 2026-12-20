@@ -5,7 +5,9 @@
 // (`EXERCISE_VARIANT_FAMILIES`) : une chaise (tenue) et un goblet squat (chargé) ne sont pas
 // substituables, mais le pont fessier et le hip thrust le sont. Critère unique, simple à défendre :
 // la capacité à PROGRESSER EN CHARGE (amplitude, facilité à charger, stabilité). 1 = peu de marge de
-// progression, 3 = la référence de la famille. Une famille absente n'a pas d'étoiles.
+// progression, 3 = la référence de la famille. Une famille absente n'a pas d'étoiles : biceps, triceps,
+// développés couché, élévations, gainage et relevés de jambes n'ont pas de marche nette entre leurs
+// variantes (matériel différent, même stimulus), ou ce sont des tenues.
 // Les tests verrouillent que chaque famille notée a au moins deux niveaux et un exo à 3.
 import { variantFamilyKey, FAMILY_CATALOG } from '@/data/combo';
 
@@ -27,12 +29,71 @@ const INTEREST: Record<string, Interest> = {
   ex_squat_sumo: 2,
   ex_squat_pistol_assisted: 2,
   ex_squat_barbell: 3,
+  // Pompes : à genoux, inclinées ou tenues = peu de marge ; les versions à grande amplitude ou à une
+  // main (déficit, archer) sont les plus exigeantes et se rendent plus dures sans matériel.
+  ex_pushup_knees: 1,
+  ex_pushup_incline: 1,
+  ex_pushup_hold: 1,
+  ex_pushup: 2,
+  ex_pushup_wide: 2,
+  ex_diamond_pushup: 2,
+  ex_pushup_decline: 2,
+  ex_pike_pushup: 2,
+  ex_pushup_deficit: 3,
+  ex_pushup_archer: 3,
+  // Tractions : les versions assistées ou tenues servent à y arriver, pas à progresser ; les
+  // tractions strictes se lestent.
+  ex_pullup_assisted: 1,
+  ex_chinup_hold: 1,
+  ex_lat_pulldown: 2,
+  ex_chinup_biceps: 2,
+  ex_chinup: 3,
+  ex_pullup: 3,
+  ex_pullup_neutral: 3,
+  ex_pullup_wide: 3,
+  // Dips : assistés ou sur banc = peu de marge ; les dips se lestent.
+  ex_dips_bench: 1,
+  ex_dips_assisted: 1,
+  ex_dips: 3,
+  // Rowing : l'élastique plafonne vite ; barre et haltère se chargent lourd.
+  ex_band_row: 1,
+  ex_kb_row: 2,
+  ex_seated_row: 2,
+  ex_row_barbell: 3,
+  ex_row_dumbbell: 3,
+  ex_row_bent_supinated: 3,
+  // Fentes : le squat bulgare se charge bien plus lourd que les fentes au poids du corps.
+  ex_bw_lunge: 1,
+  ex_lunge_reverse: 1,
+  ex_lunge_walking: 2,
+  ex_squat_bulgarian: 3,
+  // Soulevé de terre roumain : à deux jambes on charge lourd, à une jambe on s'équilibre avant tout.
+  ex_rdl_single: 2,
+  ex_romanian_deadlift: 3,
+  // Mollets : au poids du corps ou tenus = peu de marge ; à la machine on charge.
+  ex_calf_raise_hold: 1,
+  ex_calf_raise_bw: 1,
+  ex_calf_raise_single: 2,
+  ex_calf_raise: 3,
+  // Développé épaules : le kettlebell est plus limité en charge que haltères, barre et Arnold.
+  ex_kb_press: 2,
+  ex_shoulder_press_db: 3,
+  ex_ohp_barbell: 3,
+  ex_arnold_press: 3,
 };
 
 /** L'exo le plus intéressant de chaque famille notée, avec son nom, pour le conseil du bilan. */
 const BEST: Record<string, { id: string; name: string }> = {
   ex_glute_bridge: { id: 'ex_hip_thrust', name: 'Hip thrust' },
   ex_squat_barbell: { id: 'ex_squat_barbell', name: 'Squat barre' },
+  ex_pushup: { id: 'ex_pushup_deficit', name: 'Pompes en déficit' },
+  ex_pullup: { id: 'ex_pullup', name: 'Tractions' },
+  ex_dips: { id: 'ex_dips', name: 'Dips' },
+  ex_row_barbell: { id: 'ex_row_barbell', name: 'Rowing barre' },
+  ex_bw_lunge: { id: 'ex_squat_bulgarian', name: 'Squat bulgare' },
+  ex_romanian_deadlift: { id: 'ex_romanian_deadlift', name: 'Soulevé de terre roumain' },
+  ex_calf_raise: { id: 'ex_calf_raise', name: 'Mollets debout (machine)' },
+  ex_shoulder_press_db: { id: 'ex_shoulder_press_db', name: 'Développé épaules haltères' },
 };
 
 export const exerciseInterest = (id: string): Interest | null => INTEREST[id] ?? null;
