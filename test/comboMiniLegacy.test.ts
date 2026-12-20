@@ -114,6 +114,7 @@ describe('🔁 quels exos se fractionnent', () => {
     const sql = readFileSync(f, 'utf8');
     for (const m of sql.matchAll(/\(\s*'(ex_[a-z0-9_]+)'\s*,\s*'([^']+)'/g)) rows.set(m[1]!, m[2]!);
   }
+  const RETIRED_BY_MIGRATION = new Set(['ex_pushup_deficit']);
   it('lit bien la bibliothèque (garde-fou du test)', () => {
     expect(rows.size).toBeGreaterThan(40);
     expect(rows.get('ex_pullup')).toBeTruthy();
@@ -126,6 +127,8 @@ describe('🔁 quels exos se fractionnent', () => {
     expect(concerned.length).toBeGreaterThanOrEqual(10);
     for (const [id, name] of concerned) {
       if (id === 'ex_lat_pulldown') continue;
+      // Retiré de la base par une migration ultérieure (0127) : plus proposé, plus à fractionner.
+      if (RETIRED_BY_MIGRATION.has(id)) continue;
       // 🧱 Une TENUE (migr. 0120 : pompes tenues en bas, tenue de traction) est au temps : 30 s de
       // tenue n'est pas un geste court qu'on enchaîne en passant devant la barre.
       if (id.endsWith('_hold')) {

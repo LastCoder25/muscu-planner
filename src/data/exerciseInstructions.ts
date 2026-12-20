@@ -215,14 +215,6 @@ const EXERCISE_INSTRUCTIONS: Record<string, ExerciseGuide> = {
       'Redescends en contrôlant.',
     ],
   },
-  ex_pushup_deficit: {
-    steps: [
-      'Pose les mains sur deux supports stables (livres épais, barres de pompes), plus hautes que le sol.',
-      'Corps gainé, descends la poitrine entre les supports, plus bas que d’habitude.',
-      'Pousse pour remonter sans cambrer le dos.',
-    ],
-    tip: 'Plus d’amplitude qu’une pompe classique : va-y plus doucement.',
-  },
   ex_goblet_squat_db: {
     steps: [
       'Tiens un haltère verticalement contre la poitrine, coudes sous lui.',

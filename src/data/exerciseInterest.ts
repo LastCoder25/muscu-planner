@@ -39,7 +39,6 @@ const INTEREST: Record<string, Interest> = {
   ex_diamond_pushup: 2,
   ex_pushup_decline: 2,
   ex_pike_pushup: 2,
-  ex_pushup_deficit: 3,
   ex_pushup_archer: 3,
   // Tractions : les versions assistées ou tenues servent à y arriver, pas à progresser ; les
   // tractions strictes se lestent.
@@ -86,7 +85,7 @@ const INTEREST: Record<string, Interest> = {
 const BEST: Record<string, { id: string; name: string }> = {
   ex_glute_bridge: { id: 'ex_hip_thrust', name: 'Hip thrust' },
   ex_squat_barbell: { id: 'ex_squat_barbell', name: 'Squat barre' },
-  ex_pushup: { id: 'ex_pushup_deficit', name: 'Pompes en déficit' },
+  ex_pushup: { id: 'ex_pushup_archer', name: 'Pompes archer' },
   ex_pullup: { id: 'ex_pullup', name: 'Tractions' },
   ex_dips: { id: 'ex_dips', name: 'Dips' },
   ex_row_barbell: { id: 'ex_row_barbell', name: 'Rowing barre' },

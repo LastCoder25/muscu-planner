@@ -148,7 +148,6 @@ const EXERCISE_VARIANT_FAMILIES: string[][] = [
     'ex_pike_pushup',
     'ex_pushup_incline',
     'ex_pushup_decline',
-    'ex_pushup_deficit',
     'ex_pushup_wide',
     'ex_pushup_archer',
     'ex_pushup_hold', // tenu en bas
@@ -316,7 +315,6 @@ const LADDERS: Record<string, string[]> = {
     'ex_pushup_wide',
     'ex_diamond_pushup',
     'ex_pushup_decline',
-    'ex_pushup_deficit',
     'ex_pike_pushup',
     'ex_pushup_archer',
   ],
