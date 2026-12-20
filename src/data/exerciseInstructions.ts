@@ -215,6 +215,46 @@ const EXERCISE_INSTRUCTIONS: Record<string, ExerciseGuide> = {
       'Redescends en contrôlant.',
     ],
   },
+  ex_pushup_deficit: {
+    steps: [
+      'Pose les mains sur deux supports stables (livres épais, barres de pompes), plus hautes que le sol.',
+      'Corps gainé, descends la poitrine entre les supports, plus bas que d’habitude.',
+      'Pousse pour remonter sans cambrer le dos.',
+    ],
+    tip: 'Plus d’amplitude qu’une pompe classique : va-y plus doucement.',
+  },
+  ex_goblet_squat_db: {
+    steps: [
+      'Tiens un haltère verticalement contre la poitrine, coudes sous lui.',
+      'Pieds un peu plus larges que les épaules, descends en gardant le buste droit.',
+      'Remonte en poussant dans les talons.',
+    ],
+    tip: 'La charge devant aide à rester droit : idéal pour apprendre le squat.',
+  },
+  ex_trapbar_squat: {
+    steps: [
+      'Dans la barre hexagonale, hanches basses, buste droit, poignées serrées.',
+      'Pousse dans le sol comme pour un squat, dos neutre.',
+      'Termine debout, fessiers serrés, puis repose la barre sous contrôle.',
+    ],
+    tip: 'Quelques reps lentes à vide avant, garde 2-3 reps en réserve.',
+  },
+  ex_trapbar_hinge: {
+    steps: [
+      'Dans la barre hexagonale, hanches hautes, genoux peu fléchis, dos plat.',
+      'Soulève en poussant les hanches vers l’avant, la barre près du corps.',
+      'Redescends en reculant les hanches, sans arrondir le dos.',
+    ],
+    tip: 'Quelques reps lentes à vide avant, garde 2-3 reps en réserve.',
+  },
+  ex_row_wide_rear: {
+    steps: [
+      'Buste penché, dos plat, barre en prise large (au-delà des épaules).',
+      'Tire la barre vers le haut de la poitrine, coudes ouverts sur les côtés.',
+      'Serre l’arrière des épaules en haut, redescends lentement.',
+    ],
+    tip: 'Charge modérée : c’est l’arrière d’épaule qui travaille, pas le dos.',
+  },
   ex_pike_pushup: {
     steps: [
       'En position « V inversé » (fesses hautes), mains au sol.',

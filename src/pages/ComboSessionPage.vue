@@ -354,6 +354,9 @@
       :title="logExoName"
       :assistable="logAssistable"
       :hint="logHint"
+      :day-count="dayCountOf"
+      :demanding="demandingOf"
+      @mute-demanding="demandingPref.enabled.value = false"
       :initial-reps="logReps"
       :initial-weight="logWeight"
       :initial-assisted="logAssisted"
@@ -372,6 +375,8 @@ import { backOr, backOrReplace } from '@/lib/nav';
 import { useQuasar } from 'quasar';
 import { recallWeight, rememberWeight } from '@/lib/weightMemory';
 import { useComboStore } from '@/stores/combo';
+import { groupDayCount, demandingReminderDue } from '@/lib/comboDayRules';
+import { useDemanding } from '@/composables/useDemanding';
 import {
   buildComboSessionFromCounts,
   comboMode,
@@ -844,6 +849,33 @@ const logAssisted = ref(false);
 const logBand = ref<ElasticBand | null>(null);
 const logAssistable = ref(false);
 const logHint = ref('');
+// 🗓️ Plafond du jour (informatif) et 🛡️ rappel « exo exigeant », pour l'exo qu'on saisit.
+const logLeg = ref<ComboLeg | null>(null);
+const demandingPref = useDemanding();
+/** Séries validées dans cette séance (écrites dans le défi seulement à la fin), pour les exos `match`. */
+function loggedSets(match: (exo: ComboSessionExo) => boolean): number {
+  return Object.keys(logged.value).filter((k) => {
+    const exo = session.value[Number(k.split('-')[0])];
+    return !!exo && match(exo);
+  }).length;
+}
+const dayCountOf = computed(() => {
+  const leg = logLeg.value;
+  if (!c.value || !leg) return null;
+  const pending = loggedSets((e) => legOf(e)?.slot === leg.slot);
+  return groupDayCount(c.value, leg, logicalToday(), pending);
+});
+const demandingOf = computed(
+  () =>
+    !!logLeg.value &&
+    demandingReminderDue(
+      logLeg.value,
+      logicalToday(),
+      demandingPref.ids.value,
+      demandingPref.enabled.value,
+      loggedSets((e) => e.exercise_id === logLeg.value?.exercise_id),
+    ),
+);
 const logRepOptions = ref<number[] | undefined>(undefined);
 
 // ✨ Halo sur la série qu'on vient de valider (cette séance n'écrit dans le 360 qu'à la fin : le
@@ -889,6 +921,7 @@ function validate(i: number, j: number, reps: number) {
   );
   logAssistable.value = !!leg?.assistable;
   logHint.value = exoRangeLabel(exo);
+  logLeg.value = leg ?? null;
   logOpen.value = true;
 }
 function onLogSave(v: {

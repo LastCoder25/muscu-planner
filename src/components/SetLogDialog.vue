@@ -8,7 +8,24 @@
              surtout affichée AVANT la série (fiche du 360, séance générée) ; ici elle
              justifie la valeur préremplie et sert de repère pour la série suivante. -->
         <span v-if="hint" class="sl-goal">🎯 {{ hint }}</span>
+        <!-- 🗓️ Plafond du jour du groupe (réglage du défi) : une information, la saisie reste libre. -->
+        <span
+          v-if="dayCount"
+          class="sl-goal sl-day"
+          :class="{ over: dayCount.over }"
+          data-test="day-count"
+        >
+          🗓️ {{ dayCount.label }}<template v-if="dayCount.over"> · au-dessus du plafond</template>
+        </span>
       </header>
+
+      <!-- 🛡️ Exo exigeant : un rappel discret avant la première série du jour. -->
+      <p v-if="demanding" class="sl-demanding" data-test="demanding-hint">
+        <span>🛡️ Quelques reps lentes avant, garde 2-3 reps en réserve.</span>
+        <button type="button" class="sl-demanding-off" @click="emit('mute-demanding')">
+          Ne plus me le rappeler
+        </button>
+      </p>
 
       <!-- 🔢 REPS : un grand chiffre, des ± et la fourchette de l'exo en pastilles. -->
       <section class="sl-block" aria-label="Répétitions">
@@ -182,6 +199,10 @@ const props = defineProps<{
   /** Propose l'élastique de RÉSISTANCE en plus de l'assistance (Défi 360). */
   bandable?: boolean;
   hint?: string; // ex. « 8–12 reps » — fourchette conseillée pour cet exo
+  /** Où en est le groupe aujourd'hui (plafond du défi, informatif). */
+  dayCount?: { label: string; done: number; cap: number; over: boolean } | null;
+  /** Rappel « exo exigeant » à afficher (1re série du jour, réglage allumé). */
+  demanding?: boolean;
   initialReps?: number;
   initialWeight?: number | null;
   initialAssisted?: boolean;
@@ -193,6 +214,7 @@ const emit = defineEmits<{
   'update:modelValue': [boolean];
   save: [{ reps: number; weight: number | null; assisted: boolean; band: ElasticBand | null }];
   undo: [];
+  'mute-demanding': [];
 }>();
 
 const reps = ref(props.initialReps ?? 10);
@@ -266,6 +288,37 @@ function save() {
 </script>
 
 <style scoped lang="scss">
+.sl-day {
+  margin-top: 4px;
+}
+.sl-day.over {
+  color: var(--d3);
+  background: color-mix(in srgb, var(--d3) 16%, transparent);
+}
+.sl-demanding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.sl-demanding-off {
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  font-family: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .setlog-card {
   background: var(--surface);
   color: var(--text);

@@ -168,6 +168,10 @@ interface ComboConfig {
   /** Le joueur a CLÔTURÉ lui-même (bouton retiré en v1.53 : le 360 se ferme seul à
    *  l'objectif). Encore lu pour les 360 clôturés ainsi avant. */
   closed_by_user?: boolean;
+  /** 🗓️ Plafond de séries par GROUPE et par jour (informatif) et minimum de séries par JOUR : absents
+   *  = aucune règle (`comboDayRules.ts`). Posés à la création, jamais sur un défi en cours. */
+  day_cap?: number | null;
+  day_min?: number | null;
 }
 
 // Reps supposées par série pour l'estimation du volume planifié (prime de bouclage).

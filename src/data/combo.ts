@@ -148,6 +148,7 @@ const EXERCISE_VARIANT_FAMILIES: string[][] = [
     'ex_pike_pushup',
     'ex_pushup_incline',
     'ex_pushup_decline',
+    'ex_pushup_deficit',
     'ex_pushup_wide',
     'ex_pushup_archer',
     'ex_pushup_hold', // tenu en bas
@@ -170,6 +171,7 @@ const EXERCISE_VARIANT_FAMILIES: string[][] = [
     'ex_bw_squat',
     'ex_band_squat',
     'ex_kb_goblet_squat',
+    'ex_goblet_squat_db',
     'ex_squat_sumo',
     'ex_squat_pistol_assisted',
     'ex_squat_hold', // tenu en bas
@@ -314,6 +316,7 @@ const LADDERS: Record<string, string[]> = {
     'ex_pushup_wide',
     'ex_diamond_pushup',
     'ex_pushup_decline',
+    'ex_pushup_deficit',
     'ex_pike_pushup',
     'ex_pushup_archer',
   ],
@@ -333,6 +336,7 @@ const LADDERS: Record<string, string[]> = {
     'ex_squat_hold',
     'ex_band_squat',
     'ex_kb_goblet_squat',
+    'ex_goblet_squat_db',
     'ex_squat_sumo',
     'ex_squat_barbell',
     'ex_squat_pistol_assisted',

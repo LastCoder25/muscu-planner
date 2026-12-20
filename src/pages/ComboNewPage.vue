@@ -219,6 +219,46 @@
             :duration="duration"
             :groups="adviceGroups"
           />
+
+          <!-- 🗓️ RYTHME (éteint par défaut) : mieux répartir les séries sur la semaine. Le plafond est
+               une information (« Triceps 4/5 aujourd'hui »), le minimum une pastille du bilan. -->
+          <div class="day-rules" data-test="day-rules">
+            <div class="dr-cap">🗓️ Répartir mes séries</div>
+            <div v-for="r in dayRuleRows" :key="r.key" class="dr-row">
+              <button
+                type="button"
+                class="dr-chip"
+                :class="{ on: r.on.value }"
+                :aria-pressed="r.on.value"
+                :data-test="'rule-' + r.key"
+                @click="r.on.value = !r.on.value"
+              >
+                {{ r.label }}
+              </button>
+              <div v-if="r.on.value" class="dr-step">
+                <button
+                  type="button"
+                  class="dr-pm"
+                  :aria-label="'Moins : ' + r.label"
+                  :disabled="r.val.value <= 1"
+                  @click="r.val.value -= 1"
+                >
+                  −
+                </button>
+                <b class="font-display">{{ r.val.value }}</b>
+                <button
+                  type="button"
+                  class="dr-pm"
+                  :aria-label="'Plus : ' + r.label"
+                  :disabled="r.val.value >= COMBO_DAY_RULE_MAX"
+                  @click="r.val.value += 1"
+                >
+                  +
+                </button>
+              </div>
+              <p class="dr-sub">{{ r.sub }}</p>
+            </div>
+          </div>
         </section>
 
         <div class="foot-bar cta-bar">
@@ -718,6 +758,11 @@ import { exerciseImage, exerciseFrames } from '@/data/exerciseImages';
 import ExerciseAnim from '@/components/ExerciseAnim.vue';
 import ExerciseFamily, { type FamilyStep } from '@/components/ExerciseFamily.vue';
 import { EQUIPMENT_ITEMS } from '@/data/profileOptions';
+import {
+  COMBO_DAY_CAP_DEFAULT,
+  COMBO_DAY_MIN_DEFAULT,
+  COMBO_DAY_RULE_MAX,
+} from '@/lib/comboDayRules';
 import ComboVolumeAdvice from '@/components/ComboVolumeAdvice.vue';
 import ComboMuscleVolume from '@/components/ComboMuscleVolume.vue';
 import { balanceTargets, type PlanGroup } from '@/lib/muscleVolume';
@@ -796,6 +841,27 @@ const DURATION_OPTS = Array.from(
   (_, i) => COMBO_MIN_DAYS + i,
 );
 const duration = ref(COMBO_MAX_DAYS);
+// 🗓️ Règles du jour, éteintes par défaut (`comboDayRules`).
+const capOn = ref(false);
+const capVal = ref(COMBO_DAY_CAP_DEFAULT);
+const minOn = ref(false);
+const minVal = ref(COMBO_DAY_MIN_DEFAULT);
+const dayRuleRows = [
+  {
+    key: 'cap',
+    label: 'Plafond par groupe et par jour',
+    sub: 'Affiche « Triceps 4/5 aujourd’hui » à la saisie. Une information : rien n’est bloqué.',
+    on: capOn,
+    val: capVal,
+  },
+  {
+    key: 'min',
+    label: 'Minimum de séries par jour',
+    sub: 'Le bilan compte les jours où tu atteins ce minimum.',
+    on: minOn,
+    val: minVal,
+  },
+];
 const sharePct = computed(() => Math.round(comboDayShare(duration.value) * 100));
 const endTxt = computed(() =>
   startLabel(addDaysUtcIso(startDate.value, duration.value - 1), today),
@@ -1433,8 +1499,16 @@ async function createCombo() {
       start_date: startDate.value,
       duration_days: duration.value,
       legs,
-      ...(isGroupMode.value
-        ? { config: { mode: 'group' as const, groups, objective: objective.value } }
+      ...(isGroupMode.value || capOn.value || minOn.value
+        ? {
+            config: {
+              ...(isGroupMode.value
+                ? { mode: 'group' as const, groups, objective: objective.value }
+                : {}),
+              ...(capOn.value ? { day_cap: capVal.value } : {}),
+              ...(minOn.value ? { day_min: minVal.value } : {}),
+            },
+          }
         : {}),
     });
     $q.notify({ type: 'positive', message: 'Défi 360 lancé 💪' });
@@ -1491,6 +1565,75 @@ onMounted(async () => {
 /* Durée : 5 tuiles d'égale largeur, jamais sous 44 px de haut. */
 .vol-advice-slot {
   margin-top: 12px;
+}
+/* 🗓️ Règles du jour : une pastille par règle, son réglage dessous. */
+.day-rules {
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.dr-cap {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.dr-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  & + & {
+    margin-top: 10px;
+  }
+}
+.dr-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  &.on {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  }
+}
+.dr-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  b {
+    min-width: 24px;
+    text-align: center;
+    font-size: 20px;
+  }
+}
+.dr-pm {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+.dr-sub {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--dim);
 }
 .dur-row {
   margin-top: 8px;

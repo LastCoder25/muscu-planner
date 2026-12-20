@@ -283,6 +283,10 @@
       :save-label="editIndex !== null ? 'Enregistrer' : undefined"
       @save="onSetSave"
       @undo="setLeg && undoSet(setLeg, editIndex ?? undefined)"
+      :day-count="dayCountOf"
+      :demanding="demandingOf"
+      @mute-demanding="demandingPref.enabled.value = false"
+
     />
   </q-page>
 </template>
@@ -295,6 +299,8 @@ import { backOr } from '@/lib/nav';
 import { useQuasar } from 'quasar';
 import { useAuthStore } from '@/stores/auth';
 import { useComboStore } from '@/stores/combo';
+import { groupDayCount, demandingReminderDue } from '@/lib/comboDayRules';
+import { useDemanding } from '@/composables/useDemanding';
 import { useGameFx } from '@/composables/useGameFx';
 import {
   comboProgressPct,
@@ -527,6 +533,24 @@ const setInitAssisted = ref(false);
 const setInitBand = ref<ElasticBand | null>(null);
 /** Série en cours de CORRECTION (index), ou null quand on en ajoute une. */
 const editIndex = ref<number | null>(null);
+// 🗓️ Plafond du jour (informatif) et 🛡️ rappel « exo exigeant » : jamais en corrigeant une série.
+const demandingPref = useDemanding();
+const dayCountOf = computed(() =>
+  c.value && setLeg.value && editIndex.value === null
+    ? groupDayCount(c.value, setLeg.value, logicalToday())
+    : null,
+);
+const demandingOf = computed(
+  () =>
+    !!setLeg.value &&
+    editIndex.value === null &&
+    demandingReminderDue(
+      setLeg.value,
+      logicalToday(),
+      demandingPref.ids.value,
+      demandingPref.enabled.value,
+    ),
+);
 /** Case FAITE touchée : la fenêtre s’ouvre sur CETTE série, préremplie, pour la corriger
  *  ou la retirer (avant, on ne pouvait que la retirer). */
 function openEdit(leg: ComboLeg, index: number) {

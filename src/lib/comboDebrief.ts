@@ -21,6 +21,7 @@
 import { addDaysUtcIso } from '@/lib/startDate';
 import { comboGoals, comboEndDate, goalComplete, legSets, setOrigin } from '@/lib/combo';
 import type { ComboChallenge } from '@/lib/combo';
+import { comboDayMin, dayMinMet } from '@/lib/comboDayRules';
 
 /** Un jour qui porte au moins cette part du volume total est un « pic ». */
 const PEAK_SHARE = 0.4;
@@ -55,6 +56,8 @@ interface DebriefDay {
   date: string;
   total: number;
   groups: DebriefGroupDay[];
+  /** Le jour atteint le minimum du défi (toujours faux sans minimum). */
+  metMin: boolean;
 }
 /** Une ligne de la grille : un groupe, une case par jour du défi. */
 interface DebriefGroupRow {
@@ -95,6 +98,9 @@ export interface ComboDebrief {
   /** Jours avec au moins une série. */
   activeDays: number;
   restDays: number;
+  /** Minimum de séries par jour du défi (`null` = aucun) et nombre de jours qui l'atteignent. */
+  dayMin: number | null;
+  daysAtMin: number;
   /** Le jour le plus chargé (index 0-based) et sa part du volume (0 sans volume). */
   peakDay: number;
   peakShare: number;
@@ -133,7 +139,7 @@ export function comboDebrief(c: ComboChallenge): ComboDebrief | null {
   const index = new Map(dates.map((d, i) => [d, i] as const));
   const D = dates.length;
 
-  const days: DebriefDay[] = dates.map((date, i) => ({ n: i + 1, date, total: 0, groups: [] }));
+  const days: DebriefDay[] = dates.map((date, i) => ({ n: i + 1, date, total: 0, groups: [], metMin: false }));
   const rowMap = new Map<string, DebriefGroupRow>();
   const goalBySlot = new Map<string, number>();
   for (const g of comboGoals(c)) goalBySlot.set(g.slot, (goalBySlot.get(g.slot) ?? 0) + g.target);
@@ -195,6 +201,8 @@ export function comboDebrief(c: ComboChallenge): ComboDebrief | null {
 
   const totals = days.map((d) => d.total);
   const activeDays = totals.filter((n) => n > 0).length;
+  const dayMin = comboDayMin(c);
+  days.forEach((d) => (d.metMin = dayMinMet(d.total, dayMin)));
   const peak = Math.max(...totals);
   const peakDay = totals.indexOf(peak);
   const peakShare = peak / total;
@@ -326,6 +334,8 @@ export function comboDebrief(c: ComboChallenge): ComboDebrief | null {
     total,
     activeDays,
     restDays: D - activeDays,
+    dayMin,
+    daysAtMin: days.filter((d) => d.metMin).length,
     peakDay,
     peakShare,
     peakHot,

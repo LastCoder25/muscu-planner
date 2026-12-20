@@ -17,9 +17,9 @@ describe('🪜 escaliers de difficulté', () => {
     for (const fam of families) expect(labels[fam[0]!], fam[0]).toBeTruthy();
   });
   it('un exo dit son rang dans l’escalier, et seulement s’il en a un', () => {
-    expect(ladderStepOf('ex_pushup_knees')).toEqual({ step: 1, of: 9 });
-    expect(ladderStepOf('ex_pushup')).toEqual({ step: 3, of: 9 });
-    expect(ladderStepOf('ex_pushup_archer')).toEqual({ step: 9, of: 9 });
+    expect(ladderStepOf('ex_pushup_knees')).toEqual({ step: 1, of: 10 });
+    expect(ladderStepOf('ex_pushup')).toEqual({ step: 3, of: 10 });
+    expect(ladderStepOf('ex_pushup_archer')).toEqual({ step: 10, of: 10 });
     expect(ladderStepOf('ex_curl_barbell')).toBeNull(); // variantes de matériel, pas de difficulté
     expect(ladderStepOf('ex_inconnu')).toBeNull();
   });

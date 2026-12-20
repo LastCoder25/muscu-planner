@@ -14,6 +14,10 @@
       <span class="chip" data-test="db-active"
         >{{ debrief.activeDays }}/{{ debrief.duration }} jours actifs</span
       >
+      <span v-if="debrief.dayMin !== null" class="chip" data-test="db-min">
+        {{ debrief.daysAtMin }}/{{ debrief.duration }} jours au minimum
+        <small>({{ debrief.dayMin }} séries)</small>
+      </span>
       <span v-if="debrief.restDays" class="chip">{{ debrief.restDays }} de repos</span>
       <span class="chip">{{ debrief.total }} séries</span>
       <span v-if="debrief.total >= 10" class="chip" :class="{ hot: debrief.peakHot }">
@@ -28,7 +32,14 @@
     <div class="grid" data-test="db-grid" role="table" aria-label="Séries par groupe et par jour">
       <div class="g-row g-head" role="row">
         <span class="g-label" />
-        <span v-for="d in debrief.days" :key="d.date" class="g-day" role="columnheader">
+        <span
+          v-for="d in debrief.days"
+          :key="d.date"
+          class="g-day"
+          :class="{ met: d.metMin }"
+          role="columnheader"
+          :title="d.metMin ? 'Minimum du jour atteint' : undefined"
+        >
           <b>{{ weekday(d.date) }}</b>
           <i>{{ dayNum(d.date) }}</i>
         </span>
@@ -194,6 +205,11 @@ function dayNum(iso: string): string {
   justify-content: center;
   font-size: 16px;
   color: var(--dim);
+}
+.g-day.met i::after {
+  content: '✓';
+  display: block;
+  color: var(--d1);
 }
 .g-day {
   flex: 1 1 0;

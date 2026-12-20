@@ -132,6 +132,24 @@
         </section>
 
         <section class="block">
+          <div class="block-h">Exos exigeants</div>
+          <div class="lbl">
+            Avant la première série du jour d’un exo exigeant (soulevé de terre, rowing barre, squat
+            chargé), un rappel : quelques reps lentes avant, 2-3 reps en réserve.
+          </div>
+          <button
+            type="button"
+            class="choice"
+            :class="{ active: demanding.enabled.value }"
+            :aria-pressed="demanding.enabled.value"
+            data-test="demanding-toggle"
+            @click="demanding.enabled.value = !demanding.enabled.value"
+          >
+            {{ demanding.enabled.value ? '🛡️ Rappel activé' : '🔕 Rappel désactivé' }}
+          </button>
+        </section>
+
+        <section class="block">
           <div class="block-h">Exercices favoris</div>
           <div class="lbl">
             Priorisés dans la génération quand ils collent à ton matériel et ton niveau.
@@ -346,6 +364,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useProfileStore } from '@/stores/profile';
 import { useSessionsStore } from '@/stores/sessions';
 import { useLibraryStore } from '@/stores/library';
+import { useDemanding } from '@/composables/useDemanding';
 
 const $q = useQuasar();
 const router = useRouter();
@@ -353,6 +372,7 @@ const auth = useAuthStore();
 const profileStore = useProfileStore();
 const sessionsStore = useSessionsStore();
 const libraryStore = useLibraryStore();
+const demanding = useDemanding();
 
 const form = reactive<ProfileForm>(emptyProfileForm());
 const library = ref<ExerciseDef[]>([]);

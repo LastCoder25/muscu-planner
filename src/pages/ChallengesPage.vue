@@ -609,6 +609,10 @@
       :save-label="editIndex !== null ? 'Enregistrer' : undefined"
       @save="saveSet"
       @undo="setLeg && undoSet(setLeg, editIndex ?? undefined)"
+      :day-count="dayCountOf"
+      :demanding="demandingOf"
+      @mute-demanding="demandingPref.enabled.value = false"
+
     />
 
     <!-- Historique des séries d'un exo -->
@@ -671,6 +675,8 @@ import { useChallengesStore, isCardioChallengeRow } from '@/stores/challenges';
 import { challengeLane, type ChallengeLane } from '@/lib/tennisTraining';
 import { recallWeight, rememberWeight } from '@/lib/weightMemory';
 import { useComboStore } from '@/stores/combo';
+import { groupDayCount, demandingReminderDue } from '@/lib/comboDayRules';
+import { useDemanding } from '@/composables/useDemanding';
 import { useProfileStore } from '@/stores/profile';
 import { repRangeLabel } from '@/lib/repScheme';
 import { useGameFx } from '@/composables/useGameFx';
@@ -944,6 +950,24 @@ const setRepOptions = computed(() => {
 });
 /** Série en cours de CORRECTION (index), ou null quand on en ajoute une. */
 const editIndex = ref<number | null>(null);
+// 🗓️ Plafond du jour (informatif) et 🛡️ rappel « exo exigeant » : jamais en corrigeant une série.
+const demandingPref = useDemanding();
+const dayCountOf = computed(() =>
+  activeCombo.value && setLeg.value && editIndex.value === null
+    ? groupDayCount(activeCombo.value, setLeg.value, logicalToday())
+    : null,
+);
+const demandingOf = computed(
+  () =>
+    !!setLeg.value &&
+    editIndex.value === null &&
+    demandingReminderDue(
+      setLeg.value,
+      logicalToday(),
+      demandingPref.ids.value,
+      demandingPref.enabled.value,
+    ),
+);
 /** Case FAITE touchée : la fenêtre s’ouvre sur CETTE série, préremplie, pour la corriger
  *  ou la retirer (avant, on ne pouvait que la retirer). */
 function openEdit(leg: ComboLeg, index: number) {
