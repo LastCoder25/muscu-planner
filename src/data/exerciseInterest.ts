@@ -29,16 +29,16 @@ const INTEREST: Record<string, Interest> = {
   ex_squat_sumo: 2,
   ex_squat_pistol_assisted: 2,
   ex_squat_barbell: 3,
-  // Pompes : à genoux, inclinées ou tenues = peu de marge ; les versions à grande amplitude ou à une
-  // main (déficit, archer) sont les plus exigeantes et se rendent plus dures sans matériel.
+  // Pompes : calées sur la DIFFICULTÉ (décision de l'utilisateur) — mains surélevées (inclinées) et à
+  // genoux = plus faciles ; pieds surélevés (déclinées), piquées et archer = plus dures.
   ex_pushup_knees: 1,
   ex_pushup_incline: 1,
-  ex_pushup_hold: 1,
   ex_pushup: 2,
+  ex_pushup_hold: 2,
   ex_pushup_wide: 2,
   ex_diamond_pushup: 2,
-  ex_pushup_decline: 2,
-  ex_pike_pushup: 2,
+  ex_pushup_decline: 3,
+  ex_pike_pushup: 3,
   ex_pushup_archer: 3,
   // Tractions : les versions assistées ou tenues servent à y arriver, pas à progresser ; les
   // tractions strictes se lestent.
@@ -85,7 +85,7 @@ const INTEREST: Record<string, Interest> = {
 const BEST: Record<string, { id: string; name: string }> = {
   ex_glute_bridge: { id: 'ex_hip_thrust', name: 'Hip thrust' },
   ex_squat_barbell: { id: 'ex_squat_barbell', name: 'Squat barre' },
-  ex_pushup: { id: 'ex_pushup_archer', name: 'Pompes archer' },
+  ex_pushup: { id: 'ex_pushup_decline', name: 'Pompes déclinées' },
   ex_pullup: { id: 'ex_pullup', name: 'Tractions' },
   ex_dips: { id: 'ex_dips', name: 'Dips' },
   ex_row_barbell: { id: 'ex_row_barbell', name: 'Rowing barre' },

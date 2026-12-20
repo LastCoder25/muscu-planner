@@ -32,6 +32,10 @@ describe('le barème', () => {
     expect(exerciseInterest('ex_glute_bridge')).toBe(1);
     expect(exerciseInterest('ex_curl_barbell')).toBeNull(); // famille non notée
   });
+  it('🙌 pompes : mains surélevées plus faciles, pieds surélevés plus durs', () => {
+    expect(exerciseInterest('ex_pushup_incline')).toBeLessThan(exerciseInterest('ex_pushup')!);
+    expect(exerciseInterest('ex_pushup')).toBeLessThan(exerciseInterest('ex_pushup_decline')!);
+  });
   it('les étoiles', () => {
     expect(interestStars(1)).toBe('★☆☆');
     expect(interestStars(3)).toBe('★★★');
