@@ -356,6 +356,7 @@
       :hint="logHint"
       :day-count="dayCountOf"
       :demanding="demandingOf"
+      :prep="prepOf"
       @mute-demanding="demandingPref.enabled.value = false"
       :initial-reps="logReps"
       :initial-weight="logWeight"
@@ -377,6 +378,7 @@ import { recallWeight, rememberWeight } from '@/lib/weightMemory';
 import { useComboStore } from '@/stores/combo';
 import { groupDayCount, demandingReminderDue } from '@/lib/comboDayRules';
 import { useDemanding } from '@/composables/useDemanding';
+import { warmupPrepFor, warmupPrepText } from '@/data/warmupPrep';
 import {
   buildComboSessionFromCounts,
   comboMode,
@@ -875,6 +877,10 @@ const demandingOf = computed(
       demandingPref.enabled.value,
       loggedSets((e) => e.exercise_id === logLeg.value?.exercise_id),
     ),
+);
+/** 🔥 Préparation au poids du corps proposée avec le rappel exigeant. */
+const prepOf = computed(() =>
+  demandingOf.value && logLeg.value ? warmupPrepText(warmupPrepFor(logLeg.value.exercise_id)) : undefined,
 );
 const logRepOptions = ref<number[] | undefined>(undefined);
 

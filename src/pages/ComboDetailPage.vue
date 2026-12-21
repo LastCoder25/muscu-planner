@@ -285,6 +285,7 @@
       @undo="setLeg && undoSet(setLeg, editIndex ?? undefined)"
       :day-count="dayCountOf"
       :demanding="demandingOf"
+      :prep="prepOf"
       @mute-demanding="demandingPref.enabled.value = false"
 
     />
@@ -301,6 +302,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useComboStore } from '@/stores/combo';
 import { groupDayCount, demandingReminderDue } from '@/lib/comboDayRules';
 import { useDemanding } from '@/composables/useDemanding';
+import { warmupPrepFor, warmupPrepText } from '@/data/warmupPrep';
 import { useGameFx } from '@/composables/useGameFx';
 import {
   comboProgressPct,
@@ -550,6 +552,10 @@ const demandingOf = computed(
       demandingPref.ids.value,
       demandingPref.enabled.value,
     ),
+);
+/** 🔥 Préparation au poids du corps proposée avec le rappel exigeant. */
+const prepOf = computed(() =>
+  demandingOf.value && setLeg.value ? warmupPrepText(warmupPrepFor(setLeg.value.exercise_id)) : undefined,
 );
 /** Case FAITE touchée : la fenêtre s’ouvre sur CETTE série, préremplie, pour la corriger
  *  ou la retirer (avant, on ne pouvait que la retirer). */

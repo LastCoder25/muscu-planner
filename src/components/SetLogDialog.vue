@@ -22,6 +22,9 @@
       <!-- 🛡️ Exo exigeant : un rappel discret avant la première série du jour. -->
       <p v-if="demanding" class="sl-demanding" data-test="demanding-hint">
         <span>🛡️ Quelques reps lentes avant, garde 2-3 reps en réserve.</span>
+        <span v-if="prep" class="sl-prep" data-test="prep-hint">
+          🔥 Pour arriver chaud, sans toucher à la charge : 1 série de chacun : {{ prep }}.
+        </span>
         <button type="button" class="sl-demanding-off" @click="emit('mute-demanding')">
           Ne plus me le rappeler
         </button>
@@ -203,6 +206,8 @@ const props = defineProps<{
   dayCount?: { label: string; done: number; cap: number; over: boolean } | null;
   /** Rappel « exo exigeant » à afficher (1re série du jour, réglage allumé). */
   demanding?: boolean;
+  /** Exos de préparation conseillés avant (texte prêt à afficher), avec le rappel exigeant. */
+  prep?: string;
   initialReps?: number;
   initialWeight?: number | null;
   initialAssisted?: boolean;
@@ -307,6 +312,10 @@ function save() {
   background: var(--surface-2);
   font-size: 13px;
   line-height: 1.35;
+}
+.sl-prep {
+  flex-basis: 100%;
+  color: var(--dim);
 }
 .sl-demanding-off {
   min-height: 44px;
