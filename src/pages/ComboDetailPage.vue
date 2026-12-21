@@ -61,6 +61,9 @@
         />
       </div>
 
+      <!-- 💡 Ma journée (défi « par groupe ») : la part du jour, répartie sur des exos précis. -->
+      <ComboDayPlan v-if="isGroupMode && c.status === 'active'" :combo="c" @add="(l: ComboLeg) => openSet(l, 1)" />
+
       <!-- 🧩 Défi « par groupe » : un bloc par groupe (jauge + exos au menu, sans cible par exo). -->
       <ComboGroupBlock
         v-if="isGroupMode"
@@ -356,6 +359,7 @@ import ComboSetHistory from '@/components/ComboSetHistory.vue';
 import HoldSetEditor from '@/components/HoldSetEditor.vue';
 import ComboLegHead from '@/components/ComboLegHead.vue';
 import ComboGroupBlock from '@/components/ComboGroupBlock.vue';
+import ComboDayPlan from '@/components/ComboDayPlan.vue';
 import ComboSwapSheet from '@/components/ComboSwapSheet.vue';
 import {
   logicalToday,
