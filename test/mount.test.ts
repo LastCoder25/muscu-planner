@@ -4066,6 +4066,59 @@ describe('🐺🏚️ les plateaux de la tanière et des ruines se montent', () 
     useXpFx().dismiss();
   }, 30_000);
 
+  it('🎾 une séance de tennis saisie ramène aux tuiles du hub (pas au formulaire)', async () => {
+    // Signalé : « quand je saisis une activité, ça reste à l'endroit où j'étais ». Le cross-training
+    // remettait le hub sur ses tuiles, pas « Enregistrer une séance » : le formulaire restait ouvert.
+    const { default: TennisPage } = await import('@/pages/TennisPage.vue');
+    const { useXpFx } = await import('@/composables/useXpFx');
+    useXpFx().dismiss();
+    let avant = { retour: false, tuiles: true };
+    let apres = { retour: true, tuiles: false };
+    const etat = (host: HTMLElement) => ({
+      retour: !!host.querySelector('.back-b'),
+      tuiles: !!host.querySelector('.tiles'),
+    });
+    expect(
+      await mountIt(
+        TennisPage,
+        {},
+        undefined,
+        async () => {
+          const { useAuthStore } = await import('@/stores/auth');
+          const { useTennisStore } = await import('@/stores/tennis');
+          (useAuthStore() as unknown as { user: unknown }).user = { id: 'me' };
+          const t = useTennisStore() as unknown as {
+            logs: unknown[];
+            addLog: (u: string, log: { ended_at: string }) => Promise<void>;
+          };
+          t.addLog = async (_u, log) => {
+            t.logs = [{ id: 'l1', performed_at: log.ended_at, payload: log }, ...t.logs];
+          };
+        },
+        '/tennis',
+        undefined,
+        async (host) => {
+          const tuile = [...host.querySelectorAll('button.tile')].find((b) =>
+            (b.textContent ?? '').includes('Enregistrer une séance'),
+          ) as HTMLElement;
+          tuile.click();
+          await nextTick();
+          avant = etat(host);
+          const save = [...host.querySelectorAll('q-btn')].find(
+            (b) => b.getAttribute('label') === 'Enregistrer la séance',
+          ) as HTMLElement;
+          save.click();
+          await new Promise((r) => setTimeout(r, 0));
+          await nextTick();
+          apres = etat(host);
+        },
+      ),
+    ).toBeNull();
+    expect(avant).toEqual({ retour: true, tuiles: false }); // le formulaire est bien ouvert
+    expect(apres).toEqual({ retour: false, tuiles: true }); // et l'enregistrement ramène aux tuiles
+    useXpFx().dismiss();
+  }, 30_000);
+
   it('🎯 la séance générée du Défi 360 se monte (anneaux d’XP branchés au setup)', async () => {
     // Éprouve le SETUP : useProgress et useXpFx instanciés, imports résolus. L'animation
     // elle-même se joue après l'enregistrement des séries — hors de portée d'un montage.

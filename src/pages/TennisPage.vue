@@ -519,6 +519,9 @@ async function saveSession() {
     logMinutes.value = 0;
     logRpe.value = null;
     logComment.value = '';
+    // Séance enregistrée → retour aux tuiles du hub, comme le cross-training (v1.412.0) : le
+    // formulaire restait ouvert, prêt à saisir la même séance une seconde fois.
+    action.value = null;
   } catch (e) {
     $q.notify({ type: 'negative', message: e instanceof Error ? e.message : 'Échec.' });
   } finally {
