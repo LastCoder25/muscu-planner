@@ -3,14 +3,6 @@
     <div class="head">
       <div class="head-left">
         <h1 class="p-title font-display">Challenges</h1>
-        <button
-          v-if="mode === 'solo'"
-          class="head-rank"
-          aria-label="Voir mes succès"
-          @click="tab = 'ach'"
-        >
-          <span class="head-lvl font-display">Niv. {{ xpInfo.level }}</span>
-        </button>
       </div>
       <div class="head-actions">
         <q-btn
@@ -1452,25 +1444,6 @@ onMounted(async () => {
   gap: 6px;
   flex: none;
   margin-left: auto;
-}
-.head-rank {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  flex: none;
-}
-/* Niv. N : une pastille jaune (le bouton laissait le noir par défaut sur fond sombre). */
-.head-lvl {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 13px;
-  font-weight: 700;
 }
 .p-title {
   font-size: 28px;
