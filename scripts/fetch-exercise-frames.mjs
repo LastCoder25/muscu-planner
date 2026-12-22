@@ -147,6 +147,8 @@ const MAP = {
   ex_chinup: 'Chin-Up',
   ex_pullup_neutral: 'V-Bar_Pullup',
   ex_pullup_wide: 'Wide-Grip_Rear_Pull-Up',
+  ex_goblet_squat_db: 'Goblet_Squat',
+  ex_trapbar_hinge: 'Trap_Bar_Deadlift',
 };
 // Usage ciblé : `node scripts/fetch-exercise-frames.mjs ex_a ex_b` ne retélécharge que ces exos.
 const ONLY = new Set(process.argv.slice(2));

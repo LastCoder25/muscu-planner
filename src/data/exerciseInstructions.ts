@@ -169,6 +169,78 @@ const EXERCISE_INSTRUCTIONS: Record<string, ExerciseGuide> = {
     ],
     tip: 'Trop dur ? Pose les genoux au sol.',
   },
+  ex_crunch: {
+    steps: [
+      'Allongé sur le dos, genoux fléchis, pieds au sol, mains près des tempes.',
+      'Enroule les épaules vers le bassin en expirant, le bas du dos reste au sol.',
+      'Marque un temps en haut, puis redescends en contrôlant.',
+    ],
+    tip: 'Ne tire pas sur la nuque : le regard vise le plafond.',
+  },
+  ex_mountain_climbers: {
+    steps: [
+      'Position de planche, mains sous les épaules, corps aligné.',
+      'Ramène un genou vers la poitrine, puis change de jambe en rythme.',
+      'Garde le bassin bas et le ventre serré.',
+    ],
+    tip: 'Trop dur ? Va plus lentement, une jambe à la fois.',
+  },
+  ex_jump_rope: {
+    steps: [
+      'Tiens les poignées à hauteur de hanches, coudes près du corps.',
+      'Fais tourner la corde avec les poignets, pas avec les bras.',
+      'Saute à peine, sur l’avant des pieds, et réceptionne en douceur.',
+    ],
+    tip: 'Pas de corde ? Mime le geste, c’est le même effort.',
+  },
+  ex_pushup_knees: {
+    steps: [
+      'Mains un peu plus larges que les épaules, genoux au sol, corps droit des genoux à la tête.',
+      'Descends la poitrine vers le sol, coudes à ~45°.',
+      'Pousse pour remonter sans creuser le dos.',
+    ],
+    tip: 'Quand 15 répétitions sont faciles, passe aux pompes complètes.',
+  },
+  ex_burpees: {
+    steps: [
+      'Debout, accroupis-toi et pose les mains au sol.',
+      'Envoie les pieds en arrière en planche, poitrine proche du sol.',
+      'Ramène les pieds sous toi, puis saute en tendant les bras.',
+    ],
+    tip: 'Va à ton rythme : mieux vaut peu de burpees propres que beaucoup bâclés.',
+  },
+  ex_high_knees: {
+    steps: [
+      'Debout, pieds largeur de hanches, buste droit.',
+      'Cours sur place en montant les genoux à hauteur de hanches.',
+      'Balance les bras en opposition, atterris sur l’avant des pieds.',
+    ],
+    tip: 'Trop dur ? Marche en montant les genoux, sans sauter.',
+  },
+  ex_jumping_jacks: {
+    steps: [
+      'Debout, pieds joints, bras le long du corps.',
+      'Saute en écartant les pieds et en levant les bras au-dessus de la tête.',
+      'Resaute pour revenir en position de départ, en rythme.',
+    ],
+    tip: 'Trop dur ? Écarte un pied après l’autre, sans sauter.',
+  },
+  ex_squat_jump: {
+    steps: [
+      'Pieds largeur d’épaules, descends en squat, buste droit.',
+      'Pousse fort dans le sol et saute le plus haut possible.',
+      'Réceptionne les genoux fléchis, en douceur, puis enchaîne.',
+    ],
+    tip: 'Pas de verrouillage des genoux à la réception.',
+  },
+  ex_wall_sit: {
+    steps: [
+      'Dos plaqué au mur, pieds un pas devant, largeur de hanches.',
+      'Descends jusqu’à ce que les cuisses soient à l’horizontale, genoux au-dessus des chevilles.',
+      'Tiens la position en respirant calmement.',
+    ],
+    tip: 'Les mains restent sur les cuisses ou croisées, pas appuyées dessus.',
+  },
   ex_diamond_pushup: {
     steps: [
       'Mains rapprochées sous la poitrine, index et pouces formant un losange.',

@@ -26,6 +26,8 @@ const EXERCISE_IMAGES: Record<string, string> = {
   ex_face_pull: '/exercises/ex_face_pull.jpg',
   ex_front_raise: '/exercises/ex_front_raise.jpg',
   ex_glute_bridge: '/exercises/ex_glute_bridge.jpg',
+  ex_goblet_squat_db: '/exercises/ex_goblet_squat_db.jpg',
+  ex_trapbar_hinge: '/exercises/ex_trapbar_hinge.jpg',
   ex_glute_machine: '/exercises/ex_glute_machine.jpg',
   ex_hammer_curl: '/exercises/ex_hammer_curl.jpg',
   ex_hanging_leg_raise: '/exercises/ex_hanging_leg_raise.jpg',
