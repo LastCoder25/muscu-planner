@@ -422,7 +422,7 @@
               <button class="c3-stop" :title="comboStop.ok" @click="confirmStopCombo">🗑</button>
             </div>
             <!-- Barre de 0 à 100 % en deux zones (secondaire / objectif). -->
-            <ComboProgressBar :pace="pace" :slices="slices" thin />
+            <ComboProgressBar :pace="pace" :slices="slices" :off="offFlags" :today-off="todayOff" thin />
           </div>
           <div class="c3-cta-row q-mb-sm">
             <!-- La séance générée est calée sur des cibles PAR EXO : pas encore en mode groupe. -->
@@ -737,7 +737,9 @@ import {
   comboCompleteInTime,
   type ComboLeg,
   type ComboSet,
+  comboOffFlags,
 } from '@/lib/combo';
+import { isOffDay } from '@/lib/comboOffDays';
 import { logicalToday } from '@/lib/challenges';
 import { comboRepeatInput, lastRepeatable, repeatBlocker } from '@/lib/comboRepeat';
 import {
@@ -941,6 +943,10 @@ const pace = computed(() =>
   activeCombo.value ? comboPace(activeCombo.value, logicalToday()) : NO_PACE,
 );
 const slices = computed(() => (activeCombo.value ? comboSlices(activeCombo.value) : []));
+const offFlags = computed(() => (activeCombo.value ? comboOffFlags(activeCombo.value) : []));
+const todayOff = computed(() =>
+  activeCombo.value ? isOffDay(activeCombo.value, logicalToday()) : false,
+);
 
 // Détail d'une série affiché DANS sa cellule jaune : « 12×15kg » (ou « 12 » au poids
 // du corps, « 12·a » si assisté). Vide si la série n'existe pas encore.

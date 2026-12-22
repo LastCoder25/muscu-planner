@@ -27,6 +27,13 @@
         class="cpb-late"
         :style="{ left: bar.fill + '%', width: bar.late + '%' }"
       />
+      <span
+        v-for="o in bar.offCells"
+        :key="o.from"
+        class="cpb-off"
+        :style="{ left: o.from + '%', width: o.to - o.from + '%' }"
+        title="Jour indisponible"
+      />
       <i v-for="t in bar.ticks" :key="t" class="cpb-tick" :style="{ left: t + '%' }" />
       <i
         v-if="bar.mark !== null"
@@ -35,9 +42,11 @@
         :title="`Pour être dans les temps : ${pace.onTimePct}%`"
       />
       <span v-if="slices?.length" class="cpb-nums" aria-hidden="true">
-        <span v-for="(s, i) in slices" :key="i" class="cpb-cell">
-          <b v-if="s.full" class="cpb-done">✓</b>
-          <b v-else-if="s.left > 0" class="cpb-num">{{ s.left }}</b>
+        <span v-for="(s, i) in cells" :key="i" class="cpb-cell">
+          <template v-if="s">
+            <b v-if="s.full" class="cpb-done">✓</b>
+            <b v-else-if="s.left > 0" class="cpb-num">{{ s.left }}</b>
+          </template>
         </span>
       </span>
     </div>
@@ -48,10 +57,28 @@
 import { computed } from 'vue';
 import { comboBar, type ComboPace, type ComboSlice } from '@/lib/combo';
 
-const props = defineProps<{ pace: ComboPace; thin?: boolean; slices?: ComboSlice[] }>();
-const bar = computed(() => comboBar(props.pace));
+const props = defineProps<{
+  pace: ComboPace;
+  thin?: boolean;
+  slices?: ComboSlice[];
+  /** Le calendrier entier (`comboOffFlags`) : `true` = jour indisponible, gardé en rouge. */
+  off?: boolean[];
+  /** Aujourd'hui est un jour indisponible : pas de tranche « du jour ». */
+  todayOff?: boolean;
+}>();
+const bar = computed(() => comboBar(props.pace, props.off, props.todayOff));
+/** Une case par jour de la frise : `null` pour un jour indisponible (rouge, sans chiffre). */
+const cells = computed<(ComboSlice | null)[]>(() => {
+  const s = props.slices ?? [];
+  if (!bar.value.offCells.length || !props.off) return s;
+  let k = 0;
+  return props.off.map((o) => (o ? null : (s[k++] ?? null)));
+});
+const offCount = computed(() => bar.value.offCells.length);
 const label = computed(() => {
-  const base = `Avancement du défi, ${bar.value.ticks.length + 1} jours`;
+  const base =
+    `Avancement du défi, ${bar.value.ticks.length + 1} jours` +
+    (offCount.value ? `, dont ${offCount.value} indisponible${offCount.value > 1 ? 's' : ''}` : '');
   const left = (props.slices ?? []).reduce((a, s) => a + s.left, 0);
   return left > 0
     ? `${base}, ${left} série${left > 1 ? 's' : ''} restante${left > 1 ? 's' : ''}`
@@ -77,7 +104,8 @@ const label = computed(() => {
 }
 .cpb-fill,
 .cpb-late,
-.cpb-today {
+.cpb-today,
+.cpb-off {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -93,6 +121,15 @@ const label = computed(() => {
    encore remplie), pour dire « c'est ce créneau-là qu'il faut faire aujourd'hui ». */
 .cpb-today {
   background: color-mix(in srgb, var(--accent) 34%, var(--surface-2));
+}
+/* 🟥 Jour indisponible : rouge hachuré, sans chiffre, par-dessus piste et remplissage. */
+.cpb-off {
+  z-index: 1;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--d4) 80%, var(--bg)) 0 5px,
+    color-mix(in srgb, var(--d4) 55%, var(--bg)) 5px 10px
+  );
 }
 /* Frontières de jours : un trait sombre fin par-dessus remplissage et rose. */
 .cpb-tick {

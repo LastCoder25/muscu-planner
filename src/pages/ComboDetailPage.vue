@@ -16,7 +16,7 @@
         </div>
         <div class="hc-week">📅 Semaine du {{ comboWeek }}</div>
         <!-- Barre de 0 à 100 % : avancement, retard (rose) et repère « dans les temps ». -->
-        <ComboProgressBar :pace="pace" :slices="slices" />
+        <ComboProgressBar :pace="pace" :slices="slices" :off="offFlags" :today-off="todayOff" />
         <div v-if="notStarted" class="not-started">
           <span>📅</span>
           <span
@@ -352,7 +352,9 @@ import {
   comboCompleteInTime,
   type ComboLeg,
   type ComboSet,
+  comboOffFlags,
 } from '@/lib/combo';
+import { isOffDay } from '@/lib/comboOffDays';
 import { comboSlot } from '@/data/combo';
 import ComboProgressBar from '@/components/ComboProgressBar.vue';
 import ComboTimeBubbles from '@/components/ComboTimeBubbles.vue';
@@ -496,6 +498,8 @@ const startTxt = computed(() => (c.value ? startLabel(c.value.start_date, logica
 const pace = computed(() => (c.value ? comboPace(c.value, logicalToday()) : NO_PACE));
 // Seulement en cours : sur un défi arrêté, ces séries ne sont plus à faire.
 const slices = computed(() => (c.value?.status === 'active' ? comboSlices(c.value) : []));
+const offFlags = computed(() => (c.value ? comboOffFlags(c.value) : []));
+const todayOff = computed(() => (c.value ? isOffDay(c.value, logicalToday()) : false));
 const onTimePct = computed(() => pace.value.onTimePct);
 const showOnTime = computed(() => pace.value.showPace);
 const onTimeState = computed(() => pace.value.state);

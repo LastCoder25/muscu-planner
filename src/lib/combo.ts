@@ -13,7 +13,7 @@ import { bodyweightLoad } from './bodyweightLoad';
 import { holdLoadable } from './loadedHold';
 import { addDaysUtcIso } from './startDate';
 import { COMBO_SLOTS, comboSlot, comboSlotRank, swapSlotsOf } from '@/data/combo';
-import { activeDayCount, activeElapsed } from '@/lib/comboOffDays';
+import { activeDayCount, activeElapsed, comboDates, offDaysOf } from '@/lib/comboOffDays';
 import type { Level, Objective, SportPractice } from './types';
 import type { ComboChestRecord } from './comboChest';
 import {
@@ -955,17 +955,63 @@ export interface ComboBarState {
   ticks: number[];
   /** Le jour en cours, en tranche teintée [de, à] en % (null : pas commencé, ou défi d'un jour). */
   today: { from: number; to: number } | null;
+  /** 🟥 Les jours INDISPONIBLES gardés dans la frise (v1.418.0) : une case rouge sans chiffre chacune. */
+  offCells: { from: number; to: number }[];
 }
-export function comboBar(pace: ComboPace): ComboBarState {
-  const fill = Math.max(0, Math.min(100, pace.donePct));
-  const late = Math.max(0, Math.min(100 - fill, pace.latePct));
+/** Les jours du calendrier du défi, `true` = indisponible (dans l'ordre, du premier au dernier). */
+export function comboOffFlags(c: ComboChallenge): boolean[] {
+  const off = new Set(offDaysOf(c).map((o) => o.date));
+  return comboDates(c).map((d) => off.has(d));
+}
+/** 🎨 `off` = le calendrier entier (`comboOffFlags`) : la barre garde TOUS les jours, les jours
+ *  indisponibles y sont des cases rouges, et l'avancement (compté sur les jours actifs) est reporté
+ *  sur les seules cases actives. Sans `off` (ou aucun jour indisponible) : la barre d'avant. */
+export function comboBar(pace: ComboPace, off?: readonly boolean[], todayOff = false): ComboBarState {
+  const fillA = Math.max(0, Math.min(100, pace.donePct));
+  const lateA = Math.max(0, Math.min(100 - fillA, pace.latePct));
   const n = Math.max(1, Math.round(pace.days));
-  const ticks = Array.from({ length: n - 1 }, (_, i) => ((i + 1) / n) * 100);
+  const hasOff = !!off && off.some(Boolean) && off.length > n;
+  if (!hasOff) {
+    const ticks = Array.from({ length: n - 1 }, (_, i) => ((i + 1) / n) * 100);
+    const today =
+      n > 1 && pace.day >= 1 && pace.day <= n
+        ? { from: ((pace.day - 1) / n) * 100, to: (pace.day / n) * 100 }
+        : null;
+    return { fill: fillA, late: lateA, mark: pace.showMark ? pace.onTimePct : null, ticks, today, offCells: [] };
+  }
+  const N = off.length;
+  const act: number[] = [];
+  off.forEach((o, i) => {
+    if (!o) act.push(i);
+  });
+  const A = act.length;
+  // Une part (0..100) comptée sur les jours actifs → sa place sur la frise complète.
+  const toCal = (pct: number): number => {
+    const a = (Math.max(0, Math.min(100, pct)) / 100) * A;
+    const k = Math.min(A, Math.floor(a + 1e-9));
+    const frac = a - k;
+    if (k >= A) return 100;
+    if (frac < 1e-9) return k === 0 ? 0 : ((act[k - 1]! + 1) / N) * 100;
+    return ((act[k]! + frac) / N) * 100;
+  };
+  const fill = toCal(fillA);
+  const late = Math.max(0, toCal(fillA + lateA) - fill);
+  const ticks = Array.from({ length: N - 1 }, (_, i) => ((i + 1) / N) * 100);
+  const idx = pace.day >= 1 && pace.day <= A ? act[pace.day - 1]! : -1;
   const today =
-    n > 1 && pace.day >= 1 && pace.day <= n
-      ? { from: ((pace.day - 1) / n) * 100, to: (pace.day / n) * 100 }
-      : null;
-  return { fill, late, mark: pace.showMark ? pace.onTimePct : null, ticks, today };
+    !todayOff && N > 1 && idx >= 0 ? { from: (idx / N) * 100, to: ((idx + 1) / N) * 100 } : null;
+  const offCells: { from: number; to: number }[] = [];
+  off.forEach((o, i) => {
+    if (o) offCells.push({ from: (i / N) * 100, to: ((i + 1) / N) * 100 });
+  });
+  return {
+    fill,
+    late,
+    mark: pace.showMark ? toCal(pace.onTimePct) : null,
+    ticks,
+    today,
+    offCells,
+  };
 }
 
 /** Séries qu'il reste à faire sur tout le défi. Un objectif en reps ou en durée est converti :
