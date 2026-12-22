@@ -6681,4 +6681,30 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
     ).toBeNull();
     expect(out).toContain('data-test="group-note"');
   }, 30_000);
+
+  it('ComboOffDays : aujourd’hui indisponible → un bouton pour rouvrir le jour (v1.423.0)', async () => {
+    const { logicalToday } = await import('@/lib/challenges');
+    const today = logicalToday();
+    const combo = {
+      id: 'off-1',
+      name: 'Défi 360',
+      start_date: today,
+      duration_days: 7,
+      status: 'active',
+      config: { mode: 'group', off_days: [{ date: today, mode: 'spread' }] },
+      legs: [],
+    };
+    let out = '';
+    expect(
+      await mountIt(
+        (await import('@/components/ComboOffDays.vue')).default,
+        { combo },
+        undefined,
+        undefined,
+        '/',
+        (h) => (out = h),
+      ),
+    ).toBeNull();
+    expect(out).toContain('data-test="offday-reopen"');
+  }, 30_000);
 });

@@ -6,9 +6,19 @@
       <span>Un jour indisponible ?</span>
       <span v-if="declared.length" class="cod-count" data-test="offdays-count">{{ declared.length }}</span>
     </button>
-    <p v-if="todayOff" class="cod-today" data-test="offdays-today">
-      🛋️ Aujourd’hui est un jour indisponible : rien à faire, profite.
-    </p>
+    <div v-if="todayOff" class="cod-today" data-test="offdays-today">
+      <p>🛋️ Aujourd’hui est un jour indisponible : rien à faire, profite.</p>
+      <!-- 🔓 v1.423.0 : finalement on peut s'entraîner → un toucher rouvre le jour (objectifs d'origine). -->
+      <button
+        type="button"
+        class="cod-reopen"
+        :disabled="busy"
+        data-test="offday-reopen"
+        @click="remove(logicalToday())"
+      >
+        🔓 Finalement, je peux m’entraîner
+      </button>
+    </div>
 
     <q-dialog v-model="open" position="bottom">
       <q-card class="cod-card" data-test="offdays-sheet">
@@ -76,7 +86,7 @@
         </template>
 
         <template v-if="declared.length">
-          <div class="cod-lbl">Déjà déclarés</div>
+          <div class="cod-lbl">Déjà déclarés · rouvre un jour si tu peux finalement t’entraîner</div>
           <ul class="cod-list">
             <li v-for="o in declared" :key="o.date" class="cod-row">
               <span class="cod-rd">{{ label(o.date) }}</span>
@@ -87,7 +97,7 @@
                 :data-test="'offremove-' + o.date"
                 @click="remove(o.date)"
               >
-                Retirer
+                🔓 Rouvrir
               </button>
             </li>
           </ul>
@@ -168,7 +178,7 @@ async function confirm() {
 async function remove(date: string) {
   await apply(
     declared.value.filter((o) => o.date !== date),
-    'Jour remis : objectifs et rythme d’origine.',
+    'Jour rouvert : objectifs et rythme d’origine.',
   );
 }
 </script>
@@ -195,6 +205,21 @@ async function remove(date: string) {
   margin: 8px 0 0;
   font-size: 13px;
   color: var(--dim);
+  p {
+    margin: 0 0 6px;
+  }
+}
+.cod-reopen {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent, #ffd23f);
+  background: transparent;
+  color: var(--accent, #ffd23f);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 }
 .cod-count {
   min-width: 20px;
