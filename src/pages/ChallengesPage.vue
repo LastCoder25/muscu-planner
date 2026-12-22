@@ -6,28 +6,6 @@
       </div>
       <div class="head-actions">
         <q-btn
-          v-if="mode === 'solo'"
-          flat
-          round
-          dense
-          class="hit44"
-          icon="insights"
-          aria-label="Stats & succès"
-        >
-          <q-menu anchor="bottom right" self="top right">
-            <q-list style="min-width: 160px">
-              <q-item v-close-popup clickable @click="tab = 'exos'">
-                <q-item-section avatar><q-icon name="bar_chart" /></q-item-section>
-                <q-item-section>Exercices</q-item-section>
-              </q-item>
-              <q-item v-close-popup clickable @click="tab = 'ach'">
-                <q-item-section avatar><q-icon name="emoji_events" /></q-item-section>
-                <q-item-section>Succès</q-item-section>
-              </q-item>
-            </q-list>
-          </q-menu>
-        </q-btn>
-        <q-btn
           no-caps
           unelevated
           color="primary"
@@ -59,6 +37,12 @@
       >
         {{ t.label }}
       </button>
+    </div>
+    <!-- 📊 Stats & succès : en pastilles sous les onglets (v1.421.0) — l'icône de l'en-tête faisait passer
+         les actions sous le titre en Solo seulement, l'en-tête n'était pas le même d'un mode à l'autre. -->
+    <div v-if="mode === 'solo' && LIST_TABS.includes(tab)" class="stat-chips">
+      <button class="stat-chip" data-test="chip-exos" @click="tab = 'exos'">📊 Exercices</button>
+      <button class="stat-chip" data-test="chip-ach" @click="tab = 'ach'">🏆 Succès</button>
     </div>
     <!-- Retour à la liste depuis Exercices / Succès -->
     <button
@@ -1428,7 +1412,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap; /* 344 px : les actions passent sous le titre plutôt que de recouvrir le niveau */
+  flex-wrap: nowrap; /* même en-tête dans les 3 modes : titre + « Nouveau », une seule ligne */
   gap: 8px 12px;
   margin: 4px 0 14px;
 }
@@ -1444,6 +1428,23 @@ onMounted(async () => {
   gap: 6px;
   flex: none;
   margin-left: auto;
+}
+.stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -6px 0 14px;
+}
+.stat-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
 }
 .p-title {
   font-size: 28px;
