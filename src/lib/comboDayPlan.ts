@@ -65,7 +65,7 @@ export function comboDayPlan(
   const cap = comboDayCap(c);
 
   // 1. Part EXACTE de chaque groupe (fractionnaire) et ce qu'il peut encore recevoir.
-  const rows = comboGoals(c)
+  const all = comboGoals(c)
     .filter((g) => g.legs.length)
     .map((g) => {
       const doneToday = g.legs.reduce((a, l) => a + doneOn(l, today), 0);
@@ -74,8 +74,8 @@ export function comboDayPlan(
       let room = Math.min(g.target - before, COMBO_QUOTA_MAX_SETS);
       if (cap !== null) room = Math.min(room, cap);
       return { g, doneToday, ideal, room, need: 0 };
-    })
-    .filter((r) => r.ideal > EPS && r.room > 0);
+    });
+  const rows = all.filter((r) => r.ideal > EPS && r.room > 0);
 
   // 2. LE TOTAL EST ARRONDI UNE SEULE FOIS (v1.414.0 ; signalé : « 16 séries conseillées pour 13 par jour
   // + 2 de la veille »). Arrondir chaque groupe à l'entier supérieur ajoutait jusqu'à une série par
@@ -96,6 +96,22 @@ export function comboDayPlan(
     if (!next) break;
     next.need += 1;
     left -= 1;
+  }
+
+  // 2 bis. LES SÉRIES « EN PLUS » RÉDUISENT LE TOTAL DU JOUR (v1.421.0 ; demandé : « réduis aussi le
+  // total du jour »). Une série faite aujourd'hui dans un groupe qui n'avait aucune part (déjà en avance),
+  // ou au-delà de la part d'un groupe, vaut pour la journée : elle retire une série à celui des autres
+  // groupes qui en a le plus à faire (jamais sous ce qui y est déjà fait).
+  let credit =
+    all.filter((r) => !rows.includes(r)).reduce((a, r) => a + r.doneToday, 0) +
+    rows.reduce((a, r) => a + Math.max(0, r.doneToday - r.need), 0);
+  while (credit > 0) {
+    const next = rows
+      .filter((r) => r.need > r.doneToday)
+      .sort((a, b) => b.need - b.doneToday - (a.need - a.doneToday))[0];
+    if (!next) break;
+    next.need -= 1;
+    credit -= 1;
   }
 
   // 3. Les exos de chaque groupe.

@@ -193,3 +193,26 @@ describe('le plan suit ce qui est fait (v1.420.0)', () => {
     expect(p.items.find((i) => i.leg.exercise_id === 'b')).toBeUndefined();
   });
 });
+
+describe('les séries en plus réduisent le total du jour (v1.421.0)', () => {
+  it('une série dans un groupe sans part aujourd’hui retire une série ailleurs', () => {
+    // pecs en avance (7 séries faites la veille, objectif 14 sur 7 jours) : aucune part ; dos : 2 par jour.
+    const base = (extra: string[]) =>
+      combo(
+        [
+          { slot: 'triceps', target: 14 },
+          { slot: 'biceps', target: 14 },
+        ],
+        [leg('t', 'triceps', [D1, D1, D1, D1, D1, D1, ...extra]), leg('b1', 'biceps'), leg('b2', 'biceps')],
+      );
+    const sans = comboDayPlan(base([]), D2)!;
+    const avec = comboDayPlan(base([D2]), D2)!;
+    expect(sans.total).toBe(4);
+    expect(avec.total).toBe(3);
+    expect(avec.items.some((i) => i.leg.exercise_id === 't')).toBe(false);
+  });
+  it('sans rien de plus, le total ne bouge pas', () => {
+    const c = combo([{ slot: 'triceps', target: 14 }], [leg('a', 'triceps', [D2]), leg('b', 'triceps')]);
+    expect(comboDayPlan(c, D2)!.total).toBe(4);
+  });
+});
