@@ -112,8 +112,30 @@ export function comboDayPlan(
       const { leg } = order[k % order.length]!;
       share.set(leg.exercise_id, (share.get(leg.exercise_id) ?? 0) + 1);
     }
+    // 🔄 LE PLAN SUIT CE QUI EST FAIT (v1.420.0 ; demandé : « si je fais une série d'un exo qui n'est pas
+    // listé, le bouton doit le prendre en compte »). Une série faite sur un exo hors plan, ou au-delà de
+    // sa part, vient en déduction de la part du groupe : elle apparaît dans la liste (cochée) et ce qu'il
+    // reste à faire fond d'autant — en commençant par les exos les moins prioritaires. Le total du jour
+    // ne bouge pas (la part du groupe reste la même).
+    const final = new Map<string, number>();
     for (const { leg } of order) {
-      const sets = share.get(leg.exercise_id);
+      const p = share.get(leg.exercise_id) ?? 0;
+      const d = doneOn(leg, today);
+      if (p || d) final.set(leg.exercise_id, Math.max(p, d));
+    }
+    let excess = [...final.values()].reduce((a, n) => a + n, 0) - need;
+    for (const { leg } of [...order].reverse()) {
+      if (excess <= 0) break;
+      const n = final.get(leg.exercise_id);
+      if (n === undefined) continue;
+      const cut = Math.min(excess, n - doneOn(leg, today));
+      if (cut > 0) {
+        final.set(leg.exercise_id, n - cut);
+        excess -= cut;
+      }
+    }
+    for (const { leg } of order) {
+      const sets = final.get(leg.exercise_id);
       if (!sets) continue;
       items.push({
         leg,

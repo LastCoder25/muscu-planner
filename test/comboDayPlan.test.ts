@@ -164,3 +164,32 @@ describe('le total est arrondi une seule fois (v1.414.0)', () => {
     expect(p.groups.every((g) => g.need <= 5)).toBe(true);
   });
 });
+
+describe('le plan suit ce qui est fait (v1.420.0)', () => {
+  const g = [{ slot: 'triceps', target: 14 }];
+  it('une série sur un exo hors plan est listée, cochée, et fait fondre le reste', () => {
+    // Jour 1 : part = 2 séries (1 sur a, 1 sur b). On fait 1 série sur c, hors plan.
+    const c = combo(g, [leg('a', 'triceps'), leg('b', 'triceps'), leg('c', 'triceps', [D1])]);
+    const p = comboDayPlan(c, D1)!;
+    expect(p.total).toBe(2);
+    expect(p.done).toBe(1);
+    const row = (id: string) => p.items.find((i) => i.leg.exercise_id === id);
+    expect(row('c')).toMatchObject({ sets: 1, done: 1 });
+    // Il ne reste qu'UNE série à faire en tout sur a et b.
+    const left = p.items.reduce((acc, i) => acc + (i.sets - i.done), 0);
+    expect(left).toBe(1);
+  });
+  it('part du groupe atteinte avec des exos hors plan : plus rien à faire', () => {
+    const c = combo(g, [leg('a', 'triceps'), leg('b', 'triceps'), leg('c', 'triceps', [D1, D1])]);
+    const p = comboDayPlan(c, D1)!;
+    expect(p.done).toBe(2);
+    expect(p.items.reduce((acc, i) => acc + (i.sets - i.done), 0)).toBe(0);
+    expect(p.items.map((i) => i.leg.exercise_id)).toEqual(['c']);
+  });
+  it('au-delà de sa part, un exo du plan garde ses séries faites', () => {
+    const c = combo(g, [leg('a', 'triceps', [D1, D1]), leg('b', 'triceps')]);
+    const p = comboDayPlan(c, D1)!;
+    expect(p.items.find((i) => i.leg.exercise_id === 'a')).toMatchObject({ sets: 2, done: 2 });
+    expect(p.items.find((i) => i.leg.exercise_id === 'b')).toBeUndefined();
+  });
+});
