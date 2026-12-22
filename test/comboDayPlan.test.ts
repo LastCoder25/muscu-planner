@@ -107,3 +107,60 @@ describe('pas de plan', () => {
     expect(comboDayPlan(combo([{ slot: 'triceps', target: 14 }], legs, {}, 'done'), D1)).toBeNull();
   });
 });
+
+describe('le total est arrondi une seule fois (v1.414.0)', () => {
+  // 4 groupes de 5 séries sur 7 jours : 0,71 par groupe et par jour → 2,86 au total, soit 3.
+  // Arrondi groupe par groupe, chacun passait à 1 : 4 séries conseillées pour 3 dues.
+  const quatre = combo(
+    ['pull', 'hinge', 'biceps', 'triceps'].map((slot) => ({ slot, target: 5 })),
+    ['pull', 'hinge', 'biceps', 'triceps'].map((slot) => leg('ex_' + slot, slot)),
+  );
+  it('3 séries dues = 3 conseillées, pas une par groupe', () => {
+    expect(comboDayPlan(quatre, D1)!.total).toBe(3);
+  });
+  it('la série en plus va au groupe qui a le plus de retard', () => {
+    const c = combo(
+      [
+        { slot: 'pull', target: 6 },
+        { slot: 'hinge', target: 5 },
+        { slot: 'biceps', target: 5 },
+        { slot: 'triceps', target: 1 },
+      ],
+      ['pull', 'hinge', 'biceps', 'triceps'].map((slot) => leg('ex_' + slot, slot)),
+    );
+    // 0,86 + 0,71 + 0,71 + 0,14 = 2,43 → 3 séries, aux trois plus gros restes.
+    expect(setsOf(c, D1)).toEqual({ ex_pull: 1, ex_hinge: 1, ex_biceps: 1 });
+  });
+  it('un groupe en avance ne retire rien aux autres', () => {
+    const c = combo(
+      [
+        { slot: 'pull', target: 7 },
+        { slot: 'hinge', target: 7 },
+      ],
+      [leg('ex_pull', 'pull', [D1, D1, D1]), leg('ex_hinge', 'hinge')],
+    );
+    expect(setsOf(c, D2)).toEqual({ ex_hinge: 2 });
+  });
+  it('un groupe en avance à reste fractionnaire ne mange pas la série d’un autre', () => {
+    // pull : 5×2÷7 = 1,43 dû, 2 déjà faites → en avance de 0,57 ; hinge : 1,43 dû → 2 ce soir.
+    const c = combo(
+      [
+        { slot: 'pull', target: 5 },
+        { slot: 'hinge', target: 5 },
+      ],
+      [leg('ex_pull', 'pull', [D1, D1]), leg('ex_hinge', 'hinge')],
+    );
+    expect(setsOf(c, D2)).toEqual({ ex_hinge: 2 });
+  });
+  it('le retard de la veille s’ajoute au quota : 13 par jour + 2 de la veille = 15', () => {
+    // 91 séries sur 7 jours = 13 par jour, réparties sur 7 groupes de 13. Jour 2, 11 séries faites
+    // le jour 1 (2 de moins que les 13 dus) : il en est dû 26 − 11 = 15.
+    const slots = ['push', 'pull', 'squat', 'hinge', 'core', 'biceps', 'triceps'];
+    const legs = slots.map((slot, i) => leg('ex_' + slot, slot, i < 4 ? [D1, D1] : [D1]));
+    const c = combo(slots.map((slot) => ({ slot, target: 13 })), legs);
+    // 4×2 + 3×1 = 11 faites hier. Chaque groupe doit 13×2/7 = 3,71 ce soir.
+    const p = comboDayPlan(c, D2)!;
+    expect(p.total).toBe(15);
+    expect(p.groups.every((g) => g.need <= 5)).toBe(true);
+  });
+});

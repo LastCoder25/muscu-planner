@@ -3,8 +3,8 @@
 // aucun quota par exo n'existait (`comboDayQuota` les écarte). Le mode « par exercice » a déjà son
 // quota dans la préparation de séance.
 //
-// RÈGLE : un groupe doit avoir fait `ceil(objectif × jours écoulés ÷ durée)` séries ce soir. La part
-// du jour = cela, moins les séries faites AVANT aujourd'hui — donc STABLE pendant la journée (elle ne
+// RÈGLE : un groupe doit avoir fait `objectif × jours écoulés ÷ durée` séries ce soir. La part du jour
+// = cela, moins les séries faites AVANT aujourd'hui — donc STABLE pendant la journée (elle ne
 // fond pas à mesure qu'on s'exécute : on coche, on ne recalcule pas). Bornée par ce qui reste de
 // l'objectif du groupe, par `COMBO_QUOTA_MAX_SETS` (le surplus de retard reste pour demain, comme le
 // quota par exo) et par le plafond du jour du défi s'il existe.
@@ -48,6 +48,8 @@ export interface DayPlan {
   done: number;
 }
 
+/** Tolérance des flottants (7 × 3 ÷ 7 ne doit pas valoir 3,0000000000000004). */
+const EPS = 1e-9;
 const doneOn = (leg: ComboLeg, day: string) => legSets(leg).filter((s) => s.date === day).length;
 
 /** Le plan du jour, ou `null` : pas un défi « par groupe », pas actif, pas commencé, ou rien à faire. */
@@ -61,17 +63,45 @@ export function comboDayPlan(
   if (pace.day <= 0) return null;
   const cap = comboDayCap(c);
 
+  // 1. Part EXACTE de chaque groupe (fractionnaire) et ce qu'il peut encore recevoir.
+  const rows = comboGoals(c)
+    .filter((g) => g.legs.length)
+    .map((g) => {
+      const doneToday = g.legs.reduce((a, l) => a + doneOn(l, today), 0);
+      const before = g.done - doneToday;
+      const ideal = (g.target * pace.day) / pace.days - before;
+      let room = Math.min(g.target - before, COMBO_QUOTA_MAX_SETS);
+      if (cap !== null) room = Math.min(room, cap);
+      return { g, doneToday, ideal, room, need: 0 };
+    })
+    .filter((r) => r.ideal > EPS && r.room > 0);
+
+  // 2. LE TOTAL EST ARRONDI UNE SEULE FOIS (v1.414.0 ; signalé : « 16 séries conseillées pour 13 par jour
+  // + 2 de la veille »). Arrondir chaque groupe à l'entier supérieur ajoutait jusqu'à une série par
+  // groupe. Puis on le répartit : d'abord la partie entière de chaque groupe, et chaque série restante
+  // va au groupe qui a le plus de retard (plus grand reste), dans la limite de ce qu'il peut recevoir.
+  let left = Math.min(
+    rows.reduce((a, r) => a + r.room, 0),
+    Math.ceil(rows.reduce((a, r) => a + r.ideal, 0) - EPS),
+  );
+  for (const r of rows) {
+    r.need = Math.min(r.room, Math.floor(r.ideal + EPS));
+    left -= r.need;
+  }
+  while (left > 0) {
+    const next = rows
+      .filter((r) => r.need < r.room)
+      .sort((a, b) => b.ideal - b.need - (a.ideal - a.need))[0];
+    if (!next) break;
+    next.need += 1;
+    left -= 1;
+  }
+
+  // 3. Les exos de chaque groupe.
   const items: DayPlanItem[] = [];
   const groups: DayPlanGroup[] = [];
-  for (const g of comboGoals(c)) {
-    if (!g.legs.length) continue;
-    const doneToday = g.legs.reduce((a, l) => a + doneOn(l, today), 0);
-    const before = g.done - doneToday;
-    const owed = Math.ceil((g.target * pace.day) / pace.days) - before;
-    let need = Math.min(owed, g.target - before, COMBO_QUOTA_MAX_SETS);
-    if (cap !== null) need = Math.min(need, cap);
+  for (const { g, doneToday, need } of rows) {
     if (need <= 0) continue;
-
     // Les moins travaillés d'abord (séries d'avant aujourd'hui), à égalité l'ordre du défi.
     const order = g.legs
       .map((leg, i) => ({ leg, i, past: legSets(leg).length - doneOn(leg, today) }))
