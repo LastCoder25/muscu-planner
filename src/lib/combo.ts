@@ -13,6 +13,7 @@ import { bodyweightLoad } from './bodyweightLoad';
 import { holdLoadable } from './loadedHold';
 import { addDaysUtcIso } from './startDate';
 import { COMBO_SLOTS, comboSlot, comboSlotRank, swapSlotsOf } from '@/data/combo';
+import { activeDayCount, activeElapsed } from '@/lib/comboOffDays';
 import type { Level, Objective, SportPractice } from './types';
 import type { ComboChestRecord } from './comboChest';
 import {
@@ -172,6 +173,10 @@ interface ComboConfig {
    *  = aucune règle (`comboDayRules.ts`). Posés à la création, jamais sur un défi en cours. */
   day_cap?: number | null;
   day_min?: number | null;
+  /** 📅 Jours indisponibles (reporter / annuler), et objectifs d'origine gardés tant qu'un jour est
+   *  annulé : `comboOffDays.ts`. Absents = tous les jours comptent. */
+  off_days?: { date: string; mode: 'skip' | 'spread' }[];
+  base_targets?: { groups?: Record<string, number>; legs?: Record<string, number> } | null;
 }
 
 // Reps supposées par série pour l'estimation du volume planifié (prime de bouclage).
@@ -913,9 +918,9 @@ export const NO_PACE: ComboPace = {
 
 export function comboPace(c: ComboChallenge, today: string): ComboPace {
   const donePct = Math.max(0, Math.min(100, comboProgressPct(c)));
-  const jours = Math.max(1, c.duration_days);
-  const ms = Date.parse(`${today}T00:00:00Z`) - Date.parse(`${c.start_date}T00:00:00Z`);
-  const ecoules = today < c.start_date ? 0 : Math.round(ms / 86400000) + 1;
+  // 📅 Les jours indisponibles sortent du calendrier : on compte les jours ACTIFS (`comboOffDays`).
+  const jours = activeDayCount(c);
+  const ecoules = activeElapsed(c, today);
   const onTimePct = Math.round((Math.max(0, Math.min(jours, ecoules)) / jours) * 100);
   // ⚠️ LE PREMIER JOUR, PERSONNE N'EST EN RETARD (audit 2026-10-15) : « en retard » à
   // l'ouverture d'un défi tout neuf décourage pour rien. Le trait de l'attendu reste (il dit
@@ -987,7 +992,7 @@ export interface ComboSlice {
  *  barre étant une moyenne par objectif, ce n'est pas « telle série de tel exo » : c'est le
  *  volume qu'il reste, découpé comme la barre. Pur. */
 export function comboSlices(c: ComboChallenge): ComboSlice[] {
-  const n = Math.max(1, Math.round(c.duration_days));
+  const n = activeDayCount(c);
   const filled = (Math.max(0, Math.min(100, comboProgressPct(c))) / 100) * n;
   const empty = Array.from({ length: n }, (_, i) => Math.max(0, Math.min(1, i + 1 - filled)));
   const total = empty.reduce((a, e) => a + e, 0);
@@ -1514,9 +1519,7 @@ export const COMBO_QUOTA_MAX_SETS = 5;
 /** Jours écoulés depuis le début du défi, aujourd'hui compris (0 avant le départ, jamais
  *  au-delà de la durée). Même règle que `comboPace`. */
 function comboDaysElapsed(c: ComboChallenge, today: string): number {
-  if (today < c.start_date) return 0;
-  const ms = Date.parse(`${today}T00:00:00Z`) - Date.parse(`${c.start_date}T00:00:00Z`);
-  return Math.min(Math.max(1, c.duration_days), Math.round(ms / 86400000) + 1);
+  return activeElapsed(c, today);
 }
 
 /** 🎯 « MON QUOTA DU JOUR » : par exo, ce qu'il manque pour être DANS LES TEMPS ce soir —
@@ -1530,7 +1533,7 @@ export function comboDayQuota(
   objective?: Objective | null,
 ): Record<string, number> {
   const out: Record<string, number> = {};
-  const jours = Math.max(1, c.duration_days);
+  const jours = activeDayCount(c);
   const elapsed = comboDaysElapsed(c, today);
   if (elapsed <= 0) return out;
   // (Mode groupe : les exos n'ont pas de cible → `leg.target <= 0` les écarte, aucun quota.)

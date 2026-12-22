@@ -22,6 +22,7 @@ import {
   type ComboLeg,
 } from '@/lib/combo';
 import { comboDayCap } from '@/lib/comboDayRules';
+import { isOffDay } from '@/lib/comboOffDays';
 
 interface DayPlanItem {
   leg: ComboLeg;
@@ -60,7 +61,7 @@ export function comboDayPlan(
 ): DayPlan | null {
   if (c.status !== 'active' || comboMode(c) !== 'group') return null;
   const pace = comboPace(c, today);
-  if (pace.day <= 0) return null;
+  if (pace.day <= 0 || isOffDay(c, today)) return null; // jour indisponible : rien à conseiller
   const cap = comboDayCap(c);
 
   // 1. Part EXACTE de chaque groupe (fractionnaire) et ce qu'il peut encore recevoir.

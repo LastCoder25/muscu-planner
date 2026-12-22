@@ -446,6 +446,8 @@
               @click="exportCombo"
             />
           </div>
+          <!-- 📅 Jours indisponibles (reporter / annuler), tous modes. -->
+          <ComboOffDays :combo="activeCombo" />
           <!-- 💡 Ma journée : la même tuile que sur la fiche du défi (on consulte souvent son 360 ICI). -->
           <ComboDayPlan
             v-if="isGroupCombo && activeCombo.status === 'active'"
@@ -651,6 +653,7 @@ import ComboProgressBar from '@/components/ComboProgressBar.vue';
 import ComboTimeBubbles from '@/components/ComboTimeBubbles.vue';
 import ComboGroupBlock from '@/components/ComboGroupBlock.vue';
 import ComboDayPlan from '@/components/ComboDayPlan.vue';
+import ComboOffDays from '@/components/ComboOffDays.vue';
 import HoldLestStepper from '@/components/HoldLestStepper.vue';
 import HoldTimerButton from '@/components/HoldTimerButton.vue';
 import ComboChestView from '@/components/ComboChestView.vue';

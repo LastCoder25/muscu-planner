@@ -28,6 +28,7 @@ import { logicalToday } from '@/lib/challenges';
 import type { ComboChestRecord } from '@/lib/comboChest';
 import { useAuthStore } from '@/stores/auth';
 import { createLatestWriter } from '@/lib/latestWriter';
+import { applyOffDays, type OffDay } from '@/lib/comboOffDays';
 
 /** Durée du halo sur la série qu'on vient de faire. */
 const FLASH_MS = 2200;
@@ -302,6 +303,22 @@ export const useComboStore = defineStore('combo', () => {
     await persistLegs(id, legs);
   }
 
+  /** 📅 Déclare les jours indisponibles du défi (reporter / annuler) : la liste, ET les objectifs
+   *  recalculés depuis ceux d'origine (`applyOffDays`) — config et exos partent dans UNE écriture. */
+  async function setOffDays(id: string, offDays: OffDay[]) {
+    const c = list.value.find((x) => x.id === id);
+    if (!c) return;
+    const { config, legs } = applyOffDays(c, offDays);
+    await legsWriter.idle(id);
+    const { error } = await supabase
+      .from('combo_challenges')
+      .update({ config, legs, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) throw error;
+    c.config = config;
+    c.legs = legs;
+  }
+
   async function setStatus(id: string, status: 'active' | 'done' | 'abandoned') {
     const { error } = await supabase.from('combo_challenges').update({ status }).eq('id', id);
     if (error) throw error;
@@ -384,6 +401,7 @@ export const useComboStore = defineStore('combo', () => {
     updateHoldSet,
     setWeight,
     setStatus,
+    setOffDays,
     remove,
   };
 });

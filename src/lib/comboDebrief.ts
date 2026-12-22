@@ -29,6 +29,7 @@ import {
 } from '@/lib/combo';
 import type { ComboChallenge } from '@/lib/combo';
 import { comboDayMin, dayMinMet } from '@/lib/comboDayRules';
+import { offDaysOf } from '@/lib/comboOffDays';
 import {
   bestOfFamily,
   exerciseInterest,
@@ -256,7 +257,9 @@ export function comboDebrief(c: ComboChallenge): ComboDebrief | null {
   const totals = days.map((d) => d.total);
   const activeDays = totals.filter((n) => n > 0).length;
   const dayMin = comboDayMin(c);
-  days.forEach((d) => (d.metMin = dayMinMet(d.total, dayMin)));
+  // Un jour indisponible est EXCUSÉ : il compte comme tenu (le minimum ne s'y applique pas).
+  const off = new Set(offDaysOf(c).map((o) => o.date));
+  days.forEach((d) => (d.metMin = dayMinMet(d.total, dayMin) || (dayMin !== null && off.has(d.date))));
   const peak = Math.max(...totals);
   const peakDay = totals.indexOf(peak);
   const peakShare = peak / total;

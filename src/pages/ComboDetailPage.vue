@@ -61,6 +61,9 @@
         />
       </div>
 
+      <!-- 📅 Jours indisponibles (reporter / annuler), tous modes. -->
+      <ComboOffDays :combo="c" />
+
       <!-- 💡 Ma journée (défi « par groupe ») : la part du jour, répartie sur des exos précis. -->
       <ComboDayPlan v-if="isGroupMode && c.status === 'active'" :combo="c" @add="(l: ComboLeg) => openSet(l, 1)" />
 
@@ -360,6 +363,7 @@ import HoldSetEditor from '@/components/HoldSetEditor.vue';
 import ComboLegHead from '@/components/ComboLegHead.vue';
 import ComboGroupBlock from '@/components/ComboGroupBlock.vue';
 import ComboDayPlan from '@/components/ComboDayPlan.vue';
+import ComboOffDays from '@/components/ComboOffDays.vue';
 import ComboSwapSheet from '@/components/ComboSwapSheet.vue';
 import {
   logicalToday,
