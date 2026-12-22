@@ -1100,7 +1100,8 @@ export function activeDaysOf(ch: Challenge): number {
 
 // Matériel qui ajoute une CHARGE externe (≠ structurel : pullup_bar, dip_station,
 // bench, rack ne portent pas de charge → poids du corps).
-const LOADED_EQUIPMENT = ['barbell', 'trap_bar', 'dumbbells', 'kettlebell', 'machine', 'cable'];
+// (`ez_bar` y manquait : un curl barre EZ était traité « poids du corps » — option « assisté » absurde, rep sans le facteur de charge.)
+const LOADED_EQUIPMENT = ['barbell', 'ez_bar', 'trap_bar', 'dumbbells', 'kettlebell', 'machine', 'cable'];
 
 /** Exo INTRINSÈQUEMENT assisté (variante « (élastique) » : tractions/dips assistés).
  *  Détecté par le nom → sa rep vaut moins (comme une rep « assisté » cochée), et on

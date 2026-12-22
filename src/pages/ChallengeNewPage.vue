@@ -75,6 +75,18 @@
             🎾 Tennis
           </button>
         </div>
+        <!-- 🏠 Seulement ce que je peux faire avec MON matériel (comme les choix du Défi 360). -->
+        <button
+          v-if="ownedAtoms.size"
+          type="button"
+          class="mine-chip"
+          :class="{ on: mineOnly }"
+          :aria-pressed="mineOnly"
+          data-test="mine-only"
+          @click="mineOnly = !mineOnly"
+        >
+          🏠 Mon matériel
+        </button>
         <div v-if="muscleFocus" class="focus-chip">
           <span
             >⚖️ Pour combler : <b>{{ muscleFocus }}</b></span
@@ -910,6 +922,14 @@ const muscleFocus = ref(typeof route.query.muscle === 'string' ? route.query.mus
 const exFilter = ref<'all' | ChallengeLane>(
   muscleFocus.value ? 'muscu' : route.query.lane === 'tennis' ? 'tennis' : 'all',
 );
+// 🏠 « Mon matériel » : allumée par défaut dès que le profil déclare du matériel (sans matériel déclaré,
+// on ne cache rien : tout serait exclu sauf le poids du corps). Un exo est faisable si TOUS ses atomes
+// requis sont possédés — la règle du Défi 360 et des générateurs.
+const ownedAtoms = computed(() => new Set<string>(profileStore.profile?.available_equipment ?? []));
+const mineOnly = ref(true);
+function canDo(e: ExerciseRow): boolean {
+  return !mineOnly.value || !ownedAtoms.value.size || (e.equipment_required ?? []).every((r) => ownedAtoms.value.has(r));
+}
 const FOCUS_RANK = { primary: 2, secondary: 1 } as const;
 function focusRank(e: ExerciseRow): number {
   const role = muscleFocus.value ? muscleRole(e, muscleFocus.value) : null;
@@ -925,6 +945,7 @@ const filteredLib = computed(() => {
       !HIDDEN_EX_IDS.has(e.id) &&
       exoSelectable(availOf(e)) &&
       !exFull(e) &&
+      canDo(e) &&
       (!muscleFocus.value || focusRank(e) > 0) &&
       (exFilter.value === 'all' || exLane(e) === exFilter.value),
   );
@@ -1501,6 +1522,25 @@ onMounted(async () => {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+}
+.mine-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 8px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--dim);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mine-chip.on {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  color: var(--text);
 }
 .exf.on {
   border-color: var(--accent);

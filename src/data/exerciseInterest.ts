@@ -127,7 +127,7 @@ export const interestKindOf = (id: string): InterestKind =>
   DIFFICULTY_FAMILIES.has(variantFamilyKey(id)) ? 'difficulty' : 'load';
 /** La légende affichée sous les étoiles. */
 export const INTEREST_LEGEND: Record<InterestKind, string> = {
-  difficulty: '★ = difficulté, de la plus facile (★) à la plus dure (★★★)',
+  difficulty: '★ = difficulté, de la plus facile (★ vert) à la plus dure (★★★ rouge)',
   load: '★ = marge de progression en charge',
 };
 
@@ -136,6 +136,13 @@ export const exerciseInterest = (id: string): Interest | null => INTEREST[id] ??
 /** L'exo de référence (★★★) de la famille d'un exo, s'il y en a une. */
 export const bestOfFamily = (id: string): { id: string; name: string } | null =>
   BEST[variantFamilyKey(id)] ?? null;
+
+/** 🚦 LA COULEUR DES ÉTOILES (v1.416.0 ; demandé : « 1 étoile en vert, 2 en orange, 3 en rouge, pour montrer
+ *  l'intensité »). Seulement pour les familles dont les étoiles disent la DIFFICULTÉ : sur les autres,
+ *  3 étoiles = la meilleure marge de progression, et un rouge y dirait « danger » à tort. */
+export type InterestTone = 'easy' | 'medium' | 'hard';
+export const interestTone = (id: string, n: Interest): InterestTone | null =>
+  interestKindOf(id) === 'difficulty' ? (n === 1 ? 'easy' : n === 2 ? 'medium' : 'hard') : null;
 
 export const interestStars = (n: Interest): string => '★'.repeat(n) + '☆'.repeat(3 - n);
 

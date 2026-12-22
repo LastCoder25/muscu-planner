@@ -49,6 +49,7 @@
         <span
           v-if="s.interest"
           class="fam-interest"
+          :class="interestTone(s.id, s.interest) ? 'tone-' + interestTone(s.id, s.interest) : ''"
           :title="`${s.interest} étoile${s.interest > 1 ? 's' : ''} sur 3 — ${legend}`"
           :aria-label="`Intérêt ${s.interest} sur 3`"
           :data-test="`interest-${s.id}`"
@@ -69,6 +70,7 @@ import {
   INTEREST_LEGEND,
   interestKindOf,
   interestStars,
+  interestTone,
   type Interest,
 } from '@/data/exerciseInterest';
 
@@ -253,6 +255,16 @@ const open = ref(props.selected.some((id) => props.steps.some((s) => s.id === id
   font-size: 11px;
   letter-spacing: 1px;
   white-space: nowrap;
+}
+/* 🚦 Difficulté : vert (facile) · orange · rouge (dur). Les étoiles restent comptées, la couleur n'est qu'un plus. */
+.fam-interest.tone-easy {
+  color: var(--d1);
+}
+.fam-interest.tone-medium {
+  color: var(--d3);
+}
+.fam-interest.tone-hard {
+  color: var(--d4);
 }
 .fam-chip {
   flex: none;

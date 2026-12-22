@@ -598,6 +598,14 @@ describe('prime par format (anti-abus durée)', () => {
   });
 });
 
+describe('barre EZ = matériel chargé (v1.416.0)', () => {
+  it('un curl barre EZ n’est pas « poids du corps » : pas d’option assisté, rep chargée', () => {
+    expect(isBodyweightExercise(['ez_bar'], 'Curl barre EZ')).toBe(false);
+    expect(isBodyweightExercise(['ez_bar', 'bench'], 'Barre EZ au front')).toBe(false);
+    expect(repWeightFromExercise([], ['ez_bar'])).toBe(0.75);
+  });
+});
+
 describe('repWeightFromExercise', () => {
   it('isolation poids du corps = 0,6 ; composé = 1,0 ; composé chargé ≈ 1,63', () => {
     expect(repWeightFromExercise([], [])).toBe(0.6); // mollets (1 muscle, BW)

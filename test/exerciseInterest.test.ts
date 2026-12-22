@@ -98,3 +98,18 @@ describe('le conseil du bilan', () => {
     expect(tip(combo([leg('ex_glute_bridge', 'hinge', 5), leg('ex_glute_bridge_single', 'hinge', 5)]))).toBeUndefined();
   });
 });
+
+describe('🚦 couleur des étoiles (v1.416.0)', () => {
+  it('familles « difficulté » : 1 vert, 2 orange, 3 rouge', async () => {
+    const { interestTone } = await import('@/data/exerciseInterest');
+    expect(interestTone('ex_pushup_knees', 1)).toBe('easy');
+    expect(interestTone('ex_pushup', 2)).toBe('medium');
+    expect(interestTone('ex_pushup_archer', 3)).toBe('hard');
+    expect(interestTone('ex_plank', 2)).toBe('medium');
+  });
+  it('familles « charge » : aucune couleur (3 étoiles = le meilleur choix, pas un danger)', async () => {
+    const { interestTone } = await import('@/data/exerciseInterest');
+    expect(interestTone('ex_hip_thrust', 3)).toBeNull();
+    expect(interestTone('ex_glute_bridge', 1)).toBeNull();
+  });
+});
