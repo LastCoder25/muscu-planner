@@ -446,6 +446,12 @@
               @click="exportCombo"
             />
           </div>
+          <!-- 💡 Ma journée : la même tuile que sur la fiche du défi (on consulte souvent son 360 ICI). -->
+          <ComboDayPlan
+            v-if="isGroupCombo && activeCombo.status === 'active'"
+            :combo="activeCombo"
+            @add="(l: ComboLeg) => openSet(l, 1)"
+          />
           <!-- 🧩 Défi « par groupe » : un bloc par groupe musculaire (jauge + exos au menu). -->
           <ComboGroupBlock
             v-if="isGroupCombo"
@@ -644,6 +650,7 @@ import { useQuasar } from 'quasar';
 import ComboProgressBar from '@/components/ComboProgressBar.vue';
 import ComboTimeBubbles from '@/components/ComboTimeBubbles.vue';
 import ComboGroupBlock from '@/components/ComboGroupBlock.vue';
+import ComboDayPlan from '@/components/ComboDayPlan.vue';
 import HoldLestStepper from '@/components/HoldLestStepper.vue';
 import HoldTimerButton from '@/components/HoldTimerButton.vue';
 import ComboChestView from '@/components/ComboChestView.vue';
