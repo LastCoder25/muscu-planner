@@ -4,7 +4,7 @@
     <figure v-for="(src, i) in photos" :key="src" class="rff-photo">
       <img :src="src" width="640" height="427" :alt="`Le geste en photo ${i + 1}`" />
     </figure>
-    <p class="rff-tip">La photo montre le geste : prenez vos objets à la place des haltères.</p>
+    <p v-if="stayStrongTip(moveKey)" class="rff-tip">{{ stayStrongTip(moveKey) }}</p>
   </div>
   <!-- Sinon, le geste en deux dessins : « départ » puis « le mouvement ». Des traits épais et un seul
        personnage de profil, pour se lire d'un coup d'œil et sans salle de sport en décor. -->
@@ -29,7 +29,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { stayStrongPhotos } from '@/data/stayStrongPhotos';
+import { stayStrongPhotos, stayStrongTip } from '@/data/stayStrongPhotos';
 import { stayStrongPose } from '@/data/stayStrongPoses';
 import type { Place } from '@/data/stayStrong';
 

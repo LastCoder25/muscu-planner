@@ -9,7 +9,7 @@ const MAP = {
   squat: ['Goblet_Squat', [0, 1]],
   push: ['Incline_Push-Up', [1, 0]],
   row: ['One-Arm_Dumbbell_Row', [0, 1]],
-  hinge: ['Kettlebell_Dead_Clean', [0]],
+  hinge: ['Stiff-Legged_Dumbbell_Deadlift', [1]],
   press: ['Standing_Dumbbell_Press', [0, 1]],
   carry: ['Farmers_Walk', [1]],
   bridge: ['Butt_Lift_Bridge', [0, 1]],
