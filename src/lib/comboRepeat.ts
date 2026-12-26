@@ -134,6 +134,21 @@ function legShare(l: ComboLeg): number {
 
 /** Le dernier défi, en choix de l'écran de création. `available` = les exos qu'on peut encore
  *  prendre (dans la bibliothèque et libres de tout challenge). Pur ; ne modifie pas `last`. */
+/** « Épaules & mollets » (défis d'avant la v1.426.0) se reprend en deux groupes, selon le muscle. */
+function currentSlot(l: ComboLeg): string {
+  if (l.slot !== 'shoulders') return l.slot;
+  return l.muscle_primary === 'mollets' ? 'calves' : 'delts';
+}
+
+/** Séries d'un groupe à reprendre. Un ancien groupe scindé partage son objectif au prorata de
+ *  ses exercices. */
+function groupTarget(last: ComboChallenge, slot: string, legs: ComboLeg[]): number {
+  const from = legs[0]!.slot;
+  const old = last.config?.groups?.find((g) => g.slot === from)?.target ?? 1;
+  const share = from === slot ? 1 : legs.length / last.legs.filter((l) => l.slot === from).length;
+  return Math.max(1, Math.round(old * share));
+}
+
 export function comboRepeatDraft(last: ComboChallenge, available: ReadonlySet<string>): RepeatDraft {
   const mode = comboMode(last);
   const missing: string[] = [];
@@ -143,7 +158,8 @@ export function comboRepeatDraft(last: ComboChallenge, available: ReadonlySet<st
       missing.push(l.exercise_name);
       continue;
     }
-    bySlot.set(l.slot, [...(bySlot.get(l.slot) ?? []), l]);
+    const slot = currentSlot(l);
+    bySlot.set(slot, [...(bySlot.get(slot) ?? []), l]);
   }
   const picks: Record<string, RepeatPick> = {};
   for (const [slot, legs] of bySlot) {
@@ -151,7 +167,7 @@ export function comboRepeatDraft(last: ComboChallenge, available: ReadonlySet<st
     const firstLoaded = legs.find((l) => !legIsHold(l));
     const weight = firstLoaded ? legLastWeight(firstLoaded) : null;
     if (mode === 'group') {
-      const target = Math.max(1, last.config?.groups?.find((g) => g.slot === slot)?.target ?? 1);
+      const target = groupTarget(last, slot, legs);
       picks[slot] = { exercise_ids: ids, target, setsTarget: target, weight_kg: weight, count_mode: 'sets' };
       continue;
     }

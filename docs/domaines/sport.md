@@ -587,3 +587,5 @@ entrée plus récente marquée « SOURCE DE VÉRITÉ ».
 - **🙈 SAISON MASQUÉE (v1.424.1 ; demandé : « cache les trucs de saisons »)**. `SEASON_VISIBLE = false` (`src/lib/season.ts`) retire la tuile de l’accueil, seule entrée vers `/season`. Page, calcul et tests restent.
 
 - **🏋️ ÉPAULES AU DÉFI 360 DÉBUTANT (v1.425.0 ; signalé)**. `suggestFullBodyPlan` désactivait « Épaules & mollets » pour un débutant : tous les groupes sont désormais proposés à tous les niveaux, le niveau ne règle que le volume. `alternateMuscles` présélectionne un exo d’épaules avant un mollet. Les défis déjà lancés ne changent pas.
+
+- **🏋️🦶 ÉPAULES ET MOLLETS SÉPARÉS (v1.426.0 ; demandé)**. Deux emplacements `delts` et `calves` ; `shoulders` passe dans `LEGACY_SLOTS` (les défis en cours se lisent comme avant, avec leur repère d’équilibre). `comboRepeatDraft` range les exos d’un ancien défi dans les deux nouveaux et partage l’objectif du groupe au prorata des exos. `alternateMuscles` (v1.425.0) retiré.

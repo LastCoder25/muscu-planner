@@ -33,7 +33,6 @@ import {
   comboBonusXp,
   comboXpByDay,
   suggestFullBodyPlan,
-  alternateMuscles,
   comboMuscleInZone,
   comboEmphasis,
   objectiveToGoal,
@@ -448,17 +447,6 @@ describe('suggestFullBodyPlan (volume + variété, full-body)', () => {
     const plan = suggestFullBodyPlan('debutant', 'moderate', 'high', SLOTS);
     for (const slot of SLOTS) expect(bySlot(plan, slot.key).active, slot.key).toBe(true);
     expect(bySlot(plan, 'shoulders').weeklySets).toBeGreaterThan(0);
-  });
-
-  it('épaules & mollets : la présélection alterne, épaules d’abord', () => {
-    const e = (id: string, muscle_primary: string) => ({ id, muscle_primary });
-    const list = [e('m1', 'mollets'), e('m2', 'mollets'), e('e1', 'épaules')];
-    expect(alternateMuscles(list, ['épaules', 'mollets']).map((x) => x.id)).toEqual([
-      'e1',
-      'm1',
-      'm2',
-    ]);
-    expect(alternateMuscles(list, ['mollets']).map((x) => x.id)).toEqual(['m1', 'm2']);
   });
 
   it('un accessoire suit la variété (curl + curl marteau) ; essentiel > accessoire (volume)', () => {

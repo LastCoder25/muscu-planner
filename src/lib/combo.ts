@@ -1905,20 +1905,6 @@ export function comboMuscleInZone(muscle: string | null | undefined, zone: Combo
   return zone === 'haut' ? !BAS_MUSCLES.has(m) : !HAUT_MUSCLES.has(m);
 }
 
-/** Un emplacement à plusieurs muscles (« Épaules & mollets ») alterne les muscles dans l'ordre
- *  annoncé : la présélection commence par les épaules, puis un mollet, jamais deux mollets
- *  d'office. L'ordre à l'intérieur d'un muscle (favoris d'abord) ne change pas. Pur. */
-export function alternateMuscles<T extends { muscle_primary?: string | null }>(
-  items: readonly T[],
-  muscles: readonly string[],
-): T[] {
-  const queues = muscles.map((m) => items.filter((e) => e.muscle_primary === m));
-  const out: T[] = [];
-  for (let i = 0; queues.some((q) => i < q.length); i++)
-    for (const q of queues) if (i < q.length) out.push(q[i]!);
-  return out;
-}
-
 export interface ComboSlotSpec {
   key: string;
   muscles: string[];
@@ -1949,8 +1935,8 @@ const MUSCLE_SLOT: Record<string, string> = {
   lombaires: 'core',
   biceps: 'biceps',
   triceps: 'triceps',
-  épaules: 'shoulders',
-  mollets: 'shoulders',
+  épaules: 'delts',
+  mollets: 'calves',
 };
 // Multiplicateur de volume par emplacement selon l'objectif.
 const GOAL_SLOT_MULT: Record<ComboGoal, Record<string, number>> = {
@@ -1963,7 +1949,8 @@ const GOAL_SLOT_MULT: Record<ComboGoal, Record<string, number>> = {
     core: 1.1,
     biceps: 1.2,
     triceps: 1.2,
-    shoulders: 1.15,
+    delts: 1.15,
+    calves: 1.15,
   },
   // Perf/fonctionnel : chaîne postérieure + gainage + composés ; moins d'isolation.
   perf: {
@@ -1974,7 +1961,8 @@ const GOAL_SLOT_MULT: Record<ComboGoal, Record<string, number>> = {
     core: 1.2,
     biceps: 0.8,
     triceps: 0.8,
-    shoulders: 0.95,
+    delts: 0.95,
+    calves: 0.95,
   },
   balanced: {},
 };

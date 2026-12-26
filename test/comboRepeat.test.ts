@@ -148,6 +148,29 @@ describe('repeatBlocker', () => {
 // ── ✏️ « Ajuster avant » : le dernier défi remis en choix de l'écran de création ─────────────────
 import { comboRepeatDraft } from '@/lib/comboRepeat';
 
+describe('comboRepeatDraft : ancien « Épaules & mollets »', () => {
+  const ALL = new Set(['ex_lat', 'ex_press', 'ex_calf']);
+  const old = (exercise_id: string, muscle_primary: string, target = 3) =>
+    leg({ slot: 'shoulders', exercise_id, exercise_name: exercise_id, muscle_primary, target });
+  const legs = [old('ex_lat', 'épaules'), old('ex_press', 'épaules'), old('ex_calf', 'mollets', 2)];
+
+  it('par exercice : chaque exo rejoint son groupe, avec sa part', () => {
+    const d = comboRepeatDraft(combo({ legs }), ALL);
+    expect(d.picks.shoulders).toBeUndefined();
+    expect(d.picks.delts).toMatchObject({ exercise_ids: ['ex_lat', 'ex_press'], target: 6 });
+    expect(d.picks.calves).toMatchObject({ exercise_ids: ['ex_calf'], target: 2 });
+  });
+
+  it('par groupe : l’objectif se partage au prorata des exercices', () => {
+    const d = comboRepeatDraft(
+      combo({ legs, config: { mode: 'group', groups: [{ slot: 'shoulders', target: 9 }] } }),
+      ALL,
+    );
+    expect(d.picks.delts?.target).toBe(6);
+    expect(d.picks.calves?.target).toBe(3);
+  });
+});
+
 describe('comboRepeatDraft', () => {
   const ALL = new Set(['ex_pushup', 'ex_dips', 'ex_plank', 'ex_row', 'ex_curl']);
   const legs = [

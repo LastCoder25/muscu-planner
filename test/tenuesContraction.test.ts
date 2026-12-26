@@ -19,7 +19,7 @@ const row = (id: string) => sql.split('\n').find((l) => l.includes(`('${id}'`)) 
 const HOLDS: Record<string, [string, string]> = {
   ex_curl_hold: ['biceps', 'biceps'],
   ex_curl_ez_hold: ['biceps', 'biceps'],
-  ex_lateral_raise_hold: ['épaules', 'shoulders'],
+  ex_lateral_raise_hold: ['épaules', 'delts'],
   ex_squat_hold: ['quadriceps', 'squat'],
   ex_farmer_hold: ['dos', 'pull'],
   ex_knee_raise_hold: ['abdominaux', 'core'],
@@ -28,7 +28,7 @@ const HOLDS: Record<string, [string, string]> = {
   ex_pushup_hold: ['pectoraux', 'push'],
   ex_chinup_hold: ['dos', 'pull'],
   ex_dead_hang: ['dos', 'pull'],
-  ex_calf_raise_hold: ['mollets', 'shoulders'],
+  ex_calf_raise_hold: ['mollets', 'calves'],
   ex_glute_bridge_single_hold: ['ischio-jambiers', 'hinge'],
 };
 const IDS = Object.keys(HOLDS);

@@ -191,7 +191,7 @@ describe('⚖️ récap : équilibre du menu d’un groupe', () => {
   const card = (h: HTMLElement, key: string) =>
     h.querySelector<HTMLElement>(`[data-test="balance-${key}"]`);
 
-  it('mode groupe : tirage équilibré sans conseil, mollets absents signalés, rien ailleurs', async () => {
+  it('mode groupe : tirage équilibré sans conseil, épaules et mollets à part, sans repère', async () => {
     const { created, err } = await run(
       async (h) => {
         await click(h, '[data-test="mode-group"]');
@@ -200,17 +200,17 @@ describe('⚖️ récap : équilibre du menu d’un groupe', () => {
         expect(pull.querySelector('[data-test="side-vertical"]')!.textContent).toContain('1 exo');
         expect(pull.querySelector('[data-test="side-horizontal"]')!.textContent).toContain('1 exo');
         expect(pull.querySelector('[data-test="balance-advice"]')).toBeNull();
-        expect(card(h, 'shoulders')!.textContent).toContain('Aucun exercice de mollets au menu');
-        expect(card(h, 'shoulders')!.textContent).toContain('Modifier');
-        expect(card(h, 'push')).toBeNull();
+        // Deux groupes d'un seul muscle : rien à équilibrer à l'intérieur.
+        for (const key of ['shoulders', 'delts', 'calves', 'push']) expect(card(h, key)).toBeNull();
         // Un conseil ne bloque rien : le défi se lance tel quel.
         await click(h, '.foot-bar q-btn');
       },
-      // Mollets hors de ton matériel (sinon la présélection en prend un) : le récap le signale.
-      { lib: lib.map((e) => (e.id === 'ex_calf_raise' ? { ...e, equipment_required: ['machine'] } : e)) },
+      { lib },
     );
     expect(err).toBeNull();
-    expect(created.input.config.mode).toBe('group');
+    const slots = created.input.config.groups.map((g: any) => g.slot);
+    expect(slots).toContain('delts');
+    expect(slots).toContain('calves');
   }, 30_000);
 
   it('zone « haut » ou « bas » : un sens qu’on ne peut pas choisir n’est pas réclamé', async () => {

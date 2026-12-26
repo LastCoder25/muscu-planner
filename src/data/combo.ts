@@ -86,13 +86,23 @@ export const COMBO_SLOTS: ComboSlot[] = [
     essential: false,
     hint: 'Isolation triceps — extensions, barre au front.',
   },
+  // Épaules et mollets sont DEUX groupes (v1.426.0, demandé : « pas du tout le même groupe
+  // musculaire ») : réunis, ils partageaient un volume et les épaules en recevaient peu.
   {
-    key: 'shoulders',
-    label: 'Épaules & mollets',
+    key: 'delts',
+    label: 'Épaules',
     emoji: '🏋️',
-    muscles: ['épaules', 'mollets'],
+    muscles: ['épaules'],
     essential: false,
-    hint: 'Finitions — élévations, mollets.',
+    hint: 'Développés et élévations.',
+  },
+  {
+    key: 'calves',
+    label: 'Mollets',
+    emoji: '🦶',
+    muscles: ['mollets'],
+    essential: false,
+    hint: 'Montées sur la pointe des pieds.',
   },
 ];
 
@@ -107,6 +117,15 @@ const LEGACY_SLOTS: (ComboSlot & { after: string })[] = [
     essential: false,
     hint: 'Isolation bras — curls, extensions.',
     after: 'biceps', // se range là où il vivait : avec les bras
+  },
+  {
+    key: 'shoulders',
+    label: 'Épaules & mollets',
+    emoji: '🏋️',
+    muscles: ['épaules', 'mollets'],
+    essential: false,
+    hint: 'Finitions — élévations, mollets.',
+    after: 'delts',
   },
 ];
 
