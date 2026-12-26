@@ -123,6 +123,10 @@
         <q-btn flat round dense icon="more_vert" aria-label="Menu">
           <q-menu anchor="bottom right" self="top right">
             <q-list class="app-menu" style="min-width: 180px">
+              <q-item v-close-popup clickable @click="goChallenges">
+                <q-item-section avatar><q-icon name="flag" /></q-item-section>
+                <q-item-section>Challenges</q-item-section>
+              </q-item>
               <q-item v-close-popup clickable @click="goHistory">
                 <q-item-section avatar><q-icon name="history" /></q-item-section>
                 <q-item-section>Historique</q-item-section>
@@ -324,6 +328,9 @@ async function goProfile() {
 }
 async function goSettings() {
   await router.push('/settings');
+}
+async function goChallenges() {
+  await router.push('/challenges');
 }
 async function goHistory() {
   await router.push('/history');

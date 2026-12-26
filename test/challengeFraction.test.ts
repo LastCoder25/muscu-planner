@@ -28,7 +28,6 @@ import { CHALLENGE_FORMATS } from '@/data/challengeFormats';
 import { followUpTarget } from '@/lib/repsHabit';
 import { challengeLogEntries } from '@/lib/volume';
 import { doneVolume } from '@/lib/bodyBalance';
-import { defisSummary } from '@/lib/defisHome';
 import { buildFriendFeed } from '@/lib/friendFeed';
 import { REP_XP, XP_MULT } from '@/lib/athlete';
 
@@ -248,9 +247,6 @@ describe('🔁 le format Découverte : rien ne divise par zéro, rien n’est «
     // Des reps faites AUJOURD'HUI ne sont pas un « surplus » sur un objectif de 0.
     expect(challengeLiveBalance(week, D(2))).toBe(0);
     expect(recalibrationSuggestion(week, D(5))).toBeNull();
-  });
-  it('l’accueil ne le compte jamais « à faire aujourd’hui »', () => {
-    expect(defisSummary([week], [], D(4)).dueToday).toBe(0);
   });
   it('aucun succès de complétion (ni terminé ni abandonné), mais ses reps comptent', () => {
     const none = evaluateAchievements([]);

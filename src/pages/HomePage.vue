@@ -242,7 +242,9 @@
                 <span class="wx-row-t font-display"
                   >{{ d.maxC }}° <small>/ {{ d.minC }}°</small></span
                 >
-                <span class="wx-row-r" :class="{ wet: dig(d).rainPct >= 40 }">💧 {{ dig(d).rainPct }}%</span>
+                <span class="wx-row-r" :class="{ wet: dig(d).rainPct >= 40 }"
+                  >💧 {{ dig(d).rainPct }}%</span
+                >
                 <span class="wx-row-w">💨 {{ d.windKmh }}</span>
                 <span class="wx-row-brief">
                   <span class="wx-conf" :class="conf(d.date).level"
@@ -452,99 +454,51 @@
         @click="openPicker"
       />
 
-      <!-- 🔥 LE CENTRE NÉVRALGIQUE (v0.961, demandé par l'utilisateur : « une tuile design
-           relativement grande pour montrer que c'est le centre névralgique de l'app »).
-           ⚠️ Elle REMPLACE le raccourci « Défis » du header : deux chemins vers le même
-           écran, c'est un doublon — et le petit bouton disait « il y a des défis » sans
-           jamais dire LESQUELS ni ce qui appelle aujourd'hui.
-           ⚠️ DEUX CIBLES DISTINCTES : le 360 et les challenges ne mènent pas au même
-           endroit, et les fondre en un seul bouton obligerait à choisir pour le joueur. -->
-      <!-- Pliable, REPLIÉE par défaut (demandé) : repliée, l'en-tête garde le résumé de ce
-           qui compte (avancement du 360, défis à faire aujourd'hui). -->
-      <div class="defis-hub" :class="{ folded: !defisOpen }">
-        <button
-          class="dh-head fold-head"
-          type="button"
-          :aria-expanded="defisOpen"
-          @click="defisOpen = !defisOpen"
-        >
-          <span class="dh-t font-display">🔥 Mes défis</span>
-          <span v-if="!defisOpen" class="fold-sum">{{ defisFoldSummary }}</span>
-          <span class="fold-chev" aria-hidden="true">{{ defisOpen ? '▾' : '▸' }}</span>
-        </button>
-        <div v-if="defisOpen" class="dh-cols">
-          <!-- ⚠️ CHAQUE COLONNE EST UNE CARTE-BOUTON, et elle le DIT : chevron, fond qui
-               répond au doigt, liseré d'accent quand il y a à faire. Sans ça les deux
-               blocs se lisaient comme des panneaux d'information — on ne savait pas qu'on
-               pouvait appuyer, sur la tuile qui est « le centre névralgique de l'app ». -->
-          <button
-            class="dh-col"
-            :class="{ done: !!defis.combo && defis.combo.left === 0, empty: !defis.combo }"
-            type="button"
-            @click="goCombo"
-          >
-            <span class="dh-top">
-              <span class="dh-emo">🎯</span><b class="dh-k">Défi 360</b>
-              <span class="dh-go" aria-hidden="true">›</span>
-            </span>
-            <template v-if="defis.combo">
-              <span class="dh-name">{{ defis.combo.name }}</span>
-              <!-- ⚠️ LE CHIFFRE QU'ON VIENT CHERCHER, EN GROS : il était en gris 11,5 px
-                   SOUS le nom du défi, donc plus petit que son contexte. -->
-              <span class="dh-big font-display">{{ fmtPct(defis.combo.pct) }}<small>%</small></span>
-              <span class="dh-bar" aria-hidden="true"
-                ><i :style="{ width: Math.min(100, defis.combo.pct) + '%' }"
-              /></span>
-              <span class="dh-sub">
-                <template v-if="defis.combo.left">
-                  {{ defis.combo.left }} {{ defis.combo.group ? 'groupe' : 'exo'
-                  }}{{ defis.combo.left > 1 ? 's' : '' }} à travailler
-                </template>
-                <template v-else>tout est au max ✓</template>
-              </span>
-            </template>
-            <template v-else>
-              <span class="dh-big font-display plus">＋</span>
-              <span class="dh-sub">Lance ton Défi 360</span>
-            </template>
-          </button>
-          <button
-            class="dh-col"
-            :class="{ call: defis.dueToday > 0, done: !defis.dueToday, empty: !defis.active }"
-            type="button"
-            @click="goChallenges"
-          >
-            <span class="dh-top">
-              <span class="dh-emo">🏆</span><b class="dh-k">Challenges</b>
-              <span class="dh-go" aria-hidden="true">›</span>
-            </span>
-            <template v-if="defis.active">
-              <span class="dh-name">{{ defis.active }} en cours</span>
-              <span class="dh-big font-display">
-                {{ defis.dueToday || defis.active }}
-                <small>{{
-                  defis.dueToday ? 'à faire' : 'défi' + (defis.active > 1 ? 's' : '')
-                }}</small>
-              </span>
-              <!-- La MÊME barre que le 360, pour que les deux colonnes se comparent : la
-                   part des défis déjà bouclés aujourd'hui. Simple arithmétique sur deux
-                   champs de la lib, pas une règle de plus. -->
-              <span class="dh-bar" aria-hidden="true"
-                ><i :style="{ width: doneTodayPct + '%' }"
-              /></span>
-              <!-- ⚠️ Pas « à faire » deux fois : le gros chiffre le dit déjà, la
-                   sous-ligne QUALIFIE. -->
-              <span class="dh-sub">{{
-                defis.dueToday ? 'objectif du jour' : 'tout est fait ✓'
+      <!-- 🎯 LE DÉFI 360 EN UNE TUILE, sur toute la largeur (demandé). Sans 360 en cours, la même
+           tuile lance sa création. Les challenges sont dans le menu ⋮. -->
+      <button
+        class="home-360"
+        :class="{ empty: comboEmpty }"
+        type="button"
+        data-test="home-360"
+        @click="goCombo"
+      >
+        <span class="h3-ring" aria-hidden="true">
+          <svg viewBox="0 0 36 36">
+            <circle class="h3-track" cx="18" cy="18" r="15.9155" />
+            <circle
+              v-if="combo && combo.pct > 0"
+              class="h3-arc"
+              cx="18"
+              cy="18"
+              r="15.9155"
+              transform="rotate(-90 18 18)"
+              :stroke-dasharray="`${Math.min(100, combo.pct)} 100`"
+            />
+          </svg>
+          <span class="h3-in font-display">
+            <template v-if="combo">{{ fmtPct(combo.pct) }}<small>%</small></template>
+            <template v-else>{{ comboEmpty ? '＋' : '🎯' }}</template>
+          </span>
+        </span>
+        <span class="h3-main">
+          <span class="h3-t font-display">🎯 Défi 360</span>
+          <template v-if="combo">
+            <span class="h3-name">{{ combo.name }}</span>
+            <span class="h3-chips">
+              <span class="h3-chip hot">{{ comboLeftLabel }}</span>
+              <span class="h3-chip">{{
+                combo.daysLeft > 1 ? `${combo.daysLeft} jours restants` : 'Dernier jour'
               }}</span>
-            </template>
-            <template v-else>
-              <span class="dh-big font-display plus">＋</span>
-              <span class="dh-sub">Lance un défi</span>
-            </template>
-          </button>
-        </div>
-      </div>
+            </span>
+          </template>
+          <template v-else-if="comboEmpty">
+            <span class="h3-name">Aucun défi en cours</span>
+            <span class="h3-chips"><span class="h3-chip hot">Lancer un Défi 360</span></span>
+          </template>
+        </span>
+        <span class="h3-go" aria-hidden="true">›</span>
+      </button>
 
       <!-- 🗓️ QUÊTES DE LA SEMAINE (v0.1361) : tous les objectifs, calés sur l'historique, ceux
            de tes sports en tête ; tu fais ceux que tu veux, chaque palier d'objectifs atteints
@@ -866,10 +820,9 @@ import {
 import { useWeatherReliability } from '@/composables/useWeatherReliability';
 import { useFriendBossEntry } from '@/composables/useFriendBossEntry';
 import { LEADS, modelLabel, type Lead } from '@/lib/weatherReliability';
-import { useChallengesStore } from '@/stores/challenges';
 import { logicalToday } from '@/lib/challenges';
 import { isTennisSport } from '@/lib/athlete';
-import { defisSummary } from '@/lib/defisHome';
+import { comboTile } from '@/lib/defisHome';
 import { QUEST_INFO } from '@/lib/weeklyQuests';
 import { useWeeklyQuests } from '@/composables/useWeeklyQuests';
 import { fmtPct } from '@/lib/combo';
@@ -1051,18 +1004,15 @@ function pickPlace(p: WeatherPlace) {
   query.value = '';
   results.value = [];
 }
-const challenges = useChallengesStore();
 const comboStore = useComboStore();
-/** 🔥 Ce que la grande tuile annonce. ⚠️ La règle vit en LIB (`defisSummary`) : l'accueil
- *  connecté n'est vu par aucune porte, donc un `computed` écrit ici ne serait couvert par
- *  rien. Le store du 360 est DÉJÀ chargé par `useProgress` — aucune requête de plus. */
-const defis = computed(() => defisSummary(challenges.list, comboStore.list, logicalToday()));
-/** La part des défis solo déjà bouclés aujourd'hui — de l'arithmétique d'affichage sur
- *  deux champs que la lib rend déjà, pas une règle de plus. Elle donne à la colonne
- *  Challenges la MÊME barre qu'au 360, sans quoi les deux colonnes ne se comparaient pas. */
-const doneTodayPct = computed(() => {
-  const d = defis.value;
-  return d.active ? Math.round(((d.active - d.dueToday) / d.active) * 100) : 0;
+/** 🎯 Le 360 en cours (règle en lib). Le store est déjà chargé par `useProgress`. */
+const combo = computed(() => comboTile(comboStore.list, logicalToday()));
+/** « Aucun 360 » seulement une fois le store chargé : pas d'invitation à créer sur un chargement. */
+const comboEmpty = computed(() => !combo.value && comboStore.loaded);
+const comboLeftLabel = computed(() => {
+  const c = combo.value;
+  if (!c) return '';
+  return `${c.left} ${c.group ? 'groupe' : 'exo'}${c.left > 1 ? 's' : ''} à travailler`;
 });
 const loading = ref(true);
 
@@ -1072,18 +1022,8 @@ const plannedRuns = ref<SavedRunSummary[]>([]);
 // Boss entre amis : chargé en fond, silencieux (la carte n'apparaît que s'il y a du nouveau).
 const bossEntry = useFriendBossEntry();
 const quests = useWeeklyQuests(progress.ready); // 🗓️ 3 objectifs de sport → 2 tickets
-// Défis et quêtes : tuiles pliables, REPLIÉES à chaque ouverture (demandé).
-const defisOpen = ref(false);
+// Quêtes : tuile pliable, REPLIÉE à chaque ouverture (demandé).
 const questsOpen = ref(false);
-/** Ce que l'en-tête replié des défis dit encore : l'avancement du 360, ce qui reste à faire. */
-const defisFoldSummary = computed(() => {
-  const d = defis.value;
-  const parts: string[] = [];
-  if (d.combo) parts.push(`360 ${fmtPct(d.combo.pct)} %`);
-  if (d.dueToday) parts.push(`${d.dueToday} à faire`);
-  else if (d.active) parts.push('✓ du jour');
-  return parts.join(' · ') || 'rien en cours';
-});
 onMounted(() => {
   void bossEntry.refresh().catch(() => undefined);
 });
@@ -1155,13 +1095,10 @@ function discardCourt() {
     $q.notify({ type: 'positive', message: 'Séance tennis abandonnée.' });
   });
 }
-async function goChallenges() {
-  await router.push('/challenges');
-}
 /** 🎯 L'onglet Défi 360 — ou directement l'assistant s'il n'y en a pas en cours : le
  *  joueur sans 360 veut le LANCER, pas regarder un onglet vide. */
 async function goCombo() {
-  await router.push(defis.value.combo ? '/challenges?mode=combo' : '/combo/new');
+  await router.push(comboEmpty.value ? '/combo/new' : '/challenges?mode=combo');
 }
 async function goStats() {
   await router.push('/stats');
@@ -2352,16 +2289,11 @@ async function saveAutre() {
   font-size: 14px;
   color: var(--dim);
 }
-.defis-hub .fold-head,
 .quests .fold-head {
   align-items: center;
 }
 .folded .fold-head {
   padding-bottom: 0;
-}
-.fold-head .dh-t {
-  flex: 1;
-  min-width: 0;
 }
 .quests {
   margin: 0 0 12px;
@@ -2508,181 +2440,117 @@ async function saveAutre() {
   font-size: 12px;
   color: var(--dim);
 }
-.defis-hub {
+.home-360 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
   margin: 0 0 12px;
-  padding: 10px 10px 12px;
+  padding: 12px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
   background:
     radial-gradient(
-      120% 90% at 50% 0%,
-      color-mix(in srgb, var(--accent) 10%, transparent),
-      transparent 70%
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 65%
     ),
     var(--surface);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
-}
-.dh-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 0 2px 8px;
-}
-.dh-t {
-  font-size: 17px;
-  letter-spacing: 0.03em;
-  color: var(--text);
-}
-/* Deux colonnes dès 344 px : `minmax(0, 1fr)` et non `1fr`, sinon une piste refuse de
-   passer sous la taille de son contenu et la grille déborde. */
-.dh-cols {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.dh-col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-height: 116px;
-  min-width: 0;
-  padding: 9px 10px 10px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--bg);
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition:
-    transform 0.12s ease,
-    border-color 0.12s ease;
+  transition: transform 0.12s ease;
 }
-/* ⚠️ L'AFFORDANCE, c'est ce qui manquait : une carte qui ne répond pas au doigt se lit
-   comme un panneau. Le `:active` est la seule preuve tactile qu'on a sur un téléphone. */
-.dh-col:active {
+.home-360:active {
   transform: scale(0.985);
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
 }
-/* ⚠️ L'ACCENT NE MARQUE QUE CE QUI APPELLE, et SEULS LES CHALLENGES peuvent appeler :
-   eux ont un objectif du JOUR, le Défi 360 est un volume hebdomadaire — « 4 exos à
-   travailler » n'est pas une urgence. Mis sur les deux, l'accent ne distinguait plus
-   rien (la règle des deux signaux de même couleur, v0.746.1), et le 360 l'aurait porté
-   presque toujours. Trois états lisibles : à faire (accent) · en cours (neutre) ·
-   bouclé (vert, la couleur du gain de la charte). */
-.dh-col.call {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-  background:
-    radial-gradient(
-      140% 100% at 100% 0%,
-      color-mix(in srgb, var(--accent) 12%, transparent),
-      transparent 62%
-    ),
-    var(--bg);
-}
-.dh-col.done {
-  border-color: color-mix(in srgb, var(--d1, #7bc86c) 45%, var(--line));
-}
-.dh-col.empty {
+.home-360.empty {
   border-style: dashed;
 }
-.dh-top {
+.h3-ring {
+  position: relative;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+  circle {
+    fill: none;
+    stroke-width: 3;
+  }
+}
+.h3-track {
+  stroke: var(--surface-2);
+}
+.h3-arc {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+.h3-in {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: 100%;
-}
-.dh-emo {
-  font-size: 20px;
-  line-height: 1;
-}
-.dh-k {
-  font-size: 13px;
-  font-weight: 700;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Le chevron DIT qu'on peut appuyer, à l'endroit où l'œil finit la ligne de titre. */
-.dh-go {
-  margin-left: auto;
-  font-size: 17px;
-  line-height: 1;
-  color: var(--dim);
-}
-.dh-col.call .dh-go {
-  color: var(--accent);
-}
-/* Le CONTEXTE, pas l'information : une ligne, tronquée plutôt que de pousser le chiffre
-   hors de la carte. */
-.dh-name {
-  font-size: 11.5px;
-  color: var(--dim);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* ⚠️ `margin-top: auto` : les deux colonnes n'ont pas le même nombre de lignes, et sans
-   ça leurs gros chiffres flottaient à deux hauteurs différentes. */
-.dh-big {
-  margin-top: auto;
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: 30px;
-  line-height: 1;
-  color: var(--text);
+  justify-content: center;
+  font-size: 19px;
   small {
-    font-size: 11.5px;
-    font-weight: 600;
+    font-size: 11px;
     color: var(--dim);
   }
 }
-.dh-col.call .dh-big {
+.empty .h3-in {
+  font-size: 30px;
   color: var(--accent);
 }
-.dh-col.done .dh-big,
-.dh-col.done .dh-sub {
-  color: var(--d1, #7bc86c);
+.h3-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
 }
-.dh-col.done .dh-bar i {
-  background: var(--d1, #7bc86c);
+.h3-t {
+  font-size: 19px;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
 }
-.dh-big.plus {
-  font-size: 26px;
-  color: var(--accent);
-}
-.dh-bar {
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: hidden;
-  margin: 5px 0 3px;
-}
-.dh-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--accent);
-}
-.dh-sub {
-  font-size: 11px;
+.h3-name {
+  font-size: 12.5px;
   color: var(--dim);
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.dh-col.empty .dh-sub {
+.h3-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.h3-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 11.5px;
+  color: var(--dim);
+  &.hot {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    font-weight: 600;
+  }
+}
+.h3-go {
+  flex: none;
+  font-size: 22px;
   color: var(--accent);
-  font-weight: 600;
 }
 @media (prefers-reduced-motion: reduce) {
-  .dh-col {
+  .home-360 {
     transition: none;
   }
-  .dh-col:active {
+  .home-360:active {
     transform: none;
   }
 }

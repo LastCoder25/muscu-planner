@@ -30,7 +30,7 @@ import {
   type ComboPick,
 } from '@/lib/combo';
 import { bodyBalance } from '@/lib/bodyBalance';
-import { defisSummary } from '@/lib/defisHome';
+import { comboTile } from '@/lib/defisHome';
 
 const sets = (n: number, date = '2026-09-14', reps = 10): ComboSet[] =>
   Array.from({ length: n }, () => ({ date, reps, weight: 20 }));
@@ -305,8 +305,8 @@ describe('export texte et accueil', () => {
     expect(t).not.toMatch(/\d\/0 /);
   });
   it('l’accueil compte des groupes', () => {
-    const s = defisSummary([], [groupe({}, [3, 3], 0)], '2026-09-16');
-    expect(s.combo).toMatchObject({ left: 1, group: true });
+    const t = comboTile([groupe({}, [3, 3], 0)], '2026-09-16');
+    expect(t).toMatchObject({ left: 1, group: true });
   });
 });
 
