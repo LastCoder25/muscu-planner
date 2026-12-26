@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   buildLog,
   dose,
+  stepAfter,
+  lastMove,
+  upOffers,
   nextSession,
   shouldOffer,
   stepFor,
   weekDone,
   type Feel,
+  type MoveResult,
   bothSides,
   holdPlan,
   timerAt,
@@ -53,17 +57,20 @@ describe('Rester fort : la semaine et l’alternance', () => {
 describe('Rester fort : la progression', () => {
   it('facile monte d’un cran, dur descend, bien reste, borné à 0..2', () => {
     expect(stepFor([], 'squat')).toBe(0);
-    expect(stepFor([done(21, 'A', 0, 'facile')], 'squat')).toBe(1);
+    // « Facile » ne monte plus tout seul : il faut avoir accepté.
+    expect(stepFor([done(21, 'A', 0, 'facile')], 'squat')).toBe(0);
+    expect(stepAfter({ step: 0, feel: 'facile', up: true })).toBe(1);
+    expect(stepAfter({ step: 2, feel: 'facile', up: true })).toBe(2);
     expect(stepFor([done(21, 'A', 1, 'bien')], 'squat')).toBe(1);
     expect(stepFor([done(21, 'A', 1, 'dur')], 'squat')).toBe(0);
     expect(stepFor([done(21, 'A', 0, 'dur')], 'squat')).toBe(0);
-    expect(stepFor([done(21, 'A', 2, 'facile')], 'squat')).toBe(2);
+    expect(stepAfter({ step: 2, pain: true })).toBe(1);
   });
   it('lit la DERNIÈRE séance, quel que soit l’ordre reçu, même sans ce mouvement depuis', () => {
     const old = done(14, 'A', 0, 'facile');
-    const recent = done(21, 'A', 1, 'facile');
+    const recent = done(21, 'A', 1, 'bien');
     const without = buildLog('B', [], [], new Date(2026, 11, 23), new Date(2026, 11, 23));
-    expect(stepFor([without, recent, old], 'squat')).toBe(2);
+    expect(stepFor([without, recent, old], 'squat')).toBe(1);
   });
   it('2 séries les deux premières séances, puis 3', () => {
     expect(dose(squat, []).sets).toBe(2);
@@ -122,14 +129,15 @@ describe('lecture pour le public visé', () => {
     expect(bothSides(b, b.steps.jardin[0])).toBe(false);
   });
 
-  it('ne dit ce qui change que quand l’étape change', () => {
+  it('ne dit ce qui change que si quelque chose change vraiment', () => {
     const move = STAY_STRONG_SESSIONS.A.moves[0]!;
-    const r = (step: number, feel: 'facile' | 'bien' | 'dur') =>
-      nextChange({ move, step, feel }, 'maison');
-    expect(r(0, 'facile')).toEqual({ up: true, label: move.steps.maison[1] });
-    expect(r(1, 'dur')).toEqual({ up: false, label: move.steps.maison[0] });
-    expect(r(2, 'facile')).toBeNull();
-    expect(r(0, 'dur')).toBeNull();
+    const r = (step: number, feel: 'facile' | 'bien' | 'dur', up?: boolean) =>
+      nextChange({ move, step, feel, up });
+    expect(r(0, 'facile')).toBeNull();
+    expect(r(0, 'facile', true)).toMatchObject({ up: true, step: 1 });
+    expect(r(1, 'dur')).toMatchObject({ up: false, easy: false, step: 0 });
+    // Déjà tout en bas : « plus doux » veut dire la version facile, jamais « on garde ».
+    expect(r(0, 'dur')).toMatchObject({ easy: true, step: 0 });
     expect(r(1, 'bien')).toBeNull();
   });
 
@@ -147,6 +155,7 @@ describe('lecture pour le public visé', () => {
       ({
         ended_at: at.toISOString(),
         program: { id: 'rester_fort', session: 'A', moves: {} },
+        exercises: [{}],
       }) as never;
     const mon = new Date(2026, 11, 28, 10); // lundi
     expect(restNeeded([], mon)).toBeNull();
@@ -200,5 +209,66 @@ describe('Rester fort : tout est expliqué', () => {
         stayStrongPose(m.key, 'maison', 0) ?? stayStrongPose(m.key, 'maison', 1),
         m.key,
       ).not.toBeNull();
+  });
+});
+
+describe('Rester fort : la prudence', () => {
+  const at = (day: number) => new Date(2026, 11, day, 12);
+  const one = (day: number, r: Partial<MoveResult>, logs: SessionLog[] = []) =>
+    buildLog('A', [{ move: squat, step: 0, ...r }], logs, at(day), at(day));
+
+  it('une douleur seule est retenue, sans série, et ne compte pas comme une séance', () => {
+    const hurt = one(21, { pain: true });
+    expect(hurt.exercises).toEqual([]);
+    expect(hurt.program!.moves.squat).toEqual({ step: 0, pain: true });
+    expect(weekDone([hurt], at(21))).toBe(0);
+    expect(nextSession([hurt])).toBe('A');
+    expect(restNeeded([hurt], at(21))).toBeNull();
+    expect(lastMove([hurt], 'squat')).toMatchObject({ pain: true });
+  });
+
+  it('après « trop dur » ou une douleur, pas de série en plus sur ce mouvement', () => {
+    const old = [done(10), done(13)];
+    expect(dose(squat, old).sets).toBe(3);
+    expect(dose(squat, [...old, one(16, { feel: 'dur' }, old)]).sets).toBe(2);
+    expect(dose(squat, [...old, one(16, { pain: true }, old)]).sets).toBe(2);
+  });
+
+  it('propose de monter après deux « facile » de suite, deux mouvements au plus', () => {
+    const moves = STAY_STRONG_SESSIONS.A.moves.slice(0, 3);
+    const easy = moves.map((move) => ({ move, step: 0, feel: 'facile' as const }));
+    expect(upOffers(easy, [])).toEqual([]);
+    const first = buildLog('A', easy, [], at(10), at(10));
+    expect(upOffers(easy, [first]).map((r) => r.move.key)).toEqual(['squat', 'push']);
+    const bien = buildLog('A', easy.map((r) => ({ ...r, feel: 'bien' })), [], at(10), at(10));
+    expect(upOffers(easy, [bien])).toEqual([]);
+  });
+
+  it('au jardin, le bilan garde les mots du jardin', () => {
+    const log = buildLog('A', [{ move: squat, step: 0, feel: 'bien' }], [], at(21), at(21), 'jardin', 'x');
+    expect(log.exercises[0]!.name).toBe(squat.steps.jardin[0]);
+    expect(log.program!.place).toBe('jardin');
+    expect(log.id).toBe('x');
+  });
+
+  it('les consignes ne contredisent pas le titre de l’étape', () => {
+    const moves = [...new Set([...STAY_STRONG_SESSIONS.A.moves, ...STAY_STRONG_SESSIONS.B.moves])];
+    for (const m of moves)
+      for (const place of ['maison', 'jardin'] as const)
+        for (const step of [0, 1, 2]) {
+          const label = m.steps[place][step]!;
+          const note = STAY_STRONG_GUIDE[m.key]!.notes?.[`${place}-${step}`] ?? '';
+          const text = [note, ...gestureFor(m.key, place, step).steps].join(' ');
+          const where = `${m.key} ${place} ${step} : ${label}`;
+          // Les deux mains prises : la consigne ne demande pas d'en poser une.
+          if (/dans chaque main/.test(label)) expect(text, where).not.toMatch(/une main sur/i);
+          if (/seau contre/i.test(label)) expect(text, where).toMatch(/seau/);
+          if (/sac/.test(label) && /Squat|Montée|Pont/.test(label))
+            expect(text, where).toMatch(/sac/);
+          if (/secondes/.test(label)) expect(text, where).toMatch(/compte|seconde/i);
+          if (/bord d’une marche/.test(label)) expect(text, where).toMatch(/bord/);
+          if (/un seul (seau|bidon)/.test(label)) expect(text, where).toMatch(/Un seul côté/);
+          if (/coussin|lave-glace/.test(label)) throw new Error(where);
+        }
   });
 });

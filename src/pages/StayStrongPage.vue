@@ -1,5 +1,10 @@
 <template>
-  <component :is="embedded ? 'div' : 'q-page'" class="rf-page" :class="{ embedded }">
+  <component
+    :is="embedded ? 'div' : 'q-page'"
+    class="rf-page"
+    :class="{ embedded }"
+    @click.capture="guard"
+  >
     <!-- Pas encore activé : ce que ça apporte, puis on choisit. -->
     <template v-if="!on">
       <h1 class="rf-title font-display">Restez fort, longtemps</h1>
@@ -11,7 +16,7 @@
           {{ g.label }}
         </li>
       </ul>
-      <p class="rf-safety rf-before">{{ SAFETY }}</p>
+      <p class="rf-safety rf-before">{{ SAFETY }} {{ EMERGENCY }}</p>
       <button class="rf-go" type="button" :disabled="saving" data-test="rf-on" @click="setOn(true)">
         Je commence
       </button>
@@ -26,7 +31,7 @@
       <!-- Arrêter : « Continuer » est le gros bouton, rien ne se perd par erreur. -->
       <template v-if="phase === 'stop'">
         <h1 class="rf-title font-display">Arrêter la séance ?</h1>
-        <button class="rf-go rf-gap" type="button" @click="phase = 'work'">
+        <button class="rf-go rf-gap" type="button" @click="toWork">
           Continuer la séance
         </button>
         <button v-if="run.results.length" class="rf-btn2" type="button" @click="finishEarly">
@@ -42,8 +47,17 @@
         <p class="rf-lead">
           Si la douleur est forte ou ne passe pas, parlez-en à votre médecin ou à votre kiné.
         </p>
-        <button class="rf-go rf-gap" type="button" @click="answer(null)">Passer à la suite</button>
-        <button class="rf-btn2" type="button" @click="phase = 'stop'">Arrêter la séance</button>
+        <p class="rf-safety">{{ EMERGENCY }}</p>
+        <p class="rf-lead">
+          Voulez-vous qu’on s’en souvienne, pour vous le rappeler la prochaine fois ?
+        </p>
+        <button class="rf-go rf-gap" type="button" data-test="rf-pain-next" @click="passPain">
+          Oui, et passer à la suite
+        </button>
+        <button class="rf-btn2" type="button" data-test="rf-pain-forget" @click="answer(null)">
+          Passer sans le noter
+        </button>
+        <button class="rf-btn2" type="button" @click="goStop">Arrêter la séance</button>
       </template>
 
       <!-- Le ressenti, sur son propre écran : rien ne passe à la suite par erreur. -->
@@ -61,7 +75,7 @@
           <b>{{ f.label }}</b>
           <span>{{ f.help }}</span>
         </button>
-        <button class="rf-btn2" type="button" @click="phase = 'work'">Revenir à l’exercice</button>
+        <button class="rf-btn2" type="button" @click="toWork">Revenir à l’exercice</button>
       </template>
 
       <template v-else-if="current && phase === 'rest'">
@@ -90,6 +104,20 @@
               : 'À droite, puis à gauche. Touchez le bouton après les deux côtés.'
           }}
         </p>
+        <p v-if="current.hurt" class="rf-safety" data-test="rf-hurt">
+          La dernière fois, vous avez eu mal sur cet exercice. Vous pouvez le passer.
+        </p>
+        <p v-else-if="current.hard" class="rf-safety" data-test="rf-hard">
+          La dernière fois, c’était trop dur. Essayez plutôt : {{ current.easier }}
+        </p>
+        <div v-if="current.move.joint" class="rf-safety rf-joint">
+          Hanche ou genou opéré ou douloureux : demandez à votre médecin ou à votre kiné avant de
+          faire cet exercice. En cas de doute, touchez « Passer celui-ci ».
+          <template v-if="current.move.key === 'bridge'">
+            Si vous mettre au sol ou vous relever est difficile, passez-le.
+          </template>
+        </div>
+
         <p class="rf-works" data-test="rf-works">
           Ça fait travailler <b>{{ current.guide.muscles }}</b
           >.
@@ -107,6 +135,9 @@
 
         <StayStrongFigure :move-key="current.move.key" :place="place" :step="current.step" />
         <h2 class="rf-h">Comment faire</h2>
+        <p v-if="current.note" class="rf-lead" data-test="rf-note">
+          <b>À cette étape :</b> {{ current.note }}
+        </p>
         <ol class="rf-how" data-test="rf-how">
           <li v-for="h in current.gesture.steps" :key="h">{{ h }}</li>
         </ol>
@@ -127,16 +158,7 @@
           <ul>
             <li v-for="o in current.others" :key="o">{{ o }}</li>
           </ul>
-          <p><b>Trop difficile aujourd’hui ?</b> {{ current.guide.easier }}</p>
-        </div>
-
-        <div v-if="current.move.joint" class="rf-safety rf-joint">
-          Hanche ou genou opéré ou douloureux : demandez à votre médecin ou à votre kiné avant de
-          faire cet exercice.
-          <template v-if="current.move.key === 'bridge'">
-            Si vous mettre au sol ou vous relever est difficile, passez-le.
-          </template>
-          <button class="rf-btn2" type="button" @click="answer(null)">Passer cet exercice</button>
+          <p><b>Trop difficile aujourd’hui ?</b> {{ current.easier }}</p>
         </div>
 
         <template v-if="current.move.unit === 'sec'">
@@ -175,19 +197,35 @@
 
       <template v-else>
         <h1 class="rf-title font-display">
-          {{ run.results.length ? 'Bravo, c’est fait !' : 'Séance arrêtée' }}
+          {{ rated.length ? 'Bravo, c’est fait !' : 'Séance arrêtée' }}
         </h1>
         <ul class="rf-recap">
-          <li v-for="r in run.results" :key="r.move.key">
+          <li v-for="r in rated" :key="r.move.key">
             <q-icon name="check_circle" size="28px" aria-hidden="true" />
             {{ r.move.steps[place][r.step] }}
           </li>
         </ul>
-        <template v-if="run.results.length">
-          <p v-for="c in changes" :key="c.label" class="rf-lead">
-            La prochaine fois, {{ c.up ? 'un cran plus haut' : 'plus doux' }} : <b>{{ c.label }}</b>
+        <div v-for="o in offers" :key="o.move.key" class="rf-panel" data-test="rf-offer">
+          <p>
+            Deux fois « Facile ». Voulez-vous essayer plus dur ?
+            <b>{{ o.move.steps[place][o.step + 1] }}</b>
           </p>
-          <p v-if="!changes.length" class="rf-lead">Tout était au bon niveau : on garde.</p>
+          <button
+            class="rf-btn2"
+            type="button"
+            :aria-pressed="!!o.up"
+            data-test="rf-up"
+            @click="o.up = !o.up"
+          >
+            {{ o.up ? '✓ Oui, la prochaine fois' : 'Oui, essayer' }}
+          </button>
+          <p class="rf-note">Sans réponse, on reste comme ça.</p>
+        </div>
+        <template v-if="rated.length">
+          <p v-for="c in changes" :key="c.key + c.step" class="rf-lead">
+            {{ c.text }} <b>{{ c.label }}</b>
+          </p>
+          <p v-if="!changes.length" class="rf-lead">On garde le même niveau.</p>
           <p class="rf-lead">
             Prochaine séance à partir de {{ nextDayName(run.start) }}. La marche et le jardin
             restent bienvenus.
@@ -195,7 +233,13 @@
         </template>
         <p v-if="error" class="rf-safety" role="alert">{{ error }}</p>
         <button class="rf-go" type="button" :disabled="saving" data-test="rf-save" @click="saveRun">
-          {{ run.results.length ? 'Enregistrer ma séance' : 'Revenir à l’accueil' }}
+          {{
+            rated.length
+              ? 'Enregistrer ma séance'
+              : run.results.length
+                ? 'Retenir la douleur et revenir'
+                : 'Revenir à l’accueil'
+          }}
         </button>
       </template>
     </template>
@@ -204,7 +248,7 @@
     <template v-else-if="leaving">
       <h1 class="rf-title font-display">Quitter l’accueil simple ?</h1>
       <p class="rf-lead">Vos séances sont gardées.</p>
-      <button class="rf-go rf-gap" type="button" @click="leaving = false">Rester ici</button>
+      <button class="rf-go rf-gap" type="button" @click="stay">Rester ici</button>
       <button
         class="rf-btn2"
         type="button"
@@ -287,7 +331,7 @@
           <p class="rf-lead"><b>Préparez :</b> {{ needs }}.</p>
           <p v-if="place === 'maison'" class="rf-note">{{ LOAD_TIP }}</p>
         </template>
-        <p class="rf-safety">{{ SAFETY }}</p>
+        <p class="rf-safety">{{ SAFETY }} {{ EMERGENCY }}</p>
       </section>
 
       <section class="rf-card">
@@ -355,6 +399,8 @@ import {
   type TimerPart,
   dose,
   isStayStrong,
+  lastMove,
+  upOffers,
   nextSession,
   stepFor,
   tipOfDay,
@@ -368,6 +414,8 @@ import { useLogsStore } from '@/stores/logs';
 
 defineProps<{ embedded?: boolean }>();
 
+const EMERGENCY =
+  'Douleur dans la poitrine, malaise ou essoufflement inhabituel : arrêtez tout et appelez le 15.';
 const SAFETY =
   'En cas de problème de cœur, d’équilibre ou de prothèse, demandez d’abord l’avis de votre médecin. Arrêtez si ça fait mal.';
 const PLACES: { id: Place; label: string; icon: string }[] = [
@@ -413,8 +461,24 @@ const rest = computed(() => restNeeded(logs.value, new Date()));
 const needs = computed(() =>
   [...new Set(STAY_STRONG_SESSIONS[next.value].moves.map((m) => m.need[place.value]))].join(' · '),
 );
+/** Les mouvements vraiment faits (une douleur seule n'en est pas un). */
+const rated = computed(() => (run.value?.results ?? []).filter((r) => r.feel));
+const offers = computed(() => upOffers(run.value?.results ?? [], logs.value));
 const changes = computed(() =>
-  (run.value?.results ?? []).map((r) => nextChange(r, place.value)).filter((c) => c !== null),
+  (run.value?.results ?? []).flatMap((r) => {
+    const c = nextChange(r);
+    if (!c || c.up) return [];
+    const gesture = gestureFor(r.move.key, place.value, c.step);
+    return [
+      {
+        ...c,
+        text: c.easy ? 'La prochaine fois, au plus doux :' : 'La prochaine fois, plus doux :',
+        label: c.easy
+          ? (gesture.easier ?? STAY_STRONG_GUIDE[r.move.key]!.easier)
+          : r.move.steps[place.value][c.step]!,
+      },
+    ];
+  }),
 );
 const weekTitle = computed(() => {
   const n = WEEK_GOAL - done.value;
@@ -430,6 +494,8 @@ interface Run {
   index: number;
   results: MoveResult[];
   start: Date;
+  /** Fixé au départ : un nouvel essai d'enregistrement ne crée pas un second bilan. */
+  id: string;
 }
 const run = ref<Run | null>(null);
 
@@ -440,16 +506,23 @@ const current = computed(() => {
   const step = stepFor(logs.value, move.key);
   const d = dose(move, logs.value);
   const label = move.steps[place.value][step]!;
+  const gesture = gestureFor(move.key, place.value, step);
+  const guide = STAY_STRONG_GUIDE[move.key]!;
+  const last = lastMove(logs.value, move.key);
   return {
     move,
     step,
     label,
+    hurt: !!last?.pain,
+    hard: !last?.pain && last?.feel === 'dur',
+    easier: gesture.easier ?? guide.easier,
+    note: guide.notes?.[`${place.value}-${step}`],
     amount: move.unit === 'sec' ? '30' : '8 à 12',
     unit: move.unit === 'sec' ? 'secondes' : 'mouvements',
     sets: d.sets,
     side: bothSides(move, label),
-    guide: STAY_STRONG_GUIDE[move.key]!,
-    gesture: gestureFor(move.key, place.value, step),
+    guide,
+    gesture,
     others: STAY_STRONG_GUIDE[move.key]!.others[place.value][step]!,
   };
 });
@@ -503,6 +576,7 @@ function start() {
     index: 0,
     results: [],
     start: new Date(),
+    id: crypto.randomUUID(),
   };
 }
 // Le minuteur : repos entre les séries et tenues de 30 secondes. Il sonne et vibre à chaque
@@ -558,8 +632,16 @@ function startHold() {
 }
 onBeforeUnmount(stopTimer);
 
+/** Quand l'écran a changé pour la dernière fois. */
+let shownAt = 0;
+const TAP_GRACE_MS = 500;
+function guard(e: Event) {
+  if (performance.now() - shownAt < TAP_GRACE_MS) e.stopPropagation();
+}
+
 /** Écran suivant : le texte est grand, on repart toujours du haut. */
 async function toTop() {
+  shownAt = performance.now();
   await nextTick();
   window.scrollTo(0, 0);
 }
@@ -570,7 +652,20 @@ async function show(to: typeof phase.value) {
 }
 const goStop = () => show('stop');
 const goPain = () => show('pain');
+/** La douleur est retenue, avec ou sans série faite. */
+async function passPain() {
+  const r = run.value;
+  const c = current.value;
+  if (!r || !c) return;
+  r.results = r.results.filter((x) => x.move.key !== c.move.key);
+  r.results.push({ move: c.move, step: c.step, pain: true });
+  await answer(null);
+}
 const toWork = () => show('work');
+async function stay() {
+  leaving.value = false;
+  await toTop();
+}
 async function goLeave() {
   leaving.value = true;
   await toTop();
@@ -587,6 +682,7 @@ async function answer(feel: Feel | null) {
   const r = run.value;
   const c = current.value;
   if (!r || !c) return;
+  shownAt = performance.now();
   if (feel) r.results.push({ move: c.move, step: c.step, feel });
   r.index++;
   set.value = 1;
@@ -610,14 +706,32 @@ async function saveRun() {
   if (!r || !userId) return;
   if (!r.results.length) {
     run.value = null;
+    await toTop();
     return;
   }
   saving.value = true;
   error.value = '';
   try {
-    await logsStore.insert(userId, buildLog(r.session, r.results, logs.value, r.start, new Date()));
+    const log = buildLog(
+      r.session,
+      r.results,
+      logs.value,
+      r.start,
+      new Date(),
+      place.value,
+      r.id,
+    );
+    try {
+      await logsStore.insert(userId, log);
+    } catch (e) {
+      // Déjà enregistré au premier essai, dont la réponse s'est perdue.
+      if ((e as { code?: string }).code !== '23505') throw e;
+      await logsStore.fetchAll(true);
+    }
+    const counted = log.exercises.length > 0;
     run.value = null;
-    $q.notify({ type: 'positive', message: 'Séance enregistrée. Bravo !' });
+    await toTop();
+    if (counted) $q.notify({ type: 'positive', message: 'Séance enregistrée. Bravo !' });
   } catch {
     error.value = 'La séance n’est pas enregistrée. Vérifiez la connexion, puis réessayez.';
   } finally {

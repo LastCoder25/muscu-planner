@@ -56,8 +56,8 @@ const stepUp: Move = {
   key: 'stepup',
   joint: true,
   need: {
-    maison: 'une marche avec rampe, deux sacs',
-    jardin: 'une marche ou un muret bas, deux seaux',
+    maison: 'une marche avec rampe, un sac à dos',
+    jardin: 'une marche ou un muret bas, un sac à dos',
   },
   id: 'ex_lunge_walking',
   muscle: 'quadriceps',
@@ -66,12 +66,12 @@ const stepUp: Move = {
   steps: {
     maison: [
       'Montée d’une marche, main sur la rampe',
-      'Montée d’une marche avec un sac dans chaque main',
+      'Montée d’une marche avec un sac à dos, main sur la rampe',
       'Fentes arrière, main près d’un appui',
     ],
     jardin: [
       'Montée sur une marche ou un muret bas stable',
-      'Montée avec un seau dans chaque main',
+      'Montée avec un sac à dos, une main sur un appui',
       'Fentes arrière sur sol plat',
     ],
   },
@@ -101,6 +101,7 @@ const push: Move = {
 
 const row: Move = {
   key: 'row',
+  joint: true,
   need: { maison: 'une table, un sac à provisions', jardin: 'un banc, un seau' },
   id: 'ex_row_dumbbell',
   muscle: 'dos',
@@ -123,6 +124,7 @@ const row: Move = {
 
 const hinge: Move = {
   key: 'hinge',
+  joint: true,
   need: { maison: 'un sac, une chaise', jardin: 'un seau, une bûche' },
   id: 'ex_romanian_deadlift',
   muscle: 'ischio-jambiers',
@@ -165,6 +167,7 @@ const press: Move = {
 
 const carry: Move = {
   key: 'carry',
+  joint: true,
   need: {
     maison: 'des sacs avec 2 bouteilles d’un litre chacun',
     jardin: 'deux seaux à moitié pleins',
@@ -212,6 +215,7 @@ const bridge: Move = {
 
 const calf: Move = {
   key: 'calf',
+  joint: true,
   need: { maison: 'un appui, une marche', jardin: 'un muret, une marche' },
   id: 'ex_calf_raise_bw',
   muscle: 'mollets',
@@ -233,6 +237,7 @@ const calf: Move = {
 
 const balance: Move = {
   key: 'balance',
+  joint: true,
   need: { maison: 'un appui solide', jardin: 'un mur' },
   id: 'ex_calf_raise_hold',
   muscle: 'mollets',
@@ -243,7 +248,7 @@ const balance: Move = {
     maison: [
       'Tenir sur un pied, près d’un appui',
       'Tenir sur un pied en tournant la tête',
-      'Tenir sur un pied sur un coussin, près d’un appui',
+      'Tenir sur un pied en bougeant les bras, près d’un appui',
     ],
     jardin: [
       'Marcher talon contre pointe le long d’un mur',

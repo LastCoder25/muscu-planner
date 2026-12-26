@@ -3,7 +3,7 @@
 // une image d'une autre variante induit en erreur (c'est pour ça que les photos ont été retirées).
 import type { Place } from './stayStrong';
 
-export interface Frame {
+interface Frame {
   head: readonly [number, number];
   body: readonly string[];
   props: readonly string[];
@@ -103,7 +103,7 @@ const oneFoot: Pose = {
 const DRAWN: Record<string, { pose: Pose; steps: Record<Place, readonly number[]> }> = {
   squat: { pose: squat, steps: { maison: [0], jardin: [0] } },
   stepup: { pose: stepUp, steps: { maison: [0], jardin: [0] } },
-  push: { pose: push, steps: { maison: [0, 1, 2], jardin: [0, 1, 2] } },
+  push: { pose: push, steps: { maison: [0, 1], jardin: [0, 1] } },
   row: { pose: row, steps: { maison: [0, 1, 2], jardin: [0, 1, 2] } },
   hinge: { pose: hinge, steps: { maison: [1, 2], jardin: [1, 2] } },
   press: { pose: press, steps: { maison: [0, 1, 2], jardin: [0, 1, 2] } },

@@ -11,11 +11,11 @@ import {
   type SessionKey,
 } from '@/data/stayStrong';
 
-export const PROGRAM_ID = 'rester_fort';
+const PROGRAM_ID = 'rester_fort';
 /** Deux séances par semaine suffisent au repère de renforcement de l'OMS. */
 export const WEEK_GOAL = 2;
 /** Âge à partir duquel le programme est PROPOSÉ (jamais imposé). */
-export const OFFER_AGE = 60;
+const OFFER_AGE = 60;
 
 export type Feel = 'facile' | 'bien' | 'dur';
 const FEEL_DIFFICULTY: Record<Feel, Difficulty> = { facile: 1, bien: 2, dur: 4 };
@@ -24,7 +24,11 @@ export interface MoveResult {
   move: Move;
   /** Étape faite (0 à 2). */
   step: number;
-  feel: Feel;
+  /** Absent : arrêté avant la fin (douleur sans série faite). */
+  feel?: Feel;
+  pain?: boolean;
+  /** La personne a accepté le cran au-dessus. */
+  up?: boolean;
 }
 
 export const isStayStrong = (p: Profile | null | undefined): boolean =>
@@ -34,7 +38,7 @@ export function shouldOffer(birthYear: number | null | undefined, year: number):
   return !!birthYear && year - birthYear >= OFFER_AGE;
 }
 
-export const programLogs = (logs: readonly SessionLog[]): SessionLog[] =>
+const programLogs = (logs: readonly SessionLog[]): SessionLog[] =>
   logs
     .filter((l) => l.program?.id === PROGRAM_ID)
     .sort((a, b) => (a.ended_at ?? '').localeCompare(b.ended_at ?? ''));
@@ -45,27 +49,64 @@ function weekOf(d: Date): string {
   return `${m.getFullYear()}-${m.getMonth() + 1}-${m.getDate()}`;
 }
 
+/** Les bilans où l'on a vraiment fait quelque chose (une douleur seule n'est pas une séance). */
+export const doneLogs = (logs: readonly SessionLog[]): SessionLog[] =>
+  programLogs(logs).filter((l) => l.exercises.length > 0);
+
+/** Ce qui s'est passé la dernière fois sur ce mouvement. */
+export function lastMove(logs: readonly SessionLog[], key: string) {
+  return programLogs(logs)
+    .map((l) => l.program!.moves[key])
+    .filter((m) => m !== undefined)
+    .at(-1);
+}
+
 /** Séances faites depuis lundi. */
 export function weekDone(logs: readonly SessionLog[], now: Date): number {
   const week = weekOf(now);
-  return programLogs(logs).filter((l) => l.ended_at && weekOf(new Date(l.ended_at)) === week)
+  return doneLogs(logs).filter((l) => l.ended_at && weekOf(new Date(l.ended_at)) === week)
     .length;
 }
 
 /** A et B alternent. */
 export function nextSession(logs: readonly SessionLog[]): SessionKey {
-  return programLogs(logs).at(-1)?.program?.session === 'A' ? 'B' : 'A';
+  return doneLogs(logs).at(-1)?.program?.session === 'A' ? 'B' : 'A';
 }
 
-/** L'étape à faire : la dernière, montée d'un cran si c'était facile, descendue si c'était dur. */
+const clamp = (step: number) => Math.min(2, Math.max(0, step));
+
+/** L'étape après une exécution : on descend après « trop dur » ou une douleur, et on ne monte
+ *  QUE si la personne l'a accepté. */
+export const stepAfter = (m: { step: number; feel?: Feel; pain?: boolean; up?: boolean }): number =>
+  clamp(m.step + (m.pain || m.feel === 'dur' ? -1 : m.up ? 1 : 0));
+
 export function stepFor(logs: readonly SessionLog[], key: string): number {
-  const last = programLogs(logs)
-    .map((l) => l.program!.moves[key])
-    .filter((m) => m !== undefined)
-    .at(-1);
-  if (!last) return 0;
-  const step = last.step + (last.feel === 'facile' ? 1 : last.feel === 'dur' ? -1 : 0);
-  return Math.min(2, Math.max(0, step));
+  const last = lastMove(logs, key);
+  return last ? stepAfter(last) : 0;
+}
+
+/** Au plus deux mouvements proposés à monter par séance. */
+const MAX_OFFERS = 2;
+
+/** Les mouvements à qui proposer le cran au-dessus : « facile » aujourd'hui ET la fois d'avant,
+ *  à la même étape, sans douleur. */
+export function upOffers(
+  results: readonly MoveResult[],
+  logs: readonly SessionLog[],
+): MoveResult[] {
+  return results
+    .filter((r) => {
+      const last = lastMove(logs, r.move.key);
+      return (
+        r.feel === 'facile' &&
+        !r.pain &&
+        r.step < 2 &&
+        last?.feel === 'facile' &&
+        !last.pain &&
+        last.step === r.step
+      );
+    })
+    .slice(0, MAX_OFFERS);
 }
 
 /** Faut-il faire l'étape d'un côté puis de l'autre ? Une étape « sur une jambe » le demande même
@@ -77,7 +118,7 @@ export function bothSides(move: Move, label: string): boolean {
 
 /** Une séance par jour de repos : faite aujourd'hui ou hier, mieux vaut attendre. */
 export function restNeeded(logs: readonly SessionLog[], now: Date): 'today' | 'yesterday' | null {
-  const last = programLogs(logs).at(-1)?.ended_at;
+  const last = doneLogs(logs).at(-1)?.ended_at;
   if (!last) return null;
   const day = new Date(last).toDateString();
   if (day === now.toDateString()) return 'today';
@@ -91,13 +132,13 @@ export function nextDayName(last: Date): string {
   return d.toLocaleDateString('fr-FR', { weekday: 'long' });
 }
 
-/** Ce qui change la prochaine fois, d'après le ressenti (les 3 étapes bornent) ; sinon null. */
-export function nextChange(r: MoveResult, place: Place): { up: boolean; label: string } | null {
-  const step = Math.min(
-    2,
-    Math.max(0, r.step + (r.feel === 'facile' ? 1 : r.feel === 'dur' ? -1 : 0)),
-  );
-  return step === r.step ? null : { up: step > r.step, label: r.move.steps[place][step]! };
+/** Ce qui sera vraiment différent la prochaine fois : l'étape plus douce, ou, déjà tout en
+ *  bas, la version facile ; le cran au-dessus seulement s'il est accepté ; sinon null. */
+export function nextChange(r: MoveResult): { up: boolean; easy: boolean; key: string; step: number } | null {
+  const step = stepAfter(r);
+  const hurt = r.pain || r.feel === 'dur';
+  if (step === r.step && !hurt) return null;
+  return { up: step > r.step, easy: step === r.step, key: r.move.key, step };
 }
 
 export interface TimerPart {
@@ -125,9 +166,12 @@ export function timerAt(
   return null;
 }
 
-/** Première semaine plus courte : 2 séries tant qu'on n'a pas fait 2 séances, puis 3. */
+/** 2 séries tant qu'on n'a pas fait 2 séances, puis 3 ; jamais de série en plus sur un
+ *  mouvement qui était trop dur ou douloureux la dernière fois. */
 export function dose(move: Move, logs: readonly SessionLog[]): { sets: number; reps: string } {
-  const sets = programLogs(logs).length < 2 ? 2 : 3;
+  const last = lastMove(logs, move.key);
+  const gentle = !!last && (!!last.pain || last.feel === 'dur');
+  const sets = doneLogs(logs).length < 2 || gentle ? 2 : 3;
   const reps = move.unit === 'sec' ? '30 secondes' : '8 à 12';
   return { sets, reps };
 }
@@ -141,11 +185,13 @@ export function buildLog(
   logs: readonly SessionLog[],
   start: Date,
   end: Date,
+  place: Place = 'maison',
+  id: string = crypto.randomUUID(),
 ): SessionLog {
   return {
     schema_version: SCHEMA_VERSION,
     type: 'session_log',
-    id: crypto.randomUUID(),
+    id,
     name: `Rester fort · ${STAY_STRONG_SESSIONS[session].name}`,
     started_at: start.toISOString(),
     ended_at: end.toISOString(),
@@ -153,21 +199,33 @@ export function buildLog(
     program: {
       id: PROGRAM_ID,
       session,
-      moves: Object.fromEntries(results.map((r) => [r.move.key, { step: r.step, feel: r.feel }])),
+      place,
+      moves: Object.fromEntries(
+        results.map((r) => [
+          r.move.key,
+          {
+            step: r.step,
+            ...(r.feel ? { feel: r.feel } : {}),
+            ...(r.pain ? { pain: true } : {}),
+            ...(r.up ? { up: true } : {}),
+          },
+        ]),
+      ),
     },
-    exercises: results.map((r) => {
+    // Une douleur sans série faite ne crée aucune série.
+    exercises: results.filter((r) => r.feel).map((r) => {
       const { sets } = dose(r.move, logs);
       const reps = r.move.unit === 'sec' ? 30 : 10;
       return {
         id: r.move.id,
-        name: r.move.steps.maison[r.step]!,
+        name: r.move.steps[place][r.step]!,
         muscle_primary: r.move.muscle,
         planned: { sets, reps_min: reps, reps_max: reps },
         performed: Array.from({ length: sets }, (_, i) => ({
           set: i + 1,
           load_kg: 0,
           reps,
-          difficulty: FEEL_DIFFICULTY[r.feel],
+          difficulty: FEEL_DIFFICULTY[r.feel!],
         })),
       };
     }),

@@ -9,6 +9,8 @@ export interface Gesture {
   steps: readonly string[];
   breathe: string;
   avoid: string;
+  /** Version plus facile propre à ce geste, à la place de celle du mouvement. */
+  easier?: string;
 }
 
 export interface MoveGuide extends Gesture {
@@ -20,6 +22,8 @@ export interface MoveGuide extends Gesture {
   easier: string;
   /** Un geste différent pour une étape (0 à 2), pour les deux lieux ou un seul. */
   variants?: Partial<Record<`${Place}-${number}`, Gesture>>;
+  /** Ce que le titre de l'étape ajoute au geste : comment tenir la charge, le rythme. */
+  notes?: Partial<Record<`${Place}-${number}`, string>>;
   /** Deux autres façons d'installer chacune des 3 étapes. */
   others: Record<Place, readonly [readonly string[], readonly string[], readonly string[]]>;
 }
@@ -32,6 +36,7 @@ const lunge: Gesture = {
   ],
   breathe: 'Inspirez en descendant, soufflez en remontant.',
   avoid: 'Ne descendez pas plus bas que ce qui est confortable, et ne penchez pas le buste.',
+  easier: 'Faites un petit pas en arrière et pliez à peine les genoux, la main sur le meuble.',
 };
 
 const oneLegBridge: Gesture = {
@@ -62,6 +67,29 @@ const heelToe: Gesture = {
   ],
   breathe: 'Respirez tranquillement.',
   avoid: 'Ne regardez pas vos pieds en permanence : fixez un point devant vous.',
+  easier: 'Gardez la main sur le mur et laissez un petit espace entre le talon et la pointe.',
+};
+
+const stepCalf: Gesture = {
+  steps: [
+    'Tenez la rampe ou un appui solide, et posez l’avant des deux pieds sur le bord de la marche, talons dans le vide.',
+    'Montez sur la pointe des pieds et tenez une seconde.',
+    'Redescendez lentement, à peine plus bas que la marche.',
+  ],
+  breathe: 'Respirez normalement, sans bloquer.',
+  avoid: 'Ne lâchez jamais l’appui et ne rebondissez pas en bas.',
+  easier: 'Restez au sol, les deux pieds à plat, une main sur l’appui.',
+};
+
+const armsBalance: Gesture = {
+  steps: [
+    'Placez-vous près d’un appui solide, assez près pour le saisir.',
+    'Levez un pied et écartez lentement les bras, puis ramenez-les.',
+    'Reposez le pied et changez de côté.',
+  ],
+  breathe: 'Respirez tranquillement.',
+  avoid: 'Ne vous éloignez pas de l’appui. Si vous vacillez, reposez le pied.',
+  easier: 'Gardez une main sur l’appui et ne bougez qu’un bras.',
 };
 
 const headTurn: Gesture = {
@@ -86,6 +114,12 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     breathe: 'Inspirez en descendant, soufflez en remontant.',
     avoid: 'Ne vous laissez pas tomber, et ne laissez pas les genoux rentrer vers l’intérieur.',
     easier: 'Asseyez-vous puis relevez-vous d’une chaise haute, en vous aidant des mains.',
+    notes: {
+      'maison-1': 'Serrez le sac à dos contre votre poitrine, à deux bras, pendant tout le mouvement.',
+      'maison-2': 'Gardez le sac contre la poitrine et comptez 3 en descendant.',
+      'jardin-1': 'Tenez le seau à deux mains contre votre ventre, pendant tout le mouvement.',
+      'jardin-2': 'Tenez le seau contre vous et comptez 3 en descendant.',
+    },
     others: {
       maison: [
         ['Devant le bord du lit', 'Devant une chaise avec un coussin dessus (plus haut, plus facile)'],
@@ -110,6 +144,10 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     breathe: 'Soufflez en montant.',
     avoid: 'Ne posez pas que la pointe du pied, et ne vous propulsez pas avec la jambe restée en bas.',
     easier: 'Choisissez une marche plus basse, avec la rampe.',
+    notes: {
+      'maison-1': 'Mettez le sac sur le dos : la main reste libre pour la rampe.',
+      'jardin-1': 'Mettez le sac sur le dos : la main reste libre pour vous tenir.',
+    },
     variants: { 'maison-2': lunge, 'jardin-2': lunge },
     others: {
       maison: [
@@ -159,6 +197,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     breathe: 'Soufflez en tirant.',
     avoid: 'Ne tournez pas le buste pour aider, et n’arrondissez pas le dos.',
     easier: 'Prenez moins lourd : une seule bouteille suffit pour apprendre le geste.',
+    notes: { 'jardin-2': 'Tenez la charge 2 secondes en haut avant de redescendre.' },
     others: {
       maison: [
         ['Avec un sac de courses et 2 bouteilles d’un litre', 'Avec un haltère de 2 kg'],
@@ -207,16 +246,17 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     breathe: 'Soufflez en montant.',
     avoid: 'Ne cambrez pas le dos. Arrêtez-vous plus bas si l’épaule fait mal.',
     easier: 'Faites-le assis, un seul bras à la fois, sans charge.',
+    notes: { 'jardin-2': 'Comptez 3 en redescendant.' },
     others: {
       maison: [
         ['Deux petites boîtes de conserve', 'Deux bouteilles de 50 cl'],
         ['Deux bouteilles d’un litre et demi', 'Deux paquets de riz d’un kilo'],
-        ['Deux bouteilles de deux litres', 'Deux haltères de 3 kg'],
+        ['Deux bouteilles d’un litre et demi', 'Deux haltères de 2 kg'],
       ],
       jardin: [
-        ['Deux pots en terre vides', 'Deux bouteilles d’eau'],
-        ['Deux pots remplis de terre', 'Deux bouteilles d’un litre et demi'],
-        ['Deux arrosoirs peu remplis', 'Deux bidons de lave-glace'],
+        ['Deux petites bouteilles d’eau', 'Deux boîtes de conserve'],
+        ['Deux bouteilles d’un litre', 'Deux bouteilles d’un litre et demi'],
+        ['Deux bouteilles de deux litres', 'Deux haltères de 2 kg'],
       ],
     },
   },
@@ -231,6 +271,10 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     breathe: 'Respirez normalement, sans bloquer.',
     avoid: 'Ne haussez pas les épaules et ne marchez pas penché.',
     easier: 'Portez moins lourd et restez près d’un plan de travail ou d’un mur.',
+    notes: {
+      'maison-2': 'Un seul côté chargé : restez bien droit, puis changez de main à mi-temps.',
+      'jardin-2': 'Un seul côté chargé : restez bien droit, puis changez de main à mi-temps.',
+    },
     others: {
       maison: [
         ['Deux cabas avec la même charge de chaque côté', 'Un panier à linge tenu contre vous'],
@@ -254,7 +298,11 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     ],
     breathe: 'Soufflez en montant, inspirez en descendant.',
     avoid: 'Ne montez pas trop haut en cambrant, et ne poussez pas sur la nuque.',
-    easier: 'Faites-le sur votre lit : c’est plus facile de vous relever.',
+    easier: 'Montez le bassin de quelques centimètres seulement.',
+    notes: {
+      'maison-1': 'En haut, comptez jusqu’à 3 avant de redescendre.',
+      'jardin-1': 'Posez le sac sur le bas du ventre et tenez-le à deux mains.',
+    },
     variants: { 'maison-2': oneLegBridge, 'jardin-2': oneLegBridge },
     others: {
       maison: [
@@ -280,7 +328,12 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     breathe: 'Respirez normalement, sans bloquer.',
     avoid: 'Ne vous penchez pas en avant et ne retombez pas sur les talons.',
     easier: 'Faites-le assis : montez seulement les talons, les pointes restent au sol.',
-    variants: { 'maison-2': oneLegCalf, 'jardin-2': oneLegCalf },
+    variants: {
+      'maison-1': stepCalf,
+      'jardin-1': stepCalf,
+      'maison-2': oneLegCalf,
+      'jardin-2': oneLegCalf,
+    },
     others: {
       maison: [
         ['En tenant le plan de travail', 'En tenant le dossier d’une chaise calée contre le mur'],
@@ -307,6 +360,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     easier: 'Gardez la main posée sur l’appui, ou laissez la pointe du pied levé toucher le sol.',
     variants: {
       'maison-1': headTurn,
+      'maison-2': armsBalance,
       'jardin-0': heelToe,
       'jardin-2': headTurn,
     },
@@ -314,7 +368,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
       maison: [
         ['Devant le plan de travail', 'Dans un angle de pièce, dos aux deux murs'],
         ['Devant une table lourde', 'Dans l’encadrement d’une porte'],
-        ['Sur un tapis épais qui ne glisse pas', 'Sur une serviette pliée posée sur un tapis antidérapant'],
+        ['Devant le plan de travail', 'Dans un angle de pièce, dos aux deux murs'],
       ],
       jardin: [
         ['Le long d’une rambarde', 'Le long d’une clôture solide'],

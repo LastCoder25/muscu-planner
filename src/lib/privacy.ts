@@ -69,6 +69,11 @@ export const DATA_ITEMS: readonly DataItem[] = [
     basis: 'Exécution du service',
   },
   {
+    what: '« Rester fort » : une douleur signalée sur un exercice',
+    why: 'Vous la rappeler la fois suivante et proposer plus doux (donnée de santé, facultative)',
+    basis: 'Consentement explicite — « Passer sans le noter » ne garde rien',
+  },
+  {
     what: 'Suivi corporel : poids, sommeil, mensurations',
     why: 'Afficher ton évolution (donnée de santé, facultative)',
     basis: 'Consentement explicite — tu la saisis seulement si tu le veux',

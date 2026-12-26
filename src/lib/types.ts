@@ -186,12 +186,17 @@ export interface SessionLog {
   global_difficulty?: Difficulty;
   global_comment?: string;
   readiness?: number; // forme du jour 1–5 (5 = top) — check pré-séance
-  /** Séance d'un programme fixe (« rester_fort ») : laquelle, et par mouvement l'étape faite
-   *  et le ressenti, d'où se déduit l'étape suivante. */
+  /** Séance d'un programme fixe (« rester_fort ») : laquelle, et par mouvement l'étape faite,
+   *  le ressenti, la douleur signalée et le passage accepté au cran au-dessus, d'où se déduit
+   *  l'étape suivante. Une douleur sans série faite n'a pas de ressenti. */
   program?: {
     id: string;
     session: 'A' | 'B';
-    moves: Record<string, { step: number; feel: 'facile' | 'bien' | 'dur' }>;
+    place?: 'maison' | 'jardin';
+    moves: Record<
+      string,
+      { step: number; feel?: 'facile' | 'bien' | 'dur'; pain?: boolean; up?: boolean }
+    >;
   };
   // Discipline portée par le log lui-même (log rapide sans séance : crossfit/hyrox/
   // mobilité → comptent dans le Spécifique ; autre_sport → compte dans le GLOBAL/énergie).

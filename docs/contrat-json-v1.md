@@ -318,4 +318,4 @@ vers l'IA.
 
 ## « Rester fort » (extension additive)
 - `profile.preferences.stay_strong?` : `{ on: boolean, place: 'maison' | 'jardin' }`.
-- `session_log.program?` : `{ id: 'rester_fort', session: 'A' | 'B', moves: { <mouvement>: { step: 0-2, feel: 'facile'|'bien'|'dur' } } }`.
+- `session_log.program?` : `{ id: 'rester_fort', session: 'A' | 'B', place?: 'maison'|'jardin', moves: { <mouvement>: { step: 0-2, feel?: 'facile'|'bien'|'dur', pain?: true, up?: true } } }`. `pain` = douleur signalée (donnée de santé) ; `up` = cran au-dessus accepté. Un bilan sans `exercises` ne porte qu’une douleur : il ne compte pas comme une séance.
