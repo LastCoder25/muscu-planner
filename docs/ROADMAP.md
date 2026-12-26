@@ -101,3 +101,6 @@ deux décors :
   [PROT-AGE](https://pubmed.ncbi.nlm.nih.gov/23867520/)). Le skyr, les œufs, le poisson, les
   légumineuses aident.
 - **Maladie rénale** : ne pas augmenter sans avis du médecin.
+- **Flexitariens** (peu de viande) : laitages, œufs et poisson suffisent souvent. Les légumineuses
+  comptent : associées aux céréales au fil de la journée, elles se complètent (le soja est presque
+  complet à lui seul).
