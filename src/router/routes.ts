@@ -117,6 +117,7 @@ const routes: RouteRecordRaw[] = [
       { path: '', component: () => import('@/pages/RootPage.vue') },
       { path: 'profile', component: () => import('@/pages/ProfilePage.vue') },
       { path: 'settings', component: () => import('@/pages/SettingsPage.vue') },
+      { path: 'mobilite', component: () => import('@/pages/MobilityPage.vue') },
       { path: 'rester-fort', component: () => import('@/pages/StayStrongPage.vue') },
       { path: 'agenda', component: () => import('@/pages/AgendaPage.vue') },
       { path: 'season', component: () => import('@/pages/SeasonPage.vue') },

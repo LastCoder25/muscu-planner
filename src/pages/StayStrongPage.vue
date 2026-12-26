@@ -162,7 +162,7 @@
           Revoir comment faire {{ again ? '▾' : '▸' }}
         </button>
         <template v-if="set === 1 || again">
-          <StayStrongFigure :move-key="current.move.key" :place="place" :step="current.step" />
+          <StayStrongFigure :pose="stayStrongPose(current.move.key, place, current.step)" />
           <h2 class="rf-h">Comment faire</h2>
           <p v-if="current.note" class="rf-lead" data-test="rf-note">
             <b>À cette étape :</b> {{ current.note }}
@@ -437,7 +437,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import {
@@ -451,6 +451,8 @@ import {
 } from '@/data/stayStrong';
 import { STAY_STRONG_GUIDE, gestureFor } from '@/data/stayStrongGuide';
 import { RESUME_PREFIX, packRun, unpackRun, type SavedRun } from '@/lib/stayStrongResume';
+import { useCountdown } from '@/composables/useCountdown';
+import { stayStrongPose } from '@/data/stayStrongPoses';
 import StayStrongFigure from '@/components/StayStrongFigure.vue';
 import {
   WEEK_GOAL,
@@ -460,8 +462,6 @@ import {
   nextChange,
   nextDayName,
   restNeeded,
-  timerAt,
-  type TimerPart,
   dose,
   doneLogs,
   weeksWon,
@@ -695,58 +695,11 @@ function start() {
     id: crypto.randomUUID(),
   };
 }
-// Le minuteur : repos entre les séries et tenues de 30 secondes. Il sonne et vibre à chaque
-// changement, et garde l'écran allumé quand le navigateur le permet.
-const clock = ref<{ label: string; left: number } | null>(null);
-let timer: ReturnType<typeof setInterval> | undefined;
-let audio: AudioContext | undefined;
-let lock: { release(): Promise<void> } | undefined;
-
-function beep() {
-  navigator.vibrate?.(300);
-  if (!audio) return;
-  const osc = audio.createOscillator();
-  osc.frequency.value = 880;
-  osc.connect(audio.destination);
-  osc.start();
-  osc.stop(audio.currentTime + 0.35);
-}
-function stopTimer() {
-  clearInterval(timer);
-  clock.value = null;
-  void lock?.release().catch(() => undefined);
-  lock = undefined;
-}
-function runTimer(plan: readonly TimerPart[]) {
-  stopTimer();
-  // Créé pendant le toucher : sinon le navigateur refuse le son.
-  if (typeof AudioContext !== 'undefined') audio ??= new AudioContext();
-  const wake = (navigator as { wakeLock?: { request(t: string): Promise<typeof lock> } }).wakeLock;
-  void wake
-    ?.request('screen')
-    .then((l) => (lock = l))
-    .catch(() => undefined);
-  const started = Date.now();
-  let index = 0;
-  const tick = () => {
-    const at = timerAt(plan, (Date.now() - started) / 1000);
-    if (!at) {
-      clearInterval(timer);
-      beep();
-      clock.value = { label: 'C’est fini !', left: 0 };
-      return;
-    }
-    if (at.index !== index) beep();
-    index = at.index;
-    clock.value = { label: plan[index]!.label, left: at.left };
-  };
-  tick();
-  timer = setInterval(tick, 250);
-}
+// Le minuteur : repos entre les séries et tenues de 30 secondes.
+const { clock, runTimer, stopTimer } = useCountdown();
 function startHold() {
   runTimer(holdPlan(!!current.value?.side));
 }
-onBeforeUnmount(stopTimer);
 
 /** Quand l'écran a changé pour la dernière fois. */
 let shownAt = 0;

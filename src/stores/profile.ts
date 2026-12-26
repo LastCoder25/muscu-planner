@@ -75,13 +75,35 @@ export const useProfileStore = defineStore('profile', () => {
     });
   }
 
+  async function setMobility(
+    userId: string,
+    value: NonNullable<Profile['preferences']>['mobility'],
+  ) {
+    if (!profile.value) return;
+    const preferences = { ...profile.value.preferences };
+    if (value) preferences.mobility = value;
+    else delete preferences.mobility;
+    await update(userId, { ...profile.value, preferences });
+  }
+
   function reset() {
     profile.value = null;
     levelConfig.value = null;
     loaded.value = false;
   }
 
-  return { profile, levelConfig, loaded, bodyKg, fetch, save, update, setStayStrong, reset };
+  return {
+    profile,
+    levelConfig,
+    loaded,
+    bodyKg,
+    fetch,
+    save,
+    update,
+    setStayStrong,
+    setMobility,
+    reset,
+  };
 });
 
 if (import.meta.hot) {

@@ -79,6 +79,8 @@ export interface Profile {
     hills?: { length_m: number; grade_pct?: number; elevation_m?: number }[]; // côtes dispo (trail)
     /** « Rester fort » : accueil simplifié + programme de renforcement (maison ou jardin). */
     stay_strong?: { on: boolean; place: 'maison' | 'jardin' };
+    /** Défi mobilité en cours (4 semaines, 3 séances par semaine). */
+    mobility?: { sport: 'course' | 'muscu' | 'tennis' | 'marche' | 'general'; started_at: string };
   };
 }
 
@@ -202,6 +204,8 @@ export interface SessionLog {
   // mobilité → comptent dans le Spécifique ; autre_sport → compte dans le GLOBAL/énergie).
   // Absent = musculation.
   discipline?: 'musculation' | 'prepa_physique' | 'crossfit' | 'hyrox' | 'mobilite' | 'autre_sport';
+  /** Séance d'un défi mobilité : les mouvements faits (aucune série, `exercises` vide). */
+  mobility?: { sport: string; session: 'A' | 'B'; moves: string[] };
   exercises: LoggedExercise[];
 }
 

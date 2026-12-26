@@ -662,6 +662,19 @@
         </div>
       </div>
 
+      <!-- Mobilité : le défi à part, avec l'avancée de la semaine quand il est en cours. -->
+      <button
+        class="body-entry"
+        type="button"
+        data-test="home-mobility"
+        @click="router.push('/mobilite')"
+      >
+        <span class="bd-emo" aria-hidden="true">🤸</span>
+        <span class="bd-t">Défi mobilité</span>
+        <span class="bd-s">{{ mobilityLine }}</span>
+        <span class="be-go">›</span>
+      </button>
+
       <!-- Suivi corporel : entrée discrète (poids, sommeil, mensurations) -->
       <button class="body-entry" type="button" @click="router.push('/body')">
         <span class="bd-emo">⚖️</span>
@@ -789,6 +802,7 @@ import { ref, onMounted, computed, nextTick, watch } from 'vue';
 import { localDayIso } from '@/lib/localDay';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import { MOBILITY_PER_WEEK, mobilityProgress } from '@/lib/mobility';
 import { useProfileStore } from '@/stores/profile';
 import { useSessionsStore } from '@/stores/sessions';
 import { useLogsStore } from '@/stores/logs';
@@ -798,13 +812,7 @@ import { useLiveCourtStore } from '@/stores/liveCourt';
 import { useAuthStore } from '@/stores/auth';
 import { useProgress } from '@/composables/useProgress';
 import { useDatedXp } from '@/composables/useDatedXp';
-import {
-  SEASON_VISIBLE,
-  seasonOf,
-  seasonProgress,
-  seasonScore,
-  seasonTier,
-} from '@/lib/season';
+import { SEASON_VISIBLE, seasonOf, seasonProgress, seasonScore, seasonTier } from '@/lib/season';
 import { useBossTokenAccrual } from '@/composables/useBossTokenAccrual';
 import { useXpFx, xpRing } from '@/composables/useXpFx';
 import { useWeather, searchCities } from '@/composables/useWeather';
@@ -850,6 +858,18 @@ const live = useLiveStore();
 const liveCourt = useLiveCourtStore();
 const courtResume = computed(() => liveCourt.savedMeta());
 const progress = useProgress();
+const mobilityLine = computed(() => {
+  const c = profileStore.profile?.preferences?.mobility;
+  if (!c) return 'assouplir en 8 minutes';
+  const p = mobilityProgress(
+    logs.all.map((r) => r.payload),
+    c,
+    new Date(),
+  );
+  return p.finished
+    ? 'défi terminé, voir le bilan'
+    : `cette semaine ${p.weeks[p.week]}/${MOBILITY_PER_WEEK}`;
+});
 useBossTokenAccrual(); // 🎫 jetons de boss gagnés par le sport
 const xpFx = useXpFx();
 // Météo (ligne sous le prénom) → panneau : lieu (ma position / favoris / recherche),

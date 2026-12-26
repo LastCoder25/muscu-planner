@@ -316,6 +316,10 @@ vers l'IA.
 - **Sécurité du collage IA** : on parse en sandbox, on valide le schéma, on ne fait jamais confiance aux champs en trop (on ignore les clés inconnues).
 - **Pont avec la maquette** : l'objet `state.sets` de l'écran live = un exo de `session` à l'aller, un bloc `exercises[].performed` au retour. Mapping direct.
 
+## Défi mobilité (extension additive)
+- `profile.preferences.mobility?` : `{ sport: 'course'|'muscu'|'tennis'|'marche'|'general', started_at }` — le défi en cours (4 semaines, 3 séances par semaine).
+- `session_log.mobility?` : `{ sport, session: 'A' | 'B', moves: string[] }`, avec `discipline: 'mobilite'` et `exercises: []` (aucune série de musculation).
+
 ## « Rester fort » (extension additive)
 - `profile.preferences.stay_strong?` : `{ on: boolean, place: 'maison' | 'jardin' }`.
 - `session_log.program?` : `{ id: 'rester_fort', session: 'A' | 'B', place?: 'maison'|'jardin', moves: { <mouvement>: { step: 0-2, feel?: 'facile'|'bien'|'dur', pain?: true, up?: true } } }`. `pain` = douleur signalée (donnée de santé) ; `up` = cran au-dessus accepté. Un bilan sans `exercises` ne porte qu’une douleur : il ne compte pas comme une séance.

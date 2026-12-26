@@ -137,6 +137,7 @@ const ECRANS = [
   { route: '/cardio', nom: 'cardio' },
   { route: '/tennis', nom: 'tennis' },
   { route: '/body', nom: 'corps' },
+  { route: '/mobilite', nom: 'mobilite' },
   { route: '/friends', nom: 'amis' },
   { route: '/profile', nom: 'profil' },
   // ⚠️ L'Aventure est l'écran le plus dense du projet, et ses onglets rendent des choses
