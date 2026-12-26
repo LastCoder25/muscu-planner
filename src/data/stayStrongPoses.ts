@@ -27,7 +27,7 @@ const step = 'M64 122V104H116';
 const wall = 'M110 122V10';
 
 const squat: Pose = {
-  label: 'squat devant un siège',
+  label: 's’accroupir devant un siège',
   frames: [
     frame([64, 24], ['M63 36L61 74L63 98L61 120', 'M63 42L68 60L74 74'], [chair]),
     frame([70, 44], ['M67 55L46 84L75 92L66 120', 'M66 60L80 72L96 70'], [chair]),
@@ -36,8 +36,16 @@ const squat: Pose = {
 const stepUp: Pose = {
   label: 'montée sur une marche',
   frames: [
-    frame([46, 24], ['M45 36L44 74L46 98L44 120', 'M45 74L68 80L74 104', 'M45 42L52 58L62 68'], [step]),
-    frame([80, 10], ['M78 22L76 58L76 80L76 102', 'M76 58L68 80L58 96', 'M78 28L86 44L96 52'], [step]),
+    frame(
+      [46, 24],
+      ['M45 36L44 74L46 98L44 120', 'M45 74L68 80L74 104', 'M45 42L52 58L62 68'],
+      [step],
+    ),
+    frame(
+      [80, 10],
+      ['M78 22L76 58L76 80L76 102', 'M76 58L68 80L58 96', 'M78 28L86 44L96 52'],
+      [step],
+    ),
   ],
 };
 const push: Pose = {
@@ -51,8 +59,18 @@ const table = 'M70 122V78H110M106 78V122';
 const row: Pose = {
   label: 'tirage, une main en appui',
   frames: [
-    frame([80, 40], ['M71 47L38 70L48 96L40 120', 'M68 51L76 66L82 76', 'M64 53L62 74L62 92'], [table], ['M56 98H68']),
-    frame([80, 40], ['M71 47L38 70L48 96L40 120', 'M68 51L76 66L82 76', 'M64 53L44 52L58 68'], [table], ['M52 73H64']),
+    frame(
+      [80, 40],
+      ['M71 47L38 70L48 96L40 120', 'M68 51L76 66L82 76', 'M64 53L62 74L62 92'],
+      [table],
+      ['M56 98H68'],
+    ),
+    frame(
+      [80, 40],
+      ['M71 47L38 70L48 96L40 120', 'M68 51L76 66L82 76', 'M64 53L44 52L58 68'],
+      [table],
+      ['M52 73H64'],
+    ),
   ],
 };
 const hinge: Pose = {
@@ -73,7 +91,12 @@ const carry: Pose = {
   label: 'marcher avec une charge dans chaque main',
   frames: [
     frame([60, 24], ['M60 36L60 74L60 98L60 120', 'M60 42L62 60L63 78'], [], ['M56 90H72']),
-    frame([64, 24], ['M63 36L60 74L76 96L82 120', 'M60 74L50 98L36 118', 'M63 42L65 60L66 78'], [], ['M58 90H76']),
+    frame(
+      [64, 24],
+      ['M63 36L60 74L76 96L82 120', 'M60 74L50 98L36 118', 'M63 42L65 60L66 78'],
+      [],
+      ['M58 90H76'],
+    ),
   ],
 };
 const bridge: Pose = {
@@ -87,7 +110,11 @@ const calf: Pose = {
   label: 'monter sur la pointe des pieds',
   frames: [
     frame([60, 24], ['M60 36L60 74L60 98L60 120H72', 'M60 42L76 56L94 62'], [wall, 'M110 62H92']),
-    frame([60, 14], ['M60 26L60 64L60 88L62 110L72 120', 'M60 32L76 48L94 58'], [wall, 'M110 58H92']),
+    frame(
+      [60, 14],
+      ['M60 26L60 64L60 88L62 110L72 120', 'M60 32L76 48L94 58'],
+      [wall, 'M110 58H92'],
+    ),
   ],
 };
 const support = 'M92 122V88H112V122M92 88V62';
@@ -95,7 +122,34 @@ const oneFoot: Pose = {
   label: 'tenir sur un pied près d’un appui',
   frames: [
     frame([60, 24], ['M60 36L60 74L60 98L60 120', 'M60 42L74 58L90 66'], [support]),
-    frame([60, 24], ['M60 36L60 74L60 98L60 120', 'M60 74L76 86L60 102', 'M60 42L74 58L90 66'], [support]),
+    frame(
+      [60, 24],
+      ['M60 36L60 74L60 98L60 120', 'M60 74L76 86L60 102', 'M60 42L74 58L90 66'],
+      [support],
+    ),
+  ],
+};
+
+const bagOnChair: Pose = {
+  label: 'soulever un sac posé sur une chaise',
+  frames: [
+    frame([78, 40], ['M68 47L40 66L58 92L50 120', 'M65 52L76 66L88 80'], [support], ['M82 85H96']),
+    frame([58, 24], ['M57 36L55 74L57 98L55 120', 'M57 42L62 60L68 74'], [support], ['M62 80H78']),
+  ],
+};
+const heelToeWalk: Pose = {
+  label: 'marcher talon contre pointe le long d’un mur',
+  frames: [
+    frame(
+      [56, 24],
+      ['M56 36L56 74L50 98L46 120H58', 'M56 74L64 96L58 120H70', 'M56 42L76 54L96 56'],
+      [wall],
+    ),
+    frame(
+      [64, 24],
+      ['M64 36L64 74L60 98L58 120H70', 'M64 74L74 96L70 120H82', 'M64 42L82 54L104 56'],
+      [wall],
+    ),
   ],
 };
 
@@ -113,7 +167,16 @@ const DRAWN: Record<string, { pose: Pose; steps: Record<Place, readonly number[]
   balance: { pose: oneFoot, steps: { maison: [0], jardin: [1] } },
 };
 
+/** Une étape dont le geste diffère et qui a son propre dessin. */
+const OTHER: Record<string, Pose> = {
+  'hinge-maison-0': bagOnChair,
+  'hinge-jardin-0': { ...bagOnChair, label: 'soulever une bûche posée en hauteur' },
+  'balance-jardin-0': heelToeWalk,
+};
+
 export function stayStrongPose(key: string, place: Place, stepIndex: number): Pose | null {
+  const own = OTHER[`${key}-${place}-${stepIndex}`];
+  if (own) return own;
   const d = DRAWN[key];
   return d && d.steps[place].includes(stepIndex) ? d.pose : null;
 }

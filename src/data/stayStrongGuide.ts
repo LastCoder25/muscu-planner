@@ -16,6 +16,8 @@ export interface Gesture {
 export interface MoveGuide extends Gesture {
   /** Les muscles, en mots de tous les jours (« vos cuisses et vos fesses »). */
   muscles: string;
+  /** En trois mots, ce qu'on vient d'entraîner. */
+  gain: string;
   /** Pourquoi CET exercice : ce qu'il change dans la vie. */
   goal: string;
   /** Si c'est trop difficile aujourd'hui. */
@@ -30,7 +32,7 @@ export interface MoveGuide extends Gesture {
 
 const lunge: Gesture = {
   steps: [
-    'Tenez-vous debout à côté d’un meuble solide, une main posée dessus, pieds écartés comme vos hanches.',
+    'Tenez-vous debout à côté d’un appui solide (meuble, mur, rambarde), une main posée dessus, pieds écartés comme vos hanches.',
     'Faites un grand pas en arrière et descendez doucement : les deux genoux plient.',
     'Poussez dans la jambe de devant pour revenir. Faites un côté, puis l’autre.',
   ],
@@ -104,6 +106,7 @@ const headTurn: Gesture = {
 
 export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
   squat: {
+    gain: 'Se lever d’un fauteuil',
     muscles: 'vos cuisses et vos fesses',
     goal: 'Ce sont les muscles qui vous lèvent d’un fauteuil, des toilettes ou du sol du jardin. La marche les fait peu travailler à fond.',
     steps: [
@@ -115,25 +118,33 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     avoid: 'Ne vous laissez pas tomber, et ne laissez pas les genoux rentrer vers l’intérieur.',
     easier: 'Asseyez-vous puis relevez-vous d’une chaise haute, en vous aidant des mains.',
     notes: {
-      'maison-1': 'Serrez le sac à dos contre votre poitrine, à deux bras, pendant tout le mouvement.',
+      'maison-1':
+        'Serrez le sac à dos contre votre poitrine, à deux bras, pendant tout le mouvement.',
       'maison-2': 'Gardez le sac contre la poitrine et comptez 3 en descendant.',
       'jardin-1': 'Tenez le seau à deux mains contre votre ventre, pendant tout le mouvement.',
       'jardin-2': 'Tenez le seau contre vous et comptez 3 en descendant.',
     },
     others: {
       maison: [
-        ['Devant le bord du lit', 'Devant une chaise avec un coussin dessus (plus haut, plus facile)'],
+        [
+          'Devant le bord du lit',
+          'Devant une chaise avec un coussin dessus (plus haut, plus facile)',
+        ],
         ['En serrant contre vous un pack de bouteilles d’eau', 'En tenant un bidon à deux mains'],
         ['Même geste, en comptant 3 en descendant', 'En marquant un arrêt d’une seconde en bas'],
       ],
       jardin: [
-        ['Devant une chaise de jardin stable, calée contre un mur', 'Devant un muret à hauteur de chaise'],
+        [
+          'Devant une chaise de jardin stable, calée contre un mur',
+          'Devant un muret à hauteur de chaise',
+        ],
         ['En tenant une bûche contre vous', 'En tenant un sac de terreau à deux bras'],
         ['En comptant 3 en descendant', 'En marquant un arrêt d’une seconde en bas'],
       ],
     },
   },
   stepup: {
+    gain: 'Monter les escaliers',
     muscles: 'vos cuisses et vos fesses, une jambe à la fois',
     goal: 'Monter un escalier, un trottoir ou un chemin en pente, c’est porter tout son poids sur une seule jambe.',
     steps: [
@@ -142,7 +153,8 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
       'Redescendez doucement. Faites un côté, puis l’autre.',
     ],
     breathe: 'Soufflez en montant.',
-    avoid: 'Ne posez pas que la pointe du pied, et ne vous propulsez pas avec la jambe restée en bas.',
+    avoid:
+      'Ne posez pas que la pointe du pied, et ne vous propulsez pas avec la jambe restée en bas.',
     easier: 'Choisissez une marche plus basse, avec la rampe.',
     notes: {
       'maison-1': 'Mettez le sac sur le dos : la main reste libre pour la rampe.',
@@ -151,9 +163,18 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     variants: { 'maison-2': lunge, 'jardin-2': lunge },
     others: {
       maison: [
-        ['La première marche de l’escalier', 'Le seuil d’une porte avec une marche, en tenant le cadre'],
-        ['Avec une bouteille d’un litre dans chaque main', 'Avec un sac à dos chargé, mains libres pour la rampe'],
-        ['Main posée sur le plan de travail', 'Main posée sur le dossier d’une chaise calée contre le mur'],
+        [
+          'La première marche de l’escalier',
+          'Le seuil d’une porte avec une marche, en tenant le cadre',
+        ],
+        [
+          'Avec une bouteille d’un litre dans chaque main',
+          'Avec un sac à dos chargé, mains libres pour la rampe',
+        ],
+        [
+          'Main posée sur le plan de travail',
+          'Main posée sur le dossier d’une chaise calée contre le mur',
+        ],
       ],
       jardin: [
         ['La marche de la terrasse', 'La marche d’entrée de la maison'],
@@ -163,6 +184,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   push: {
+    gain: 'Se rattraper',
     muscles: 'votre poitrine, vos épaules et l’arrière de vos bras',
     goal: 'Pousser une porte lourde ou une brouette, se rattraper quand on trébuche, se relever après être tombé.',
     steps: [
@@ -175,18 +197,31 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     easier: 'Faites-les debout face à un mur, pieds tout près : c’est la version la plus douce.',
     others: {
       maison: [
-        ['Contre un mur, pieds à un grand pas', 'Contre le dossier d’un canapé lourd qui ne bouge pas'],
-        ['Sur le bord d’une commode lourde et stable', 'Sur une rambarde intérieure solide, à hauteur de hanches'],
-        ['Sur l’assise d’une chaise solide calée contre le mur', 'Sur le bord d’une table basse lourde et stable'],
+        [
+          'Contre un mur, pieds à un grand pas',
+          'Contre le dossier d’un canapé lourd qui ne bouge pas',
+        ],
+        [
+          'Sur le bord d’une commode lourde et stable',
+          'Sur une rambarde intérieure solide, à hauteur de hanches',
+        ],
+        [
+          'Sur l’assise d’une chaise solide calée contre le mur',
+          'Sur le bord d’une table basse lourde et stable',
+        ],
       ],
       jardin: [
         ['Contre le mur de la maison', 'Contre le tronc d’un grand arbre'],
-        ['Sur une rambarde de terrasse solide', 'Sur une table de jardin lourde, calée contre un mur'],
-        ['Sur une marche de la terrasse', 'Sur un gros billot posé bien à plat, qui ne roule pas'],
+        [
+          'Sur une rambarde de terrasse solide',
+          'Sur une table de jardin lourde, calée contre un mur',
+        ],
+        ['Sur une marche de la terrasse', 'Sur un gros rondin posé bien à plat, qui ne roule pas'],
       ],
     },
   },
   row: {
+    gain: 'Tirer et se tenir droit',
     muscles: 'votre dos et le devant de vos bras',
     goal: 'Tirer et porter près du corps, et se tenir droit plus longtemps.',
     steps: [
@@ -201,7 +236,10 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     others: {
       maison: [
         ['Avec un sac de courses et 2 bouteilles d’un litre', 'Avec un haltère de 2 kg'],
-        ['Avec un pack de bouteilles tenu par son plastique épais', 'Avec une caisse à poignée chargée'],
+        [
+          'Avec un pack de bouteilles tenu par son plastique épais',
+          'Avec une caisse à poignée chargée',
+        ],
         ['Avec un sac de voyage rempli de livres', 'Avec deux sacs à anses dans la même main'],
       ],
       jardin: [
@@ -212,6 +250,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   hinge: {
+    gain: 'Ramasser sans mal',
     muscles: 'l’arrière de vos cuisses, vos fesses et le bas du dos',
     goal: 'Apprendre à ramasser avec les jambes et les hanches, pour épargner le dos.',
     steps: [
@@ -236,6 +275,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   press: {
+    gain: 'Ranger en hauteur',
     muscles: 'vos épaules et l’arrière de vos bras',
     goal: 'Attraper et ranger en hauteur, mettre une valise dans un coffre, sans que les bras lâchent.',
     steps: [
@@ -261,6 +301,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   carry: {
+    gain: 'Porter les courses',
     muscles: 'vos mains, vos épaules, votre ventre et vos jambes',
     goal: 'Porter les courses ou les seaux sans se tordre ni lâcher. La force de la poigne sert partout.',
     steps: [
@@ -279,7 +320,10 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
       maison: [
         ['Deux cabas avec la même charge de chaque côté', 'Un panier à linge tenu contre vous'],
         ['Deux packs de petites bouteilles', 'Deux sacs de voyage chargés'],
-        ['Un seul cabas lourd, puis changez de main', 'Une seule valise chargée, puis changez de main'],
+        [
+          'Un seul cabas lourd, puis changez de main',
+          'Une seule valise chargée, puis changez de main',
+        ],
       ],
       jardin: [
         ['Deux arrosoirs à moitié pleins', 'Deux paniers de bois'],
@@ -289,6 +333,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   bridge: {
+    gain: 'Marcher en côte',
     muscles: 'vos fesses et l’arrière de vos cuisses',
     goal: 'Des fesses solides soulagent le bas du dos et aident à monter une côte.',
     steps: [
@@ -312,12 +357,16 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
       ],
       jardin: [
         ['Sur l’herbe sèche, avec une serviette', 'Sur la terrasse, avec une couverture'],
-        ['Avec un coussin lourd sur le bassin', 'Avec une bouteille d’eau sur le bassin, tenue à deux mains'],
+        [
+          'Avec un coussin lourd sur le bassin',
+          'Avec une bouteille d’eau sur le bassin, tenue à deux mains',
+        ],
         ['Avec l’autre pied posé sur la cheville', 'Avec les mains au sol pour vous stabiliser'],
       ],
     },
   },
   calf: {
+    gain: 'Marcher d’un pas sûr',
     muscles: 'vos mollets et vos chevilles',
     goal: 'Ils vous propulsent à chaque pas et vous retiennent quand le sol est irrégulier.',
     steps: [
@@ -337,17 +386,24 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     others: {
       maison: [
         ['En tenant le plan de travail', 'En tenant le dossier d’une chaise calée contre le mur'],
-        ['Sur la première marche, en tenant la rampe', 'Sur le seuil d’une porte, en tenant le cadre'],
+        [
+          'Sur la première marche, en tenant la rampe',
+          'Sur le seuil d’une porte, en tenant le cadre',
+        ],
         ['En tenant la rampe à deux mains', 'En vous aidant de l’autre pied pour monter'],
       ],
       jardin: [
         ['En tenant une rambarde', 'En touchant le tronc d’un arbre'],
-        ['Sur la marche de la terrasse, en tenant la rambarde', 'Sur la marche d’entrée, en tenant le mur'],
+        [
+          'Sur la marche de la terrasse, en tenant la rambarde',
+          'Sur la marche d’entrée, en tenant le mur',
+        ],
         ['En tenant la rambarde à deux mains', 'En vous aidant de l’autre pied pour monter'],
       ],
     },
   },
   balance: {
+    gain: 'Garder l’équilibre',
     muscles: 'vos chevilles, vos hanches et votre sens de l’équilibre',
     goal: 'L’équilibre s’entretient comme la force. Il aide à éviter les chutes.',
     steps: [

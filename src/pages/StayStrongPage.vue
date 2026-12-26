@@ -31,13 +31,17 @@
       <!-- Arrêter : « Continuer » est le gros bouton, rien ne se perd par erreur. -->
       <template v-if="phase === 'stop'">
         <h1 class="rf-title font-display">Arrêter la séance ?</h1>
-        <button class="rf-go rf-gap" type="button" @click="toWork">
-          Continuer la séance
-        </button>
-        <button v-if="run.results.length" class="rf-btn2" type="button" @click="finishEarly">
+        <button class="rf-go rf-gap" type="button" @click="toWork">Continuer la séance</button>
+        <button
+          v-if="run.results.length || set > 1"
+          class="rf-btn2"
+          type="button"
+          data-test="rf-stop-save"
+          @click="finishEarly"
+        >
           Enregistrer et arrêter
         </button>
-        <button class="rf-btn2 rf-stop" type="button" @click="run = null">
+        <button class="rf-btn2 rf-stop" type="button" @click="drop">
           Arrêter sans enregistrer
         </button>
       </template>
@@ -81,7 +85,8 @@
       <template v-else-if="current && phase === 'rest'">
         <h1 class="rf-title font-display">Repos</h1>
         <p class="rf-lead">Série {{ set - 1 }} faite. Soufflez.</p>
-        <p class="rf-count" role="timer">{{ clock ? clock.left : 0 }}</p>
+        <p v-if="clock?.left" class="rf-count" role="timer">{{ clock.left }}</p>
+        <p v-else class="rf-h" role="status">C’est reparti !</p>
         <button class="rf-go" type="button" data-test="rf-next-set" @click="toWork">
           Commencer la série {{ set }}
         </button>
@@ -96,6 +101,9 @@
         <p class="rf-set">Série {{ set }} sur {{ current.sets }}</p>
         <p class="rf-amount">
           <b>{{ current.amount }}</b> {{ current.unit }}
+        </p>
+        <p v-if="set === 1 && current.move.unit !== 'sec'" class="rf-note">
+          Une série : le mouvement 8 à 12 fois d’affilée.
         </p>
         <p v-if="current.side" class="rf-lead">
           {{
@@ -133,16 +141,28 @@
         </button>
         <p v-if="moveWhy" class="rf-panel" data-test="rf-why-text">{{ current.guide.goal }}</p>
 
-        <StayStrongFigure :move-key="current.move.key" :place="place" :step="current.step" />
-        <h2 class="rf-h">Comment faire</h2>
-        <p v-if="current.note" class="rf-lead" data-test="rf-note">
-          <b>À cette étape :</b> {{ current.note }}
-        </p>
-        <ol class="rf-how" data-test="rf-how">
-          <li v-for="h in current.gesture.steps" :key="h">{{ h }}</li>
-        </ol>
-        <p class="rf-lead"><b>Respiration :</b> {{ current.gesture.breathe }}</p>
-        <p class="rf-lead"><b>À éviter :</b> {{ current.gesture.avoid }}</p>
+        <button
+          v-if="set > 1"
+          class="rf-btn2"
+          type="button"
+          data-test="rf-again"
+          :aria-expanded="again"
+          @click="again = !again"
+        >
+          Revoir comment faire {{ again ? '▾' : '▸' }}
+        </button>
+        <template v-if="set === 1 || again">
+          <StayStrongFigure :move-key="current.move.key" :place="place" :step="current.step" />
+          <h2 class="rf-h">Comment faire</h2>
+          <p v-if="current.note" class="rf-lead" data-test="rf-note">
+            <b>À cette étape :</b> {{ current.note }}
+          </p>
+          <ol class="rf-how" data-test="rf-how">
+            <li v-for="h in current.gesture.steps" :key="h">{{ h }}</li>
+          </ol>
+          <p class="rf-lead"><b>Respiration :</b> {{ current.gesture.breathe }}</p>
+          <p class="rf-lead"><b>À éviter :</b> {{ current.gesture.avoid }}</p>
+        </template>
 
         <button
           class="rf-btn2"
@@ -175,12 +195,16 @@
             <span>{{ clock.label }}</span>
             <b>{{ clock.left }}</b>
           </div>
-          <p class="rf-note">Il démarre seulement quand vous touchez, et il sonne à la fin.</p>
+          <p v-if="!clock" class="rf-note">
+            Il démarre seulement quand vous touchez, et il sonne à la fin.
+          </p>
         </template>
 
-        <button class="rf-go rf-gap" type="button" data-test="rf-done" @click="setDone">
-          J’ai fini la série {{ set }}
-        </button>
+        <div class="rf-bar">
+          <button class="rf-go" type="button" data-test="rf-done" @click="setDone">
+            J’ai fini la série {{ set }}
+          </button>
+        </div>
         <button class="rf-btn2 rf-pain" type="button" data-test="rf-pain" @click="goPain">
           J’ai eu mal
         </button>
@@ -263,6 +287,32 @@
     <!-- L'accueil simple. -->
     <template v-else>
       <h1 class="rf-title font-display">Bonjour {{ name }}</h1>
+
+      <section v-if="bravo" class="rf-card rf-bravo" data-test="rf-bravo" role="status">
+        <q-icon name="emoji_events" size="56px" color="primary" aria-hidden="true" />
+        <h2 class="rf-h">Bravo, c’est enregistré !</h2>
+        <p class="rf-lead">Vous venez d’entraîner :</p>
+        <ul class="rf-pills">
+          <li v-for="g in bravo" :key="g">{{ g }}</li>
+        </ul>
+        <p class="rf-lead">
+          {{ total }} {{ total > 1 ? 'séances' : 'séance' }} depuis le début<template v-if="weeks">
+            · {{ weeks }} {{ weeks > 1 ? 'semaines réussies' : 'semaine réussie' }}</template
+          >.
+        </p>
+      </section>
+      <p v-else-if="total" class="rf-note" data-test="rf-total">
+        Depuis le début : {{ total }} {{ total > 1 ? 'séances' : 'séance' }}, {{ weeks }}
+        {{ weeks > 1 ? 'semaines réussies' : 'semaine réussie' }}.
+      </p>
+
+      <section v-if="saved" class="rf-card" data-test="rf-resume">
+        <h2 class="rf-h">Votre séance n’est pas finie</h2>
+        <button class="rf-go" type="button" data-test="rf-resume-yes" @click="resume">
+          Reprendre ma séance
+        </button>
+        <button class="rf-btn2 rf-gap" type="button" @click="forget">L’abandonner</button>
+      </section>
 
       <section class="rf-card">
         <h2 class="rf-h">{{ weekTitle }}</h2>
@@ -386,6 +436,7 @@ import {
   type SessionKey,
 } from '@/data/stayStrong';
 import { STAY_STRONG_GUIDE, gestureFor } from '@/data/stayStrongGuide';
+import { RESUME_PREFIX, packRun, unpackRun, type SavedRun } from '@/lib/stayStrongResume';
 import StayStrongFigure from '@/components/StayStrongFigure.vue';
 import {
   WEEK_GOAL,
@@ -398,6 +449,8 @@ import {
   timerAt,
   type TimerPart,
   dose,
+  doneLogs,
+  weeksWon,
   isStayStrong,
   lastMove,
   upOffers,
@@ -458,6 +511,14 @@ const leaving = ref(false);
 const phase = ref<'work' | 'rest' | 'rate' | 'pain' | 'stop'>('work');
 const set = ref(1);
 const rest = computed(() => restNeeded(logs.value, new Date()));
+const total = computed(() => doneLogs(logs.value).length);
+const weeks = computed(() => weeksWon(logs.value));
+/** Ce qu'on vient d'entraîner, affiché jusqu'à la séance suivante. */
+const bravo = ref<string[] | null>(null);
+/** « Revoir comment faire » : replié dès la deuxième série. */
+const again = ref(false);
+/** On s'arrête au milieu d'un mouvement : on demande le ressenti, puis on termine. */
+let stopping = false;
 const needs = computed(() =>
   [...new Set(STAY_STRONG_SESSIONS[next.value].moves.map((m) => m.need[place.value]))].join(' · '),
 );
@@ -483,7 +544,7 @@ const changes = computed(() =>
 const weekTitle = computed(() => {
   const n = WEEK_GOAL - done.value;
   if (n <= 0) return 'Bravo, semaine réussie';
-  return done.value ? `Encore ${n} séance cette semaine` : `${n} séances cette semaine`;
+  return done.value ? `Encore ${n} séance cette semaine` : `Cette semaine : ${n} séances à faire`;
 });
 const saving = ref(false);
 const error = ref('');
@@ -527,12 +588,48 @@ const current = computed(() => {
   };
 });
 
+// ── Reprendre une séance interrompue ──
+const resumeKey = () => RESUME_PREFIX + (auth.user?.id ?? '');
+const saved = ref<SavedRun | null>(null);
+function reread() {
+  saved.value = unpackRun(localStorage.getItem(resumeKey()), new Date());
+}
+reread();
+watch(
+  [run, set, () => run.value?.index, () => run.value?.results.length],
+  () => {
+    const r = run.value;
+    if (!r) return;
+    localStorage.setItem(resumeKey(), packRun({ ...r, set: set.value }));
+  },
+  { deep: false },
+);
+function forget() {
+  localStorage.removeItem(resumeKey());
+  saved.value = null;
+}
+function drop() {
+  run.value = null;
+  forget();
+}
+async function resume() {
+  const s = saved.value;
+  if (!s) return;
+  saved.value = null;
+  error.value = '';
+  bravo.value = null;
+  set.value = s.set;
+  run.value = { ...s, moves: STAY_STRONG_SESSIONS[s.session].moves };
+  await show('work');
+}
+
 // Un nouvel exercice repart volets fermés : on ne lit pas le « pourquoi » du précédent.
 watch(
   () => current.value?.move.key,
   () => {
     moveWhy.value = false;
     moveOther.value = false;
+    again.value = false;
   },
 );
 
@@ -567,6 +664,9 @@ async function setPlace(where: Place) {
 
 function start() {
   const session = next.value;
+  stopping = false;
+  bravo.value = null;
+  saved.value = null;
   error.value = '';
   set.value = 1;
   void show('work');
@@ -683,8 +783,15 @@ async function answer(feel: Feel | null) {
   const c = current.value;
   if (!r || !c) return;
   shownAt = performance.now();
-  if (feel) r.results.push({ move: c.move, step: c.step, feel });
-  r.index++;
+  if (feel)
+    r.results.push({
+      move: c.move,
+      step: c.step,
+      feel,
+      ...(stopping ? { sets: set.value - 1 } : {}),
+    });
+  r.index = stopping ? r.moves.length : r.index + 1;
+  stopping = false;
   set.value = 1;
   await show('work');
 }
@@ -697,7 +804,14 @@ async function back() {
   await show('work');
 }
 async function finishEarly() {
-  if (run.value) run.value.index = run.value.moves.length;
+  if (!run.value) return;
+  // Des séries faites sur le mouvement en cours : elles comptent, il faut juste le ressenti.
+  if (set.value > 1) {
+    stopping = true;
+    await show('rate');
+    return;
+  }
+  run.value.index = run.value.moves.length;
   await show('work');
 }
 async function saveRun() {
@@ -705,22 +819,14 @@ async function saveRun() {
   const userId = auth.user?.id;
   if (!r || !userId) return;
   if (!r.results.length) {
-    run.value = null;
+    drop();
     await toTop();
     return;
   }
   saving.value = true;
   error.value = '';
   try {
-    const log = buildLog(
-      r.session,
-      r.results,
-      logs.value,
-      r.start,
-      new Date(),
-      place.value,
-      r.id,
-    );
+    const log = buildLog(r.session, r.results, logs.value, r.start, new Date(), place.value, r.id);
     try {
       await logsStore.insert(userId, log);
     } catch (e) {
@@ -728,10 +834,11 @@ async function saveRun() {
       if ((e as { code?: string }).code !== '23505') throw e;
       await logsStore.fetchAll(true);
     }
-    const counted = log.exercises.length > 0;
-    run.value = null;
+    bravo.value = log.exercises.length
+      ? [...new Set(rated.value.map((x) => STAY_STRONG_GUIDE[x.move.key]!.gain))]
+      : null;
+    drop();
     await toTop();
-    if (counted) $q.notify({ type: 'positive', message: 'Séance enregistrée. Bravo !' });
   } catch {
     error.value = 'La séance n’est pas enregistrée. Vérifiez la connexion, puis réessayez.';
   } finally {
@@ -970,6 +1077,34 @@ async function saveRun() {
   display: block;
   font-size: 18px;
   color: var(--rf-soft);
+}
+/* « J'ai fini » reste sous le pouce, quelle que soit la longueur des consignes. */
+.rf-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 10px 0;
+  margin: 12px 0;
+  background: var(--bg);
+}
+.rf-bravo {
+  text-align: center;
+  border: 2px solid var(--accent);
+}
+.rf-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  li {
+    border: 2px solid var(--rf-edge);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 18px;
+  }
 }
 .rf-how {
   padding-left: 0;

@@ -1,6 +1,7 @@
 // Store auth — session Supabase + utilisateur courant.
 // Accès Supabase centralisé ici (pas d'appels bruts dans les composants).
 import { defineStore, acceptHMRUpdate } from 'pinia';
+import { RESUME_PREFIX } from '@/lib/stayStrongResume';
 import { ref, computed } from 'vue';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
@@ -56,6 +57,9 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function signOut() {
     await supabase.auth.signOut();
+    // Une séance « Rester fort » en cours ne reste pas sur le téléphone.
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith(RESUME_PREFIX)) localStorage.removeItem(k);
     user.value = null;
   }
 

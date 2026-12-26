@@ -36,14 +36,14 @@ const squat: Move = {
   why: 'Se relever, monter, porter sans forcer sur le dos',
   steps: {
     maison: [
-      'Squat en touchant une chaise',
-      'Squat en serrant un sac à dos lesté contre vous',
-      'Squat lesté, 3 secondes à la descente',
+      'S’accroupir jusqu’à toucher une chaise',
+      'S’accroupir en serrant un sac à dos chargé contre vous',
+      'S’accroupir avec le sac, 3 secondes à la descente',
     ],
     jardin: [
-      'Squat en touchant un banc',
-      'Squat avec un seau d’eau tenu contre vous',
-      'Squat avec un seau plus lourd, 3 secondes à la descente',
+      'S’accroupir jusqu’à toucher un banc',
+      'S’accroupir avec un seau d’eau tenu contre vous',
+      'S’accroupir avec un seau plus lourd, 3 secondes à la descente',
     ],
   },
   stepHow: {
@@ -67,12 +67,12 @@ const stepUp: Move = {
     maison: [
       'Montée d’une marche, main sur la rampe',
       'Montée d’une marche avec un sac à dos, main sur la rampe',
-      'Fentes arrière, main près d’un appui',
+      'Un grand pas en arrière, main près d’un appui',
     ],
     jardin: [
       'Montée sur une marche ou un muret bas stable',
       'Montée avec un sac à dos, une main sur un appui',
-      'Fentes arrière sur sol plat',
+      'Un grand pas en arrière, sur sol plat',
     ],
   },
   how: 'Poussez dans le talon de la jambe qui monte, sans vous propulser avec l’autre.',
@@ -136,7 +136,7 @@ const hinge: Move = {
       'Soulever deux bidons posés au sol',
     ],
     jardin: [
-      'Soulever une bûche posée sur un billot',
+      'Soulever une bûche posée sur un gros morceau de bois',
       'Soulever un seau posé au sol',
       'Soulever deux seaux posés au sol',
     ],
@@ -200,14 +200,14 @@ const bridge: Move = {
   why: 'Fessiers : la marche en côte et le bas du dos',
   steps: {
     maison: [
-      'Pont fessier au sol',
-      'Pont fessier, 3 secondes en haut',
-      'Pont fessier sur une jambe',
+      'Soulever les fesses, allongé au sol',
+      'Soulever les fesses, 3 secondes en haut',
+      'Soulever les fesses sur une jambe',
     ],
     jardin: [
-      'Pont fessier sur un tapis',
-      'Pont fessier avec un sac sur le bassin',
-      'Pont fessier sur une jambe',
+      'Soulever les fesses, allongé sur un tapis',
+      'Soulever les fesses avec un sac sur le bas du ventre',
+      'Soulever les fesses sur une jambe',
     ],
   },
   how: 'Allongé, pieds à plat. Montez le bassin en serrant les fesses, sans cambrer.',

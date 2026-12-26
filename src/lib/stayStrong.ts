@@ -27,6 +27,8 @@ export interface MoveResult {
   /** Absent : arrêté avant la fin (douleur sans série faite). */
   feel?: Feel;
   pain?: boolean;
+  /** Séries réellement faites quand on s'arrête avant la fin. */
+  sets?: number;
   /** La personne a accepté le cran au-dessus. */
   up?: boolean;
 }
@@ -66,6 +68,17 @@ export function weekDone(logs: readonly SessionLog[], now: Date): number {
   const week = weekOf(now);
   return doneLogs(logs).filter((l) => l.ended_at && weekOf(new Date(l.ended_at)) === week)
     .length;
+}
+
+/** Semaines (lundi) où les séances prévues ont été faites. */
+export function weeksWon(logs: readonly SessionLog[]): number {
+  const count = new Map<string, number>();
+  for (const l of doneLogs(logs)) {
+    if (!l.ended_at) continue;
+    const week = weekOf(new Date(l.ended_at));
+    count.set(week, (count.get(week) ?? 0) + 1);
+  }
+  return [...count.values()].filter((n) => n >= WEEK_GOAL).length;
 }
 
 /** A et B alternent. */
@@ -214,7 +227,7 @@ export function buildLog(
     },
     // Une douleur sans série faite ne crée aucune série.
     exercises: results.filter((r) => r.feel).map((r) => {
-      const { sets } = dose(r.move, logs);
+      const sets = r.sets ?? dose(r.move, logs).sets;
       const reps = r.move.unit === 'sec' ? 30 : 10;
       return {
         id: r.move.id,

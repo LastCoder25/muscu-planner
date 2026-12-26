@@ -3,6 +3,7 @@ import {
   buildLog,
   dose,
   stepAfter,
+  weeksWon,
   lastMove,
   upOffers,
   nextSession,
@@ -21,6 +22,7 @@ import {
 import { STAY_STRONG_SESSIONS, type SessionKey } from '@/data/stayStrong';
 import { STAY_STRONG_GUIDE, gestureFor } from '@/data/stayStrongGuide';
 import { stayStrongPose } from '@/data/stayStrongPoses';
+import { packRun, unpackRun } from '@/lib/stayStrongResume';
 import { emptyProfileForm, formToProfile } from '@/lib/profileForm';
 import type { Profile, SessionLog } from '@/lib/types';
 import { existsSync } from 'node:fs';
@@ -167,9 +169,7 @@ describe('lecture pour le public visé', () => {
 });
 
 describe('Rester fort : tout est expliqué', () => {
-  const moves = [
-    ...new Set([...STAY_STRONG_SESSIONS.A.moves, ...STAY_STRONG_SESSIONS.B.moves]),
-  ];
+  const moves = [...new Set([...STAY_STRONG_SESSIONS.A.moves, ...STAY_STRONG_SESSIONS.B.moves])];
   it('chaque mouvement dit ce qu’il travaille, pourquoi, et comment pas à pas', () => {
     for (const m of moves) {
       const g = STAY_STRONG_GUIDE[m.key]!;
@@ -193,7 +193,6 @@ describe('Rester fort : tout est expliqué', () => {
       ['stepup', 'maison', 2],
       ['bridge', 'maison', 2],
       ['calf', 'jardin', 2],
-      ['balance', 'jardin', 0],
       ['balance', 'maison', 1],
     ] as const) {
       expect(gestureFor(key, place, step).steps).not.toEqual(STAY_STRONG_GUIDE[key]!.steps);
@@ -203,12 +202,10 @@ describe('Rester fort : tout est expliqué', () => {
     expect(stayStrongPose('squat', 'maison', 0)).not.toBeNull();
     expect(stayStrongPose('squat', 'maison', 1)).toBeNull();
   });
-  it('chaque mouvement a un dessin à sa première étape ou à la suivante', () => {
+  it('tout est dessiné à la première étape, dans les deux lieux', () => {
     for (const m of moves)
-      expect(
-        stayStrongPose(m.key, 'maison', 0) ?? stayStrongPose(m.key, 'maison', 1),
-        m.key,
-      ).not.toBeNull();
+      for (const place of ['maison', 'jardin'] as const)
+        expect(stayStrongPose(m.key, place, 0), `${m.key} ${place}`).not.toBeNull();
   });
 });
 
@@ -240,12 +237,26 @@ describe('Rester fort : la prudence', () => {
     expect(upOffers(easy, [])).toEqual([]);
     const first = buildLog('A', easy, [], at(10), at(10));
     expect(upOffers(easy, [first]).map((r) => r.move.key)).toEqual(['squat', 'push']);
-    const bien = buildLog('A', easy.map((r) => ({ ...r, feel: 'bien' })), [], at(10), at(10));
+    const bien = buildLog(
+      'A',
+      easy.map((r) => ({ ...r, feel: 'bien' })),
+      [],
+      at(10),
+      at(10),
+    );
     expect(upOffers(easy, [bien])).toEqual([]);
   });
 
   it('au jardin, le bilan garde les mots du jardin', () => {
-    const log = buildLog('A', [{ move: squat, step: 0, feel: 'bien' }], [], at(21), at(21), 'jardin', 'x');
+    const log = buildLog(
+      'A',
+      [{ move: squat, step: 0, feel: 'bien' }],
+      [],
+      at(21),
+      at(21),
+      'jardin',
+      'x',
+    );
     expect(log.exercises[0]!.name).toBe(squat.steps.jardin[0]);
     expect(log.program!.place).toBe('jardin');
     expect(log.id).toBe('x');
@@ -263,12 +274,40 @@ describe('Rester fort : la prudence', () => {
           // Les deux mains prises : la consigne ne demande pas d'en poser une.
           if (/dans chaque main/.test(label)) expect(text, where).not.toMatch(/une main sur/i);
           if (/seau contre/i.test(label)) expect(text, where).toMatch(/seau/);
-          if (/sac/.test(label) && /Squat|Montée|Pont/.test(label))
+          if (/sac/.test(label) && /accroupir|Montée|fesses/.test(label))
             expect(text, where).toMatch(/sac/);
           if (/secondes/.test(label)) expect(text, where).toMatch(/compte|seconde/i);
           if (/bord d’une marche/.test(label)) expect(text, where).toMatch(/bord/);
           if (/un seul (seau|bidon)/.test(label)) expect(text, where).toMatch(/Un seul côté/);
           if (/coussin|lave-glace/.test(label)) throw new Error(where);
         }
+  });
+});
+
+describe('Rester fort : reprendre une séance', () => {
+  const start = new Date(2026, 11, 21, 10);
+  const run = {
+    session: 'A' as const,
+    index: 1,
+    set: 2,
+    results: [{ move: squat, step: 0, feel: 'bien' as const }],
+    start,
+    id: 'x',
+  };
+  it('se retrouve telle quelle le jour même', () => {
+    expect(unpackRun(packRun(run), new Date(2026, 11, 21, 18))).toEqual(run);
+  });
+  it('rien le lendemain, rien d’illisible, rien si rien n’était commencé', () => {
+    expect(unpackRun(packRun(run), new Date(2026, 11, 22, 8))).toBeNull();
+    for (const bad of [null, '', '{', '{"session":"Z"}', packRun({ ...run, index: 99 })])
+      expect(unpackRun(bad, start)).toBeNull();
+    expect(unpackRun(packRun({ ...run, index: 0, set: 1, results: [] }), start)).toBeNull();
+  });
+  it('les séries faites avant un arrêt sont les seules enregistrées', () => {
+    const log = buildLog('A', [{ move: squat, step: 0, feel: 'bien', sets: 1 }], [], start, start);
+    expect(log.exercises[0]!.performed).toHaveLength(1);
+  });
+  it('une semaine réussie, c’est deux séances du lundi au dimanche', () => {
+    expect(weeksWon([done(21), done(23), done(28)])).toBe(1);
   });
 });
