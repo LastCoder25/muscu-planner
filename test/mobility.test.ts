@@ -9,7 +9,7 @@ import {
   newChallenge,
 } from '@/lib/mobility';
 
-const c = newChallenge('course', new Date(2026, 2, 16, 18));
+const c = newChallenge('course', new Date(2026, 2, 16, 8));
 /** Une séance le `day`-ième jour du défi (0 = le départ). */
 const at = (day: number, hour = 9) =>
   mobilityLog(
@@ -81,5 +81,13 @@ describe('Défi mobilité : l’avancée', () => {
       new Date(2026, 2, 16, 14),
     );
     expect(l).toMatchObject({ discipline: 'mobilite', exercises: [], duration_min: 15 });
+  });
+});
+
+describe('Défi mobilité : recommencer le même jour', () => {
+  it('la séance faite avant le nouveau départ ne compte pas', () => {
+    const again = newChallenge('course', new Date(2026, 2, 16, 12));
+    const p = mobilityProgress([at(0, 9)], again, new Date(2026, 2, 16, 13));
+    expect(p).toMatchObject({ done: 0, today: false, next: 'A' });
   });
 });

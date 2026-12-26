@@ -11,13 +11,12 @@ export const MOBILITY_GOAL = MOBILITY_WEEKS * MOBILITY_PER_WEEK;
 
 export interface MobilityChallenge {
   sport: MobilitySport;
-  /** Jour de départ, à minuit, en ISO. */
+  /** Le moment du départ, en ISO : une séance faite avant ne compte pas. */
   started_at: string;
 }
 
 export function newChallenge(sport: MobilitySport, now: Date): MobilityChallenge {
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return { sport, started_at: day.toISOString() };
+  return { sport, started_at: now.toISOString() };
 }
 
 /** Rang du jour dans le défi (0 = le jour du départ) ; insensible au changement d'heure. */
@@ -50,7 +49,7 @@ export function mobilityProgress(
     if (!l.mobility || !l.ended_at) continue;
     const at = new Date(l.ended_at);
     const day = dayOf(c, at);
-    if (day < 0 || day >= MOBILITY_WEEKS * 7) continue;
+    if (l.ended_at < c.started_at || day >= MOBILITY_WEEKS * 7) continue;
     total++;
     const w = Math.floor(day / 7);
     weeks[w] = Math.min(MOBILITY_PER_WEEK, weeks[w]! + 1);

@@ -17,7 +17,7 @@ const MAP = {
   squat: ['Bodyweight_Squat', [1]],
   catcow: ['Cat_Stretch', [0, 1]],
   openbook: ['Dancers_Stretch', [0]],
-  child: ['Childs_Pose', [1]],
+  child: ['Childs_Pose', [0]],
   wallslide: ['Overhead_Stretch', [1]],
   doorway: ['Dynamic_Chest_Stretch', [0, 1]],
   crossarm: ['Shoulder_Stretch', [1]],
@@ -26,7 +26,7 @@ const MAP = {
   legswing: ['Front_Leg_Raises', [0, 1]],
   armcircle: ['Arm_Circles', [0]],
   lunge: ['Worlds_Greatest_Stretch', [0, 1]],
-  twist: ['Middle_Back_Stretch', [0, 1]],
+  twist: ['Torso_Rotation', [0, 1]],
 };
 
 mkdirSync('public/mobility', { recursive: true });
