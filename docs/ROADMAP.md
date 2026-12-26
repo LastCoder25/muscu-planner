@@ -104,3 +104,11 @@ deux décors :
 - **Flexitariens** (peu de viande) : laitages, œufs et poisson suffisent souvent. Les légumineuses
   comptent : associées aux céréales au fil de la journée, elles se complètent (le soja est presque
   complet à lui seul).
+
+### 8. Mode simplifié selon l’âge (demandé le 2026-12-26)
+- L’année de naissance est déjà demandée au profil. À partir de 60 ans, **proposer** le mode simple
+  (sans l’imposer), réglable à tout moment : un sportif de 65 ans garde l’app complète, et une
+  personne plus jeune peut choisir le mode simple.
+- Mode simple : accueil réduit (séance du jour, « Commencer », avancement), gros texte et gros
+  boutons, aucun jeu (aventure, énergie, champions), pas de jargon.
+- RGPD : l’âge sert alors aussi à l’affichage, à écrire sur la page Confidentialité.
