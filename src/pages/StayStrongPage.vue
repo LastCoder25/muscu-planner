@@ -162,7 +162,7 @@
           Revoir comment faire {{ again ? '▾' : '▸' }}
         </button>
         <template v-if="set === 1 || again">
-          <StayStrongFigure :pose="stayStrongPose(current.move.key, place, current.step)" />
+          <StayStrongFigure :move-key="current.move.key" :place="place" :step="current.step" />
           <h2 class="rf-h">Comment faire</h2>
           <p v-if="current.note" class="rf-lead" data-test="rf-note">
             <b>À cette étape :</b> {{ current.note }}
@@ -452,7 +452,6 @@ import {
 import { STAY_STRONG_GUIDE, gestureFor } from '@/data/stayStrongGuide';
 import { RESUME_PREFIX, packRun, unpackRun, type SavedRun } from '@/lib/stayStrongResume';
 import { useCountdown } from '@/composables/useCountdown';
-import { stayStrongPose } from '@/data/stayStrongPoses';
 import StayStrongFigure from '@/components/StayStrongFigure.vue';
 import {
   WEEK_GOAL,

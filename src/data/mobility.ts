@@ -11,19 +11,21 @@ export interface MobilityMove {
   how: readonly string[];
   easier: string;
   side?: boolean;
+  /** 2 quand une seule photo ne montre pas le geste. */
+  photos?: 2;
 }
 
 export const MOBILITY_MOVES = {
   ankle: {
-    name: 'Genou vers le mur',
+    name: 'Genoux pliés, talon au sol',
     zone: 'les chevilles',
     why: 'Une cheville qui plie bien aide à s’accroupir et à dérouler le pied.',
     how: [
-      'Face au mur, les mains posées dessus, un pied devant l’autre.',
-      'Avancez le genou de devant vers le mur sans décoller le talon.',
-      'Revenez, puis recommencez lentement.',
+      'Debout, un pied devant l’autre, près d’un appui.',
+      'Pliez les deux genoux en gardant le talon arrière au sol.',
+      'Tenez dès que ça tire au bas du mollet.',
     ],
-    easier: 'Rapprochez le pied du mur.',
+    easier: 'Pliez à peine.',
     side: true,
   },
   calf: {
@@ -51,25 +53,25 @@ export const MOBILITY_MOVES = {
     side: true,
   },
   hamstring: {
-    name: 'Arrière de la cuisse, talon sur une marche',
+    name: 'Jambe vers le plafond, allongé',
     zone: 'l’arrière des cuisses',
     why: 'Pour se pencher et allonger la foulée sans tirer sur le dos.',
     how: [
-      'Posez un talon sur une marche basse, jambe presque tendue.',
-      'Dos droit, penchez-vous doucement en avant depuis les hanches.',
-      'Arrêtez-vous dès que ça tire un peu, et tenez.',
+      'Allongé sur le dos, attrapez l’arrière d’une cuisse avec les deux mains.',
+      'Tendez doucement la jambe vers le plafond.',
+      'Arrêtez-vous dès que ça tire, et tenez.',
     ],
-    easier: 'Posez le talon au sol, sans marche.',
+    easier: 'Gardez le genou un peu plié.',
     side: true,
   },
   quad: {
-    name: 'Talon vers la fesse',
+    name: 'Talon vers la fesse, couché sur le côté',
     zone: 'l’avant des cuisses',
     why: 'L’avant de la cuisse travaille à chaque pas, en montée comme en descente.',
     how: [
-      'Debout, une main sur un appui.',
-      'Attrapez votre cheville et amenez le talon vers la fesse.',
-      'Genoux côte à côte, bassin droit.',
+      'Couché sur le côté, la tête posée sur le bras.',
+      'Attrapez la cheville du dessus et amenez le talon vers la fesse.',
+      'Genoux l’un contre l’autre, sans cambrer.',
     ],
     easier: 'Passez une serviette autour de la cheville pour l’attraper.',
     side: true,
@@ -87,26 +89,27 @@ export const MOBILITY_MOVES = {
     side: true,
   },
   hips: {
-    name: 'Les genoux d’un côté puis de l’autre, assis',
-    zone: 'les hanches',
+    name: 'Genou en travers, allongé',
+    zone: 'les hanches et le bas du dos',
     why: 'Des hanches qui tournent bien protègent les genoux dans les changements d’appui.',
     how: [
-      'Assis au sol, mains derrière vous, pieds écartés, genoux pliés.',
-      'Laissez les deux genoux descendre d’un côté.',
-      'Remontez et passez de l’autre côté, sans forcer.',
+      'Allongé sur le dos, bras en croix.',
+      'Pliez un genou et laissez-le passer de l’autre côté du corps.',
+      'Gardez les épaules au sol, regardez à l’opposé.',
     ],
-    easier: 'Reculez les mains et descendez moins.',
+    easier: 'Descendez le genou moins bas, sur un coussin.',
+    side: true,
   },
   squat: {
-    name: 'Accroupi en se tenant',
+    name: 'S’accroupir et rester en bas',
     zone: 'les hanches et les chevilles',
     why: 'La position qu’on perd le plus vite quand on ne la fait plus.',
     how: [
-      'Tenez-vous à un meuble lourd ou à une rampe.',
+      'Pieds un peu plus larges que les hanches, bras devant ou mains derrière la tête.',
       'Descendez les fesses aussi bas que c’est confortable, talons au sol.',
-      'Respirez en bas, puis remontez en vous aidant des bras.',
+      'Respirez en bas, puis remontez.',
     ],
-    easier: 'Descendez à mi-hauteur seulement.',
+    easier: 'Tenez-vous à un meuble lourd et descendez à mi-hauteur.',
   },
   catcow: {
     name: 'Dos rond, dos creux à quatre pattes',
@@ -118,17 +121,18 @@ export const MOBILITY_MOVES = {
       'Creusez-le doucement en inspirant.',
     ],
     easier: 'Faites-le assis sur une chaise, mains sur les genoux.',
+    photos: 2,
   },
   openbook: {
-    name: 'Ouvrir le bras, couché sur le côté',
+    name: 'Tourner le dos, assis au sol',
     zone: 'le milieu du dos',
     why: 'La rotation du dos sert à servir, frapper, et regarder derrière soi.',
     how: [
-      'Couché sur le côté, genoux pliés, bras tendus devant.',
-      'Ouvrez le bras du dessus vers l’arrière en le suivant des yeux.',
-      'Gardez les genoux au sol, puis revenez.',
+      'Assis au sol, une jambe pliée, une main posée derrière vous.',
+      'Tournez doucement le buste vers la main posée.',
+      'Grandissez-vous et respirez.',
     ],
-    easier: 'Ouvrez moins loin.',
+    easier: 'Faites-le assis sur une chaise, en tenant le dossier.',
     side: true,
   },
   child: {
@@ -143,27 +147,27 @@ export const MOBILITY_MOVES = {
     easier: 'Posez le front sur un coussin, fesses plus hautes.',
   },
   wallslide: {
-    name: 'Bras qui glissent contre le mur',
-    zone: 'les épaules',
+    name: 'Bras vers le ciel, mains croisées',
+    zone: 'les épaules et les côtés',
     why: 'Pour lever les bras sans cambrer.',
     how: [
-      'Dos au mur, coudes pliés à hauteur des épaules.',
-      'Faites glisser les bras vers le haut aussi loin que c’est confortable.',
-      'Redescendez lentement.',
+      'Debout, mains croisées, pieds écartés comme les hanches.',
+      'Montez les bras au-dessus de la tête, paumes vers le ciel.',
+      'Grandissez-vous sans cambrer, et tenez.',
     ],
-    easier: 'Décollez un peu les bras du mur.',
+    easier: 'Ne montez que jusqu’à hauteur du front.',
   },
   doorway: {
-    name: 'Poitrine, avant-bras sur le mur',
+    name: 'Ouvrir les bras en grand',
     zone: 'la poitrine et l’avant des épaules',
     why: 'Pour ne pas finir les épaules enroulées vers l’avant.',
     how: [
-      'Posez l’avant-bras contre un montant de porte, coude à hauteur d’épaule.',
-      'Tournez doucement le buste à l’opposé.',
-      'Tenez, sans hausser l’épaule.',
+      'Debout, mains jointes devant vous, à hauteur d’épaules.',
+      'Ouvrez les bras en grand sur les côtés.',
+      'Revenez, puis recommencez lentement.',
     ],
-    easier: 'Posez le coude plus bas.',
-    side: true,
+    easier: 'Ouvrez moins loin, les bras plus bas.',
+    photos: 2,
   },
   crossarm: {
     name: 'Bras en travers de la poitrine',
@@ -193,11 +197,11 @@ export const MOBILITY_MOVES = {
     zone: 'la nuque',
     why: 'Pour relâcher une nuque crispée.',
     how: [
-      'Assis ou debout, épaules basses.',
+      'Debout ou assis, épaules basses.',
       'Penchez l’oreille vers une épaule, sans tourner la tête.',
-      'Laissez le poids de la tête faire, sans tirer avec la main.',
+      'La main posée sur la tête, sans tirer.',
     ],
-    easier: 'Penchez à peine.',
+    easier: 'Penchez à peine, sans la main.',
     side: true,
   },
   legswing: {
@@ -211,6 +215,7 @@ export const MOBILITY_MOVES = {
     ],
     easier: 'Faites de petits balancements.',
     side: true,
+    photos: 2,
   },
   armcircle: {
     name: 'Grands cercles de bras',
@@ -234,17 +239,19 @@ export const MOBILITY_MOVES = {
     ],
     easier: 'Posez le genou arrière au sol et les mains sur une marche.',
     side: true,
+    photos: 2,
   },
   twist: {
     name: 'Tourner le buste, debout',
     zone: 'le dos',
     why: 'La rotation sert à chaque frappe et à chaque foulée.',
     how: [
-      'Debout, pieds écartés comme les hanches, genoux souples.',
-      'Tournez le buste à droite puis à gauche, bras relâchés.',
+      'Debout, mains sur les hanches, genoux souples.',
+      'Tournez le buste d’un côté, puis de l’autre.',
       'Le bassin reste presque face à vous.',
     ],
-    easier: 'Croisez les bras sur la poitrine et tournez moins.',
+    easier: 'Tournez moins loin.',
+    photos: 2,
   },
 } satisfies Record<string, MobilityMove>;
 
@@ -301,3 +308,9 @@ export const MOBILITY_SPORTS: Record<
     },
   },
 };
+
+/** Les photos d'un mouvement (`public/mobility/`, cf. scripts/fetch-mobility-photos.mjs). */
+export function mobilityPhotos(key: MobilityKey): string[] {
+  const move: MobilityMove = MOBILITY_MOVES[key];
+  return (move.photos ? ['', '-1'] : ['']).map((n) => `/mobility/${key}${n}.jpg`);
+}

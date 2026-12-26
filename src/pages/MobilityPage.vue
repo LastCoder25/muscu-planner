@@ -42,7 +42,16 @@
           <p class="mob-lead">
             30 secondes<template v-if="move.side"> de chaque côté</template> · {{ move.zone }}
           </p>
-          <StayStrongFigure :pose="MOBILITY_POSES[moveKey!]" />
+          <div class="mob-photos" data-test="mob-photos">
+            <img
+              v-for="(src, i) in mobilityPhotos(moveKey!)"
+              :key="src"
+              :src="src"
+              width="640"
+              height="427"
+              :alt="`${move.name}, photo ${i + 1}`"
+            />
+          </div>
           <ol class="mob-how">
             <li v-for="h in move.how" :key="h">{{ h }}</li>
           </ol>
@@ -203,9 +212,12 @@ let keptRun = null as Run | null;
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
-import { MOBILITY_MOVES, MOBILITY_SPORTS, type MobilityMove } from '@/data/mobility';
-import { MOBILITY_POSES } from '@/data/mobilityPoses';
-import StayStrongFigure from '@/components/StayStrongFigure.vue';
+import {
+  MOBILITY_MOVES,
+  MOBILITY_SPORTS,
+  mobilityPhotos,
+  type MobilityMove,
+} from '@/data/mobility';
 import { useCountdown } from '@/composables/useCountdown';
 import {
   MOBILITY_GOAL,
@@ -409,6 +421,16 @@ onMounted(async () => {
 .mob-step {
   color: var(--dim);
   margin: 0 0 12px;
+}
+.mob-photos {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  img {
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+  }
 }
 .mob-how {
   padding-left: 22px;

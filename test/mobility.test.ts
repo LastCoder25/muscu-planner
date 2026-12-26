@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { MOBILITY_MOVES, MOBILITY_SPORTS, type MobilityKey } from '@/data/mobility';
-import { MOBILITY_POSES } from '@/data/mobilityPoses';
+import { existsSync } from 'node:fs';
+import { MOBILITY_MOVES, MOBILITY_SPORTS, mobilityPhotos, type MobilityKey } from '@/data/mobility';
 import {
   MOBILITY_GOAL,
   mobilityLog,
@@ -31,14 +31,14 @@ describe('Défi mobilité : le contenu', () => {
     for (const s of Object.values(MOBILITY_SPORTS))
       for (const list of Object.values(s.sessions)) expect(new Set(list).size).toBe(6);
   });
-  it('chaque mouvement sert, est expliqué et dessiné', () => {
+  it('chaque mouvement sert, est expliqué et photographié', () => {
     const used = new Set(
       Object.values(MOBILITY_SPORTS).flatMap((s) => Object.values(s.sessions).flat()),
     );
     for (const k of Object.keys(MOBILITY_MOVES) as MobilityKey[]) {
       expect(used.has(k), k).toBe(true);
       expect(MOBILITY_MOVES[k].how.length, k).toBeGreaterThanOrEqual(3);
-      expect(MOBILITY_POSES[k].frames, k).toHaveLength(2);
+      for (const src of mobilityPhotos(k)) expect(existsSync('public' + src), src).toBe(true);
     }
   });
   it('les deux côtés passent au minuteur', () => {

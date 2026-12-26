@@ -14,7 +14,7 @@ export interface Pose {
   frames: readonly [Frame, Frame];
 }
 
-export const frame = (
+const frame = (
   head: readonly [number, number],
   body: readonly string[],
   props: readonly string[] = [],

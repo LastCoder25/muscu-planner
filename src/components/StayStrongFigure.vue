@@ -3,11 +3,7 @@
        personnage de profil, pour se lire d'un coup d'œil et sans salle de sport en décor. -->
   <figure v-if="pose" class="rff" data-test="rf-figure">
     <div v-for="(f, i) in pose.frames" :key="i" class="rff-frame">
-      <svg
-        viewBox="0 0 120 130"
-        role="img"
-        :aria-label="`${i ? 'Le mouvement' : 'Départ'} : ${pose.label}`"
-      >
+      <svg viewBox="0 0 120 130" role="img" :aria-label="`${i ? 'Le mouvement' : 'Départ'} : ${pose.label}`">
         <path class="rff-ground" d="M4 122H116" />
         <path v-for="(p, k) in f.props" :key="'p' + k" class="rff-prop" :d="p" />
         <path v-for="(l, k) in f.body" :key="'b' + k" class="rff-body" :d="l" />
@@ -20,9 +16,12 @@
 </template>
 
 <script setup lang="ts">
-import type { Pose } from '@/data/stayStrongPoses';
+import { computed } from 'vue';
+import { stayStrongPose } from '@/data/stayStrongPoses';
+import type { Place } from '@/data/stayStrong';
 
-defineProps<{ pose: Pose | null }>();
+const props = defineProps<{ moveKey: string; place: Place; step: number }>();
+const pose = computed(() => stayStrongPose(props.moveKey, props.place, props.step));
 </script>
 
 <style scoped>
