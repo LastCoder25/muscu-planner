@@ -19,7 +19,7 @@
       ]
     },
     {
-      "source": "/(exercises|mobility|champions|monsters|advgear|hero|icons|powers|militia)/(.*)",
+      "source": "/(exercises|mobility|rester-fort|champions|monsters|advgear|hero|icons|powers|militia)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -210,7 +210,7 @@
           </p>
         </template>
 
-        <div :class="{ 'rf-bar': set > 1 }">
+        <div :class="['rf-done', { 'rf-bar': set > 1 }]">
           <button class="rf-go" type="button" data-test="rf-done" @click="setDone">
             J’ai fini la série {{ set }}
           </button>
@@ -1051,6 +1051,9 @@ async function saveRun() {
   color: var(--rf-soft);
 }
 /* « J'ai fini » reste sous le pouce, quelle que soit la longueur des consignes. */
+.rf-done {
+  margin: 0 0 12px;
+}
 .rf-bar {
   position: sticky;
   bottom: 0;

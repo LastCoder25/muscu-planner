@@ -1,3 +1,4 @@
+import { stayStrongPhotos } from '@/data/stayStrongPhotos';
 import { describe, expect, it } from 'vitest';
 import {
   buildLog,
@@ -322,5 +323,23 @@ describe('Rester fort : durée', () => {
       new Date(2026, 11, 21, 18),
     );
     expect(log.duration_min).toBe(60);
+  });
+});
+
+describe('Rester fort : les photos', () => {
+  it('chaque photo annoncée est bien dans l’application', () => {
+    let shown = 0;
+    for (const m of Object.values(STAY_STRONG_SESSIONS).flatMap((s) => s.moves))
+      for (const place of ['maison', 'jardin'] as const)
+        for (const step of [0, 1, 2])
+          for (const src of stayStrongPhotos(m.key, place, step) ?? []) {
+            expect(existsSync('public' + src), src).toBe(true);
+            shown++;
+          }
+    expect(shown).toBeGreaterThan(30);
+  });
+  it('pas de photo sans l’appui là où la consigne en demande un', () => {
+    for (const key of ['stepup', 'calf', 'balance'])
+      for (const step of [0, 1, 2]) expect(stayStrongPhotos(key, 'maison', step)).toBeNull();
   });
 });
