@@ -1694,8 +1694,8 @@ export function miniLineLabel(l: { reps: number; takes: number }): string {
 // Le Défi 360 renforce TOUT le corps (tous les groupes), sans notion de séances
 // ni de split (on fait ses séries quand on veut dans la semaine). Deux réglages
 // honnêtes : le VOLUME (léger/modéré/intense → séries/groupe) et la VARIÉTÉ
-// (peu/moyen/beaucoup → nb d'exos/groupe). Débutant : variété forcée à 1 exo et
-// groupes accessoires exclus (le plus simple) ; inter/avancé : tout est ouvert.
+// (peu/moyen/beaucoup → nb d'exos/groupe). TOUS les groupes sont proposés à tous les
+// niveaux (v1.425.0) : le niveau ne règle que le volume.
 
 export type ComboVolume = 'light' | 'moderate' | 'intense';
 export type ComboVariety = 'low' | 'med' | 'high';
@@ -1704,8 +1704,6 @@ const VOLUME_MULT: Record<ComboVolume, number> = { light: 0.6, moderate: 1, inte
 // (on vise ~SETS_PER_EXO séries par exo → un gros volume = plus d'exos, jamais
 // 13 séries d'un seul mouvement).
 const VARIETY_CAP: Record<ComboVariety, number> = { low: 1, med: 2, high: 3 };
-/** Groupes optionnels proposés à TOUS les niveaux (débutant compris). */
-const ALWAYS_ON = new Set(['biceps', 'triceps']);
 const SETS_PER_EXO = 5;
 
 /** 🧱 Pas du lest d'une tenue (kg) — le même que les autres steppers de charge. */
@@ -1907,6 +1905,20 @@ export function comboMuscleInZone(muscle: string | null | undefined, zone: Combo
   return zone === 'haut' ? !BAS_MUSCLES.has(m) : !HAUT_MUSCLES.has(m);
 }
 
+/** Un emplacement à plusieurs muscles (« Épaules & mollets ») alterne les muscles dans l'ordre
+ *  annoncé : la présélection commence par les épaules, puis un mollet, jamais deux mollets
+ *  d'office. L'ordre à l'intérieur d'un muscle (favoris d'abord) ne change pas. Pur. */
+export function alternateMuscles<T extends { muscle_primary?: string | null }>(
+  items: readonly T[],
+  muscles: readonly string[],
+): T[] {
+  const queues = muscles.map((m) => items.filter((e) => e.muscle_primary === m));
+  const out: T[] = [];
+  for (let i = 0; queues.some((q) => i < q.length); i++)
+    for (const q of queues) if (i < q.length) out.push(q[i]!);
+  return out;
+}
+
 export interface ComboSlotSpec {
   key: string;
   muscles: string[];
@@ -2022,10 +2034,10 @@ export function comboEmphasis(
 }
 
 /**
- * Plan FULL-BODY : tous les groupes essentiels sont actifs (+ les accessoires,
- * hors débutant). Le VOLUME (séries/groupe) vient de `volume`, la VARIÉTÉ (nb
- * d'exos/groupe) de `variety` ; `emphasis` (optionnel) module le volume par
- * emplacement (objectif + sports). Pur/testable.
+ * Plan FULL-BODY : TOUS les groupes sont actifs, à tous les niveaux (v1.425.0 ; demandé :
+ * un débutant n'avait rien pour les épaules et devait lancer des challenges à part). Le niveau
+ * et `volume` règlent les séries par groupe, `variety` le nb d'exos, `emphasis` (optionnel) module
+ * le volume par emplacement (objectif + sports). Pur/testable.
  */
 export function suggestFullBodyPlan(
   level: Level,
@@ -2036,11 +2048,6 @@ export function suggestFullBodyPlan(
 ): ComboSlotPlan[] {
   const cap = VARIETY_CAP[variety];
   return slots.map((s) => {
-    // Les BRAS (biceps, triceps) sont TOUJOURS proposés (même en débutant) — un groupe
-    // motivant qu'on ne veut pas laisser tomber en silence (ticket adbc5ff4). Les
-    // autres accessoires (épaules/mollets) restent réservés à inter/avancé.
-    const active = s.essential || ALWAYS_ON.has(s.key) || level !== 'debutant';
-    if (!active) return { slot: s.key, active: false, nExos: 0, weeklySets: 0, setsPerExo: 0 };
     const mult = emphasis?.[s.key] ?? 1;
     const weeklySets = Math.max(3, Math.round(comboWeeklySets(level, volume, s.essential) * mult));
     // Nb d'exos = volume / ~5 séries, borné par le plafond de variété — accessoires

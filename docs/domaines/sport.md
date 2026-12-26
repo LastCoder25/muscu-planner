@@ -585,3 +585,5 @@ entrée plus récente marquée « SOURCE DE VÉRITÉ ».
 - **🎯 ACCUEIL : UNE TUILE DÉFI 360 SUR TOUTE LA LARGEUR (v1.424.0 ; demandé)**. Elle remplace la carte pliable « Mes défis » (360 + Challenges) : anneau d’avancement, nom, objectifs restants, jours restants ; sans 360 en cours, elle lance la création (`/combo/new`). Règle : `comboTile` (`src/lib/defisHome.ts`). Les challenges s’ouvrent par le menu ⋮ (entrée ajoutée) et par la tuile 360 (onglets Solo / Défi 360).
 
 - **🙈 SAISON MASQUÉE (v1.424.1 ; demandé : « cache les trucs de saisons »)**. `SEASON_VISIBLE = false` (`src/lib/season.ts`) retire la tuile de l’accueil, seule entrée vers `/season`. Page, calcul et tests restent.
+
+- **🏋️ ÉPAULES AU DÉFI 360 DÉBUTANT (v1.425.0 ; signalé)**. `suggestFullBodyPlan` désactivait « Épaules & mollets » pour un débutant : tous les groupes sont désormais proposés à tous les niveaux, le niveau ne règle que le volume. `alternateMuscles` présélectionne un exo d’épaules avant un mollet. Les défis déjà lancés ne changent pas.

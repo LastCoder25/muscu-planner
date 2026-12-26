@@ -723,6 +723,7 @@ import { CHEST_REF_SETS, comboKeyShare } from '@/lib/comboChest';
 import { isTennisExercise } from '@/lib/tennisTraining';
 import {
   suggestFullBodyPlan,
+  alternateMuscles,
   comboTogglePick,
   comboMoveShare,
   comboSplit,
@@ -1359,7 +1360,7 @@ function applyPlan() {
     // ⚠️ Seulement ce que tu PEUX faire : l'ancien « puis les autres » plaçait d'office des
     // machines de salle chez quelqu'un qui n'en a pas (signalé). Un emplacement sans exo
     // faisable reste inactif ; le groupe « salle » se déplie à la main.
-    const cands = mineCandidates(slot).filter((e) => {
+    const cands = alternateMuscles(mineCandidates(slot), slot.muscles).filter((e) => {
       const fam = variantFamilyKey(e.id);
       if (seenFam.has(fam)) return false;
       seenFam.add(fam);

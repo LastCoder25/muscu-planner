@@ -33,6 +33,7 @@ import {
   comboBonusXp,
   comboXpByDay,
   suggestFullBodyPlan,
+  alternateMuscles,
   comboMuscleInZone,
   comboEmphasis,
   objectiveToGoal,
@@ -443,12 +444,21 @@ describe('suggestFullBodyPlan (volume + variété, full-body)', () => {
     for (const key of ['push', 'pull', 'squat']) expect(bySlot(plan, key).active).toBe(true);
   });
 
-  it('débutant : biceps ET triceps toujours proposés, les autres accessoires exclus', () => {
+  it('débutant : TOUS les groupes sont proposés, épaules comprises', () => {
     const plan = suggestFullBodyPlan('debutant', 'moderate', 'high', SLOTS);
-    expect(bySlot(plan, 'biceps').active).toBe(true); // bras TOUJOURS proposés (ticket adbc5ff4)
-    expect(bySlot(plan, 'triceps').active).toBe(true);
-    expect(bySlot(plan, 'shoulders').active).toBe(false); // autre accessoire exclu en débutant
-    expect(bySlot(plan, 'push').active).toBe(true);
+    for (const slot of SLOTS) expect(bySlot(plan, slot.key).active, slot.key).toBe(true);
+    expect(bySlot(plan, 'shoulders').weeklySets).toBeGreaterThan(0);
+  });
+
+  it('épaules & mollets : la présélection alterne, épaules d’abord', () => {
+    const e = (id: string, muscle_primary: string) => ({ id, muscle_primary });
+    const list = [e('m1', 'mollets'), e('m2', 'mollets'), e('e1', 'épaules')];
+    expect(alternateMuscles(list, ['épaules', 'mollets']).map((x) => x.id)).toEqual([
+      'e1',
+      'm1',
+      'm2',
+    ]);
+    expect(alternateMuscles(list, ['mollets']).map((x) => x.id)).toEqual(['m1', 'm2']);
   });
 
   it('un accessoire suit la variété (curl + curl marteau) ; essentiel > accessoire (volume)', () => {

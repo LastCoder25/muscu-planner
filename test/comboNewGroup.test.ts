@@ -185,7 +185,6 @@ describe('⚖️ récap : équilibre du menu d’un groupe', () => {
     ex('ex_pullup', 'Tractions', 'dos'),
     ex('ex_row_barbell', 'Rowing barre', 'dos'),
     ex('ex_lateral_raise', 'Élévations latérales', 'épaules'),
-    // Deux exos d'épaules d'abord : la présélection du groupe ne prend pas les mollets.
     ex('ex_shoulder_press_db', 'Développé épaules', 'épaules'),
     ex('ex_calf_raise', 'Mollets debout', 'mollets'),
   ];
@@ -207,7 +206,8 @@ describe('⚖️ récap : équilibre du menu d’un groupe', () => {
         // Un conseil ne bloque rien : le défi se lance tel quel.
         await click(h, '.foot-bar q-btn');
       },
-      { lib },
+      // Mollets hors de ton matériel (sinon la présélection en prend un) : le récap le signale.
+      { lib: lib.map((e) => (e.id === 'ex_calf_raise' ? { ...e, equipment_required: ['machine'] } : e)) },
     );
     expect(err).toBeNull();
     expect(created.input.config.mode).toBe('group');
