@@ -90,9 +90,45 @@
               : 'À droite, puis à gauche. Touchez le bouton après les deux côtés.'
           }}
         </p>
-        <ul class="rf-how">
-          <li v-for="h in current.how" :key="h">{{ h }}</li>
-        </ul>
+        <p class="rf-works" data-test="rf-works">
+          Ça fait travailler <b>{{ current.guide.muscles }}</b
+          >.
+        </p>
+        <button
+          class="rf-btn2"
+          type="button"
+          data-test="rf-why"
+          :aria-expanded="moveWhy"
+          @click="moveWhy = !moveWhy"
+        >
+          Pourquoi cet exercice ? {{ moveWhy ? '▾' : '▸' }}
+        </button>
+        <p v-if="moveWhy" class="rf-panel" data-test="rf-why-text">{{ current.guide.goal }}</p>
+
+        <StayStrongFigure :move-key="current.move.key" :place="place" :step="current.step" />
+        <h2 class="rf-h">Comment faire</h2>
+        <ol class="rf-how" data-test="rf-how">
+          <li v-for="h in current.gesture.steps" :key="h">{{ h }}</li>
+        </ol>
+        <p class="rf-lead"><b>Respiration :</b> {{ current.gesture.breathe }}</p>
+        <p class="rf-lead"><b>À éviter :</b> {{ current.gesture.avoid }}</p>
+
+        <button
+          class="rf-btn2"
+          type="button"
+          data-test="rf-other"
+          :aria-expanded="moveOther"
+          @click="moveOther = !moveOther"
+        >
+          Faire autrement {{ moveOther ? '▾' : '▸' }}
+        </button>
+        <div v-if="moveOther" class="rf-panel" data-test="rf-other-text">
+          <p><b>Vous pouvez aussi :</b></p>
+          <ul>
+            <li v-for="o in current.others" :key="o">{{ o }}</li>
+          </ul>
+          <p><b>Trop difficile aujourd’hui ?</b> {{ current.guide.easier }}</p>
+        </div>
 
         <div v-if="current.move.joint" class="rf-safety rf-joint">
           Hanche ou genou opéré ou douloureux : demandez à votre médecin ou à votre kiné avant de
@@ -245,6 +281,7 @@
           <ol class="rf-list">
             <li v-for="m in STAY_STRONG_SESSIONS[next].moves" :key="m.key">
               {{ m.steps[place][stepFor(logs, m.key)] }}
+              <span class="rf-goal">{{ STAY_STRONG_GUIDE[m.key]!.goal }}</span>
             </li>
           </ol>
           <p class="rf-lead"><b>Préparez :</b> {{ needs }}.</p>
@@ -292,7 +329,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import {
@@ -304,6 +341,8 @@ import {
   type Place,
   type SessionKey,
 } from '@/data/stayStrong';
+import { STAY_STRONG_GUIDE, gestureFor } from '@/data/stayStrongGuide';
+import StayStrongFigure from '@/components/StayStrongFigure.vue';
 import {
   WEEK_GOAL,
   bothSides,
@@ -362,6 +401,9 @@ const done = computed(() => weekDone(logs.value, new Date()));
 const next = computed(() => nextSession(logs.value));
 const tip = tipOfDay(new Date());
 const whyOpen = ref(false);
+/** Les deux volets de l'exercice en cours : refermés à chaque nouvel exercice. */
+const moveWhy = ref(false);
+const moveOther = ref(false);
 const sourcesOpen = ref(false);
 const listOpen = ref(false);
 const leaving = ref(false);
@@ -406,9 +448,20 @@ const current = computed(() => {
     unit: move.unit === 'sec' ? 'secondes' : 'mouvements',
     sets: d.sets,
     side: bothSides(move, label),
-    how: (move.stepHow?.[step] ?? move.how).split('. ').map((h) => h.replace(/\.?$/, '.')),
+    guide: STAY_STRONG_GUIDE[move.key]!,
+    gesture: gestureFor(move.key, place.value, step),
+    others: STAY_STRONG_GUIDE[move.key]!.others[place.value][step]!,
   };
 });
+
+// Un nouvel exercice repart volets fermés : on ne lit pas le « pourquoi » du précédent.
+watch(
+  () => current.value?.move.key,
+  () => {
+    moveWhy.value = false;
+    moveOther.value = false;
+  },
+);
 
 onMounted(async () => {
   try {
@@ -783,9 +836,30 @@ async function saveRun() {
     color: var(--accent);
   }
 }
+.rf-works {
+  margin: 0 0 12px;
+}
+.rf-panel {
+  background: var(--surface);
+  border: 2px solid var(--rf-edge);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 0 0 14px;
+  ul {
+    padding-left: 22px;
+  }
+  p:last-child {
+    margin-bottom: 0;
+  }
+}
+.rf-goal {
+  display: block;
+  font-size: 18px;
+  color: var(--rf-soft);
+}
 .rf-how {
-  list-style: none;
-  padding: 0;
+  padding-left: 0;
+  list-style: decimal inside;
   margin: 0 0 14px;
   li {
     background: var(--surface);

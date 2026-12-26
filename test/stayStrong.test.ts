@@ -15,6 +15,8 @@ import {
   nextChange,
 } from '@/lib/stayStrong';
 import { STAY_STRONG_SESSIONS, type SessionKey } from '@/data/stayStrong';
+import { STAY_STRONG_GUIDE, gestureFor } from '@/data/stayStrongGuide';
+import { stayStrongPose } from '@/data/stayStrongPoses';
 import { emptyProfileForm, formToProfile } from '@/lib/profileForm';
 import type { Profile, SessionLog } from '@/lib/types';
 import { existsSync } from 'node:fs';
@@ -152,5 +154,51 @@ describe('lecture pour le public visé', () => {
     expect(restNeeded([log(mon)], new Date(2026, 11, 29, 8))).toBe('yesterday');
     expect(restNeeded([log(mon)], new Date(2026, 11, 30, 8))).toBeNull();
     expect(nextDayName(mon)).toBe('mercredi');
+  });
+});
+
+describe('Rester fort : tout est expliqué', () => {
+  const moves = [
+    ...new Set([...STAY_STRONG_SESSIONS.A.moves, ...STAY_STRONG_SESSIONS.B.moves]),
+  ];
+  it('chaque mouvement dit ce qu’il travaille, pourquoi, et comment pas à pas', () => {
+    for (const m of moves) {
+      const g = STAY_STRONG_GUIDE[m.key]!;
+      expect(g, m.key).toBeDefined();
+      for (const t of [g.muscles, g.goal, g.easier, g.breathe, g.avoid])
+        expect(t.length, m.key).toBeGreaterThan(10);
+      expect(g.steps.length, m.key).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it('propose deux autres façons à chaque étape, dans les deux lieux', () => {
+    for (const m of moves)
+      for (const place of ['maison', 'jardin'] as const)
+        for (const step of [0, 1, 2]) {
+          const others = STAY_STRONG_GUIDE[m.key]!.others[place][step]!;
+          expect(new Set(others).size, `${m.key} ${place} ${step}`).toBe(2);
+        }
+  });
+  it('un geste différent a ses propres consignes et pas le dessin d’un autre', () => {
+    // Fentes, pont et mollet sur une jambe, marche talon-pointe, tête qui tourne.
+    for (const [key, place, step] of [
+      ['stepup', 'maison', 2],
+      ['bridge', 'maison', 2],
+      ['calf', 'jardin', 2],
+      ['balance', 'jardin', 0],
+      ['balance', 'maison', 1],
+    ] as const) {
+      expect(gestureFor(key, place, step).steps).not.toEqual(STAY_STRONG_GUIDE[key]!.steps);
+      expect(stayStrongPose(key, place, step), `${key} ${place} ${step}`).toBeNull();
+    }
+    // La chaise n'est dessinée qu'à l'étape qui l'utilise.
+    expect(stayStrongPose('squat', 'maison', 0)).not.toBeNull();
+    expect(stayStrongPose('squat', 'maison', 1)).toBeNull();
+  });
+  it('chaque mouvement a un dessin à sa première étape ou à la suivante', () => {
+    for (const m of moves)
+      expect(
+        stayStrongPose(m.key, 'maison', 0) ?? stayStrongPose(m.key, 'maison', 1),
+        m.key,
+      ).not.toBeNull();
   });
 });
