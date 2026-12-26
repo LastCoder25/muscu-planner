@@ -1,6 +1,7 @@
 // 🔒 RGPD — droits d'accès/portabilité et d'effacement (audit 2026-10-15).
 // Accès Supabase centralisé ici, comme les autres stores.
 import { defineStore } from 'pinia';
+import { clearResume } from '@/lib/stayStrongResume';
 import { supabase } from '@/lib/supabase';
 import { EXPORT_TABLES, exportFileName } from '@/lib/privacyExport';
 
@@ -69,6 +70,7 @@ export const usePrivacyStore = defineStore('privacy', () => {
     } catch {
       /* stockage indisponible */
     }
+    clearResume();
     await supabase.auth.signOut({ scope: 'local' });
   }
 

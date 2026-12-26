@@ -66,8 +66,7 @@ export function lastMove(logs: readonly SessionLog[], key: string) {
 /** Séances faites depuis lundi. */
 export function weekDone(logs: readonly SessionLog[], now: Date): number {
   const week = weekOf(now);
-  return doneLogs(logs).filter((l) => l.ended_at && weekOf(new Date(l.ended_at)) === week)
-    .length;
+  return doneLogs(logs).filter((l) => l.ended_at && weekOf(new Date(l.ended_at)) === week).length;
 }
 
 /** Semaines (lundi) où les séances prévues ont été faites. */
@@ -147,7 +146,9 @@ export function nextDayName(last: Date): string {
 
 /** Ce qui sera vraiment différent la prochaine fois : l'étape plus douce, ou, déjà tout en
  *  bas, la version facile ; le cran au-dessus seulement s'il est accepté ; sinon null. */
-export function nextChange(r: MoveResult): { up: boolean; easy: boolean; key: string; step: number } | null {
+export function nextChange(
+  r: MoveResult,
+): { up: boolean; easy: boolean; key: string; step: number } | null {
   const step = stepAfter(r);
   const hurt = r.pain || r.feel === 'dur';
   if (step === r.step && !hurt) return null;
@@ -208,7 +209,8 @@ export function buildLog(
     name: `Rester fort · ${STAY_STRONG_SESSIONS[session].name}`,
     started_at: start.toISOString(),
     ended_at: end.toISOString(),
-    duration_min: Math.max(1, Math.round((end.getTime() - start.getTime()) / 60_000)),
+    // Plafonnée : une séance interrompue puis reprise ne dure pas la journée.
+    duration_min: Math.min(60, Math.max(1, Math.round((end.getTime() - start.getTime()) / 60_000))),
     program: {
       id: PROGRAM_ID,
       session,
@@ -226,21 +228,23 @@ export function buildLog(
       ),
     },
     // Une douleur sans série faite ne crée aucune série.
-    exercises: results.filter((r) => r.feel).map((r) => {
-      const sets = r.sets ?? dose(r.move, logs).sets;
-      const reps = r.move.unit === 'sec' ? 30 : 10;
-      return {
-        id: r.move.id,
-        name: r.move.steps[place][r.step]!,
-        muscle_primary: r.move.muscle,
-        planned: { sets, reps_min: reps, reps_max: reps },
-        performed: Array.from({ length: sets }, (_, i) => ({
-          set: i + 1,
-          load_kg: 0,
-          reps,
-          difficulty: FEEL_DIFFICULTY[r.feel!],
-        })),
-      };
-    }),
+    exercises: results
+      .filter((r) => r.feel)
+      .map((r) => {
+        const sets = r.sets ?? dose(r.move, logs).sets;
+        const reps = r.move.unit === 'sec' ? 30 : 10;
+        return {
+          id: r.move.id,
+          name: r.move.steps[place][r.step]!,
+          muscle_primary: r.move.muscle,
+          planned: { sets, reps_min: reps, reps_max: reps },
+          performed: Array.from({ length: sets }, (_, i) => ({
+            set: i + 1,
+            load_kg: 0,
+            reps,
+            difficulty: FEEL_DIFFICULTY[r.feel!],
+          })),
+        };
+      }),
   };
 }

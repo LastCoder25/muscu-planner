@@ -79,7 +79,9 @@
           <b>{{ f.label }}</b>
           <span>{{ f.help }}</span>
         </button>
-        <button class="rf-btn2" type="button" @click="toWork">Revenir à l’exercice</button>
+        <button class="rf-btn2" type="button" data-test="rf-back" @click="toWork">
+          Revenir à l’exercice
+        </button>
       </template>
 
       <template v-else-if="current && phase === 'rest'">
@@ -605,6 +607,8 @@ const resumeKey = () => RESUME_PREFIX + (auth.user?.id ?? '');
 const saved = ref<SavedRun | null>(null);
 function reread() {
   saved.value = unpackRun(localStorage.getItem(resumeKey()), new Date());
+  // Périmée ou illisible : elle ne reste pas sur le téléphone (elle peut noter une douleur).
+  if (!saved.value) localStorage.removeItem(resumeKey());
 }
 reread();
 watch(
@@ -773,7 +777,11 @@ async function passPain() {
   r.results.push({ move: c.move, step: c.step, pain: true });
   await answer(null);
 }
-const toWork = () => show('work');
+function toWork() {
+  // Revenir à l'exercice annule « Enregistrer et arrêter ».
+  stopping = false;
+  return show('work');
+}
 async function stay() {
   leaving.value = false;
   await toTop();

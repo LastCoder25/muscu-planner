@@ -311,3 +311,16 @@ describe('Rester fort : reprendre une séance', () => {
     expect(weeksWon([done(21), done(23), done(28)])).toBe(1);
   });
 });
+
+describe('Rester fort : durée', () => {
+  it('une séance reprise des heures après ne compte pas des heures', () => {
+    const log = buildLog(
+      'A',
+      [{ move: squat, step: 0, feel: 'bien' }],
+      [],
+      new Date(2026, 11, 21, 8),
+      new Date(2026, 11, 21, 18),
+    );
+    expect(log.duration_min).toBe(60);
+  });
+});

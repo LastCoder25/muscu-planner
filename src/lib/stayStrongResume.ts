@@ -6,6 +6,12 @@ import type { MoveResult } from './stayStrong';
 
 export const RESUME_PREFIX = 'rf:run:';
 
+/** Rien ne reste sur le téléphone (déconnexion, suppression du compte). */
+export function clearResume() {
+  for (const k of Object.keys(localStorage))
+    if (k.startsWith(RESUME_PREFIX)) localStorage.removeItem(k);
+}
+
 export interface SavedRun {
   session: SessionKey;
   index: number;

@@ -1,12 +1,7 @@
 // Simulations de « Rester fort » : cent utilisateurs tirés au sort sur un an, et ce
 // qui doit rester vrai à chaque séance. Le hasard est semé : un échec se rejoue à l'identique.
 import { describe, expect, it } from 'vitest';
-import {
-  STAY_STRONG_SESSIONS,
-  type Move,
-  type Place,
-  type SessionKey,
-} from '@/data/stayStrong';
+import { STAY_STRONG_SESSIONS, type Move, type Place, type SessionKey } from '@/data/stayStrong';
 import { STAY_STRONG_GUIDE, gestureFor } from '@/data/stayStrongGuide';
 import {
   WEEK_GOAL,
