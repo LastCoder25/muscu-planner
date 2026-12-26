@@ -84,3 +84,20 @@ deux décors :
   de douleur.
 - **RGPD** : ne pas demander de pathologies. Le résultat du test est une donnée proche de la santé :
   à ajouter à la page Confidentialité, à l'export et à la suppression.
+
+### 6. Trois profils à servir
+- **Grande marcheuse (marche nordique, longues sorties)** : l'endurance est là. Les bâtons font
+  travailler triceps, épaules et dos plus que la marche simple
+  ([revue](https://pubmed.ncbi.nlm.nih.gov/28756746/), petites études). Il lui manque surtout la
+  force des jambes, le tirage, le port de charges et l'équilibre.
+- **Marcheur actif (balisage de randonnée)** et travaux dehors : la version jardin, avec progression.
+- **Sédentaire** : commencer très petit (se relever d'une chaise, pompes au mur, 1 série), dans la
+  maison et le jardin.
+- L'app doit donc demander « qu'est-ce que tu fais déjà ? » et ne proposer que ce qui manque.
+
+### 7. Protéines
+- Repère après 65 ans : 1,0 à 1,2 g par kg et par jour
+  ([ESPEN](https://pubmed.ncbi.nlm.nih.gov/24814383/),
+  [PROT-AGE](https://pubmed.ncbi.nlm.nih.gov/23867520/)). Le skyr, les œufs, le poisson, les
+  légumineuses aident.
+- **Maladie rénale** : ne pas augmenter sans avis du médecin.
