@@ -120,10 +120,18 @@
         </p>
         <div v-if="current.move.joint" class="rf-safety rf-joint">
           Hanche ou genou opéré ou douloureux : demandez à votre médecin ou à votre kiné avant de
-          faire cet exercice. En cas de doute, touchez « Passer celui-ci ».
+          faire cet exercice. En cas de doute, passez-le.
           <template v-if="current.move.key === 'bridge'">
             Si vous mettre au sol ou vous relever est difficile, passez-le.
           </template>
+          <button
+            class="rf-btn2 rf-gap"
+            type="button"
+            data-test="rf-skip-top"
+            @click="answer(null)"
+          >
+            Passer celui-ci
+          </button>
         </div>
 
         <p class="rf-works" data-test="rf-works">
@@ -200,7 +208,7 @@
           </p>
         </template>
 
-        <div class="rf-bar">
+        <div :class="{ 'rf-bar': set > 1 }">
           <button class="rf-go" type="button" data-test="rf-done" @click="setDone">
             J’ai fini la série {{ set }}
           </button>
@@ -249,7 +257,9 @@
           <p v-for="c in changes" :key="c.key + c.step" class="rf-lead">
             {{ c.text }} <b>{{ c.label }}</b>
           </p>
-          <p v-if="!changes.length" class="rf-lead">On garde le même niveau.</p>
+          <p v-if="!changes.length && !offers.some((o) => o.up)" class="rf-lead">
+            On garde le même niveau.
+          </p>
           <p class="rf-lead">
             Prochaine séance à partir de {{ nextDayName(run.start) }}. La marche et le jardin
             restent bienvenus.
@@ -302,8 +312,10 @@
         </p>
       </section>
       <p v-else-if="total" class="rf-note" data-test="rf-total">
-        Depuis le début : {{ total }} {{ total > 1 ? 'séances' : 'séance' }}, {{ weeks }}
-        {{ weeks > 1 ? 'semaines réussies' : 'semaine réussie' }}.
+        Depuis le début : {{ total }} {{ total > 1 ? 'séances' : 'séance'
+        }}<template v-if="weeks"
+          >, {{ weeks }} {{ weeks > 1 ? 'semaines réussies' : 'semaine réussie' }}</template
+        >.
       </p>
 
       <section v-if="saved" class="rf-card" data-test="rf-resume">

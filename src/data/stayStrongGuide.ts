@@ -232,7 +232,10 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     breathe: 'Soufflez en tirant.',
     avoid: 'Ne tournez pas le buste pour aider, et n’arrondissez pas le dos.',
     easier: 'Prenez moins lourd : une seule bouteille suffit pour apprendre le geste.',
-    notes: { 'jardin-2': 'Tenez la charge 2 secondes en haut avant de redescendre.' },
+    notes: {
+      'maison-1': 'Commencez avec le bidon à moitié plein, puis remplissez-le au fil des séances.',
+      'jardin-2': 'Tenez la charge 2 secondes en haut avant de redescendre.',
+    },
     others: {
       maison: [
         ['Avec un sac de courses et 2 bouteilles d’un litre', 'Avec un haltère de 2 kg'],
@@ -313,6 +316,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     avoid: 'Ne haussez pas les épaules et ne marchez pas penché.',
     easier: 'Portez moins lourd et restez près d’un plan de travail ou d’un mur.',
     notes: {
+      'maison-1': 'Vous pouvez commencer avec des bidons à moitié pleins.',
       'maison-2': 'Un seul côté chargé : restez bien droit, puis changez de main à mi-temps.',
       'jardin-2': 'Un seul côté chargé : restez bien droit, puis changez de main à mi-temps.',
     },
