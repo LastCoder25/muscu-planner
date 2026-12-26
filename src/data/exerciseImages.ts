@@ -173,7 +173,7 @@ const EXERCISE_IMAGES: Record<string, string> = {
  *  ⚠️ Sans cette liste, `exerciseFrames` fabriquerait un « -1.jpg » inexistant et
  *  l'animation basculerait sur une image cassée. Bird-dog : les deux photos disponibles
  *  sont prises sous deux angles opposés, la bascule sauterait d'un côté à l'autre. */
-const STATIC_ONLY = new Set(['ex_pp_bird_dog']);
+const STATIC_ONLY = new Set(['ex_pp_bird_dog', 'ex_row_bent_supinated']);
 
 export interface ImageCredit {
   author: string;

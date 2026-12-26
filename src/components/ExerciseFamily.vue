@@ -27,43 +27,51 @@
     </button>
     <div v-if="open" class="fam-steps" role="group" :aria-label="label">
       <p v-if="legend" class="fam-legend" data-test="interest-legend">{{ legend }}</p>
-      <button
+      <div
         v-for="s in steps"
         :key="s.id"
-        type="button"
-        class="fam-step"
-        :class="{ on: selected.includes(s.id), muted: !!s.gear }"
-        :aria-pressed="selected.includes(s.id)"
-        :data-test="`step-${s.id}`"
-        @click="$emit('pick', s.id)"
+        class="fam-line"
       >
-        <span class="fam-pic" aria-hidden="true">
-          <img v-if="exerciseImage(s.id)" :src="exerciseImage(s.id)" alt="" loading="lazy" />
-          <q-icon v-else name="fitness_center" size="20px" />
-        </span>
-        <span v-if="ladder" class="fam-lvl">{{ s.step ?? '·' }}</span>
-        <span class="fam-sname">
-          {{ s.name }}
-          <q-icon v-if="s.fav" name="star" size="13px" class="fam-fav" />
-        </span>
-        <span
-          v-if="s.interest"
-          class="fam-interest"
-          :class="interestTone(s.id, s.interest) ? 'tone-' + interestTone(s.id, s.interest) : ''"
-          :title="`${s.interest} étoile${s.interest > 1 ? 's' : ''} sur 3 — ${legend}`"
-          :aria-label="`Intérêt ${s.interest} sur 3`"
-          :data-test="`interest-${s.id}`"
-          >{{ interestStars(s.interest) }}</span
+        <button
+          type="button"
+          class="fam-step"
+          :class="{ on: selected.includes(s.id), muted: !!s.gear }"
+          :aria-pressed="selected.includes(s.id)"
+          :data-test="`step-${s.id}`"
+          @click="$emit('pick', s.id)"
         >
-        <span v-if="s.time" class="fam-chip">tenue</span>
-        <span v-if="s.gear" class="fam-chip gear">{{ s.gear }}</span>
-        <q-icon v-if="selected.includes(s.id)" name="check_circle" size="20px" class="fam-ok" />
-      </button>
+          <span class="fam-pic" aria-hidden="true">
+            <img v-if="exerciseImage(s.id)" :src="exerciseImage(s.id)" alt="" loading="lazy" />
+            <q-icon v-else name="fitness_center" size="20px" />
+          </span>
+          <span v-if="ladder" class="fam-lvl">{{ s.step ?? '·' }}</span>
+          <span class="fam-sname">
+            {{ s.name }}
+            <q-icon v-if="s.fav" name="star" size="13px" class="fam-fav" />
+          </span>
+          <span
+            v-if="s.interest"
+            class="fam-interest"
+            :class="interestTone(s.id, s.interest) ? 'tone-' + interestTone(s.id, s.interest) : ''"
+            :title="`${s.interest} étoile${s.interest > 1 ? 's' : ''} sur 3 — ${legend}`"
+            :aria-label="`Intérêt ${s.interest} sur 3`"
+            :data-test="`interest-${s.id}`"
+            >{{ interestStars(s.interest) }}</span
+          >
+          <span v-if="s.time" class="fam-chip">tenue</span>
+          <span v-if="s.gear" class="fam-chip gear">{{ s.gear }}</span>
+          <q-icon v-if="selected.includes(s.id)" name="check_circle" size="20px" class="fam-ok" />
+        </button>
+        <span class="fam-line-zoom">
+          <ExerciseZoom :exercise-id="s.id" :name="s.name" />
+        </span>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import ExerciseZoom from '@/components/ExerciseZoom.vue';
 import { computed, ref } from 'vue';
 import { exerciseImage } from '@/data/exerciseImages';
 import {
@@ -198,6 +206,15 @@ const open = ref(props.selected.some((id) => props.steps.some((s) => s.id === id
   flex-direction: column;
   gap: 6px;
   padding: 0 10px 10px;
+}
+.fam-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  .fam-step {
+    flex: 1;
+    min-width: 0;
+  }
 }
 .fam-step {
   display: flex;

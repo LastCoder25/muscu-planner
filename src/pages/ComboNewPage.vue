@@ -351,41 +351,48 @@
                 @pick="toggleExo(curKey, $event)"
               />
               <!-- Un exo seul : `[b.item]` redonne son nom `e` à la tuile d'origine. -->
-              <button
+              <div
                 v-for="e in b.kind === 'single' ? [b.item] : []"
                 :key="e.id"
-                type="button"
-                class="dtile"
-                :class="{
-                  on: isSelected(curKey, e.id),
-                }"
-                @click="toggleExo(curKey, e.id)"
+                class="dcell"
               >
-                <div class="dtile-media">
-                  <ExerciseAnim
-                    v-if="hasAnim(e.id)"
-                    :exercise-id="e.id"
-                    :size="tileMedia"
-                    :title="e.name"
-                  />
-                  <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
-                  <span v-else class="dtile-badge"
-                    ><q-icon name="fitness_center" size="24px"
-                  /></span>
-                  <q-icon v-if="favSet.has(e.id)" name="star" size="15px" class="dtile-fav" />
-                  <span
-                    v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
-                    class="bw-ic"
-                    title="Poids du corps (aucun matériel)"
-                    >🤸</span
-                  >
-                  <div v-if="isSelected(curKey, e.id)" class="dtile-check">
-                    <q-icon name="check_circle" size="22px" />
+                <button
+                  type="button"
+                  class="dtile"
+                  :class="{
+                    on: isSelected(curKey, e.id),
+                  }"
+                  @click="toggleExo(curKey, e.id)"
+                >
+                  <div class="dtile-media">
+                    <ExerciseAnim
+                      v-if="hasAnim(e.id)"
+                      :exercise-id="e.id"
+                      :size="tileMedia"
+                      :title="e.name"
+                    />
+                    <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
+                    <span v-else class="dtile-badge"
+                      ><q-icon name="fitness_center" size="24px"
+                    /></span>
+                    <q-icon v-if="favSet.has(e.id)" name="star" size="15px" class="dtile-fav" />
+                    <span
+                      v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
+                      class="bw-ic"
+                      title="Poids du corps (aucun matériel)"
+                      >🤸</span
+                    >
+                    <div v-if="isSelected(curKey, e.id)" class="dtile-check">
+                      <q-icon name="check_circle" size="22px" />
+                    </div>
                   </div>
-                </div>
-                <div class="dtile-name">{{ e.name }}</div>
-                <div class="dtile-mus">{{ e.muscle_primary }}</div>
-              </button>
+                  <div class="dtile-name">{{ e.name }}</div>
+                  <div class="dtile-mus">{{ e.muscle_primary }}</div>
+                </button>
+                <span class="dcell-zoom">
+                  <ExerciseZoom :exercise-id="e.id" :name="e.name" />
+                </span>
+              </div>
             </template>
           </div>
         </template>
@@ -416,41 +423,48 @@
                 @pick="toggleExo(curKey, $event)"
               />
               <!-- Un exo seul : `[b.item]` redonne son nom `e` à la tuile d'origine. -->
-              <button
+              <div
                 v-for="e in b.kind === 'single' ? [b.item] : []"
                 :key="e.id"
-                type="button"
-                class="dtile"
-                :class="{
-                  on: isSelected(curKey, e.id),
-                }"
-                @click="toggleExo(curKey, e.id)"
+                class="dcell"
               >
-                <div class="dtile-media">
-                  <ExerciseAnim
-                    v-if="hasAnim(e.id)"
-                    :exercise-id="e.id"
-                    :size="tileMedia"
-                    :title="e.name"
-                  />
-                  <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
-                  <span v-else class="dtile-badge"
-                    ><q-icon name="fitness_center" size="24px"
-                  /></span>
-                  <q-icon v-if="favSet.has(e.id)" name="star" size="15px" class="dtile-fav" />
-                  <span
-                    v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
-                    class="bw-ic"
-                    title="Poids du corps (aucun matériel)"
-                    >🤸</span
-                  >
-                  <div v-if="isSelected(curKey, e.id)" class="dtile-check">
-                    <q-icon name="check_circle" size="22px" />
+                <button
+                  type="button"
+                  class="dtile"
+                  :class="{
+                    on: isSelected(curKey, e.id),
+                  }"
+                  @click="toggleExo(curKey, e.id)"
+                >
+                  <div class="dtile-media">
+                    <ExerciseAnim
+                      v-if="hasAnim(e.id)"
+                      :exercise-id="e.id"
+                      :size="tileMedia"
+                      :title="e.name"
+                    />
+                    <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
+                    <span v-else class="dtile-badge"
+                      ><q-icon name="fitness_center" size="24px"
+                    /></span>
+                    <q-icon v-if="favSet.has(e.id)" name="star" size="15px" class="dtile-fav" />
+                    <span
+                      v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
+                      class="bw-ic"
+                      title="Poids du corps (aucun matériel)"
+                      >🤸</span
+                    >
+                    <div v-if="isSelected(curKey, e.id)" class="dtile-check">
+                      <q-icon name="check_circle" size="22px" />
+                    </div>
                   </div>
-                </div>
-                <div class="dtile-name">{{ e.name }}</div>
-                <div class="dtile-mus">{{ e.muscle_primary }}</div>
-              </button>
+                  <div class="dtile-name">{{ e.name }}</div>
+                  <div class="dtile-mus">{{ e.muscle_primary }}</div>
+                </button>
+                <span class="dcell-zoom">
+                  <ExerciseZoom :exercise-id="e.id" :name="e.name" />
+                </span>
+              </div>
             </template>
           </div>
         </template>
@@ -691,6 +705,7 @@
 </template>
 
 <script setup lang="ts">
+import ExerciseZoom from '@/components/ExerciseZoom.vue';
 import {
   startOptions,
   startLabel,
@@ -1984,6 +1999,21 @@ onMounted(async () => {
   padding: 8px;
   cursor: pointer;
   text-align: left;
+}
+.dcell {
+  position: relative;
+  display: grid;
+}
+/* Calque posé sur la vignette : le ⤢ en bas à gauche, loin de l'étoile, de 🤸 et de la coche. */
+.dcell-zoom {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
 }
 .dtile.on {
   border-color: var(--accent);

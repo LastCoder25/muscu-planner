@@ -631,6 +631,86 @@ const EXERCISE_INSTRUCTIONS: Record<string, ExerciseGuide> = {
     ],
     tip: 'Des supports qui ne glissent pas, et pas trop hauts : arrête-toi avant une gêne à l’épaule.',
   },
+  ex_pp_side_shuffle: {
+    steps: [
+      'Jambes un peu fléchies, buste bas, regard devant.',
+      'Déplace-toi sur le côté en pas chassés, sans croiser les pieds.',
+      'Va d’un bord à l’autre d’un couloir, puis reviens.',
+    ],
+    tip: 'Reste bas : tes pieds ne se touchent presque pas.',
+  },
+  ex_pp_split_step: {
+    steps: [
+      'Fais un petit sursaut et retombe sur l’avant des deux pieds, jambes fléchies.',
+      'Pars aussitôt sur un côté en 3 appuis explosifs.',
+      'Reviens, puis change de côté.',
+    ],
+    tip: 'Le sursaut sert à démarrer plus vite, pas à sauter haut.',
+  },
+  ex_pp_ladder_run: {
+    steps: [
+      'Place-toi devant une échelle d’agilité, ou des lignes tracées au sol.',
+      'Pose un ou deux appuis rapides dans chaque case.',
+      'Avance jusqu’au bout, sur l’avant des pieds.',
+    ],
+    tip: 'Cherche la fréquence des pieds, pas la longueur des pas.',
+  },
+  ex_tn_wall_ball_catch: {
+    steps: [
+      'Face à un mur, à environ 2 m, une balle de tennis en main.',
+      'Lance la balle contre le mur et rattrape-la au rebond.',
+      'Change d’angle pour la rendre imprévisible.',
+    ],
+    tip: 'Jambes fléchies, prêt à bouger avant le rebond.',
+  },
+  ex_tn_spider_drill: {
+    steps: [
+      'Pars du centre de la ligne de fond.',
+      'Va toucher un des 5 points (les coins, le T de service, le milieu) et reviens au centre.',
+      'Fais les 5 points : c’est une série.',
+    ],
+    tip: 'Freine avec les jambes avant de repartir.',
+  },
+  ex_tn_shadow_footwork: {
+    steps: [
+      'Au centre, fais un split-step.',
+      'Déplace-toi jusqu’à la balle imaginaire et fais le geste à vide.',
+      'Replace-toi au centre ; alterne coup droit et revers.',
+    ],
+    tip: 'Tiens le rythme d’un échange.',
+  },
+  ex_tn_band_forehand: {
+    steps: [
+      'Attache l’élastique à hauteur de hanche, derrière toi.',
+      'Reproduis ton coup droit en partant des jambes puis de la rotation du bassin.',
+      'Reviens lentement, sans te laisser tirer.',
+    ],
+    tip: 'Vérifie l’attache avant de tirer fort.',
+  },
+  ex_tn_shadow_swing: {
+    steps: [
+      'Raquette en main, place libre autour de toi.',
+      'Frappe à vide le plus vite possible, les hanches tournant avant les épaules.',
+      'Termine le geste en le contrôlant.',
+    ],
+    tip: 'Vérifie qu’il n’y a rien ni personne autour.',
+  },
+  ex_tn_lateral_lunge: {
+    steps: [
+      'Debout, pieds rapprochés.',
+      'Fais un grand pas de côté, fesses en arrière, l’autre jambe tendue.',
+      'Repousse pour revenir, puis change de côté.',
+    ],
+    tip: 'C’est la position d’une balle écartée : dos droit, genou dans l’axe du pied.',
+  },
+  ex_tn_racket_pronation: {
+    steps: [
+      'Coude plié contre le corps, raquette tenue par le manche.',
+      'Tourne lentement la tête de raquette d’un côté.',
+      'Puis de l’autre, sans bouger le coude.',
+    ],
+    tip: 'Raccourcis la prise en main si c’est trop lourd.',
+  },
   ex_dips_bench: {
     steps: [
       'Mains sur le bord d’un banc ou d’une chaise stable, jambes tendues ou pliées devant toi.',

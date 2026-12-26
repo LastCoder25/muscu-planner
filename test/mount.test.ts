@@ -6750,3 +6750,43 @@ describe('vignette d’exécution : cliquable dès qu’il y a quelque chose à 
     expect(await thumb('ex_inconnu')).not.toContain('exo-thumb');
   });
 });
+
+describe('⤢ sur les tuiles de choix : voir sans choisir', () => {
+  const zoom = async (exerciseId: string) => {
+    const { default: ExerciseZoom } = await import('@/components/ExerciseZoom.vue');
+    let out = '';
+    await mountIt(ExerciseZoom, { exerciseId, name: 'Exo' }, undefined, undefined, '/', (h) => {
+      out = h;
+    });
+    return out;
+  };
+  it('bouton quand il y a quelque chose à montrer, rien sinon', async () => {
+    expect(await zoom('ex_wall_sit')).toContain('zoom-ex_wall_sit');
+    expect(await zoom('ex_inconnu')).not.toContain('<button');
+  });
+  it('dans une famille, toucher ⤢ ne choisit pas l’exercice', async () => {
+    const { default: ExerciseFamily } = await import('@/components/ExerciseFamily.vue');
+    const picked: string[] = [];
+    await mountIt(
+      ExerciseFamily,
+      {
+        famKey: 'k',
+        label: 'Pompes',
+        ladder: false,
+        steps: [{ id: 'ex_wall_sit', name: 'Chaise', step: null }],
+        selected: ['ex_wall_sit'],
+        onPick: (id: string) => picked.push(id),
+      },
+      undefined,
+      undefined,
+      '/',
+      undefined,
+      (host) => {
+        (host.querySelector('[data-test="zoom-ex_wall_sit"]') as HTMLButtonElement).click();
+        expect(picked).toEqual([]);
+        (host.querySelector('[data-test="step-ex_wall_sit"]') as HTMLButtonElement).click();
+      },
+    );
+    expect(picked).toEqual(['ex_wall_sit']);
+  });
+});

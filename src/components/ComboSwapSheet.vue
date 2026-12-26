@@ -310,47 +310,54 @@
 
         <div v-if="inCombo.length" class="sw-grp">Déjà dans ton défi</div>
         <div v-if="inCombo.length" class="sw-grid">
-          <button
+          <div
             v-for="l in inCombo"
             :key="l.exercise_id"
-            type="button"
-            class="sw-tile"
-            :disabled="busy"
-            @click="pick({ leg: l.exercise_id }, l.exercise_name)"
+            class="sw-cell"
           >
-            <div class="sw-media">
-              <ExerciseAnim
-                v-if="hasAnim(l.exercise_id)"
-                :exercise-id="l.exercise_id"
-                :size="72"
-                :title="l.exercise_name"
-              />
-              <img
-                v-else-if="exImg(l.exercise_id)"
-                :src="exImg(l.exercise_id)"
-                :alt="l.exercise_name"
-                loading="lazy"
-              />
-              <q-icon v-else name="fitness_center" size="24px" />
-            </div>
-            <div class="sw-name">
-              {{ l.exercise_name }}
-              <HoldMuscleChip :muscle="l.muscle_primary" :time="legIsHold(l)" />
-            </div>
-            <div v-if="groupOf(l.slot)" class="sw-grp-tag">{{ groupOf(l.slot) }}</div>
-            <div class="sw-sub">
-              <template v-if="scope === 'rest'"
-                >{{ legDone(l) }}/{{ l.target }} → {{ legDone(l) }}/{{
-                  l.target + amountEff
-                }}</template
-              >
-              <template v-else
-                >{{ legDone(l) }}/{{ l.target }} → {{ legDone(l) + doneCount }}/{{
-                  l.target + leg.target
-                }}</template
-              >
-            </div>
-          </button>
+            <button
+              type="button"
+              class="sw-tile"
+              :disabled="busy"
+              @click="pick({ leg: l.exercise_id }, l.exercise_name)"
+            >
+              <div class="sw-media">
+                <ExerciseAnim
+                  v-if="hasAnim(l.exercise_id)"
+                  :exercise-id="l.exercise_id"
+                  :size="72"
+                  :title="l.exercise_name"
+                />
+                <img
+                  v-else-if="exImg(l.exercise_id)"
+                  :src="exImg(l.exercise_id)"
+                  :alt="l.exercise_name"
+                  loading="lazy"
+                />
+                <q-icon v-else name="fitness_center" size="24px" />
+              </div>
+              <div class="sw-name">
+                {{ l.exercise_name }}
+                <HoldMuscleChip :muscle="l.muscle_primary" :time="legIsHold(l)" />
+              </div>
+              <div v-if="groupOf(l.slot)" class="sw-grp-tag">{{ groupOf(l.slot) }}</div>
+              <div class="sw-sub">
+                <template v-if="scope === 'rest'"
+                  >{{ legDone(l) }}/{{ l.target }} → {{ legDone(l) }}/{{
+                    l.target + amountEff
+                  }}</template
+                >
+                <template v-else
+                  >{{ legDone(l) }}/{{ l.target }} → {{ legDone(l) + doneCount }}/{{
+                    l.target + leg.target
+                  }}</template
+                >
+              </div>
+            </button>
+            <span class="sw-cell-zoom">
+              <ExerciseZoom :exercise-id="l.exercise_id" :name="l.exercise_name" />
+            </span>
+          </div>
         </div>
 
         <div class="sw-grp">
@@ -380,31 +387,38 @@
               @pick="pickById"
             />
             <!-- Un exo seul : `[b.item]` redonne son nom `e` à la tuile d'origine. -->
-            <button
+            <div
               v-for="e in b.kind === 'single' ? [b.item] : []"
               :key="e.id"
-              type="button"
-              class="sw-tile"
-              :disabled="busy"
-              @click="pick({ exercise: newExercise(e) }, e.name)"
+              class="sw-cell"
             >
-              <div class="sw-media">
-                <ExerciseAnim v-if="hasAnim(e.id)" :exercise-id="e.id" :size="72" :title="e.name" />
-                <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
-                <q-icon v-else name="fitness_center" size="24px" />
-                <span
-                  v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
-                  class="sw-bw"
-                  title="Poids du corps (aucun matériel)"
-                  >🤸</span
-                >
-              </div>
-              <div class="sw-name">
-                {{ e.name }}
-                <HoldMuscleChip :muscle="e.muscle_primary" :time="e.unit === 'time'" />
-              </div>
-              <div v-if="groupOf(slotOf(e))" class="sw-grp-tag">{{ groupOf(slotOf(e)) }}</div>
-            </button>
+              <button
+                type="button"
+                class="sw-tile"
+                :disabled="busy"
+                @click="pick({ exercise: newExercise(e) }, e.name)"
+              >
+                <div class="sw-media">
+                  <ExerciseAnim v-if="hasAnim(e.id)" :exercise-id="e.id" :size="72" :title="e.name" />
+                  <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
+                  <q-icon v-else name="fitness_center" size="24px" />
+                  <span
+                    v-if="isNoEquipmentExercise(e.equipment_required, e.tags)"
+                    class="sw-bw"
+                    title="Poids du corps (aucun matériel)"
+                    >🤸</span
+                  >
+                </div>
+                <div class="sw-name">
+                  {{ e.name }}
+                  <HoldMuscleChip :muscle="e.muscle_primary" :time="e.unit === 'time'" />
+                </div>
+                <div v-if="groupOf(slotOf(e))" class="sw-grp-tag">{{ groupOf(slotOf(e)) }}</div>
+              </button>
+              <span class="sw-cell-zoom">
+                <ExerciseZoom :exercise-id="e.id" :name="e.name" />
+              </span>
+            </div>
           </template>
         </div>
       </template>
@@ -413,6 +427,7 @@
 </template>
 
 <script setup lang="ts">
+import ExerciseZoom from '@/components/ExerciseZoom.vue';
 import { computed, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import ExerciseAnim from './ExerciseAnim.vue';
@@ -1034,6 +1049,21 @@ async function apply(
 .sw-tile:disabled {
   opacity: 0.5;
   cursor: default;
+}
+.sw-cell {
+  position: relative;
+  display: grid;
+}
+/* Calque posé sur la vignette : le ⤢ en bas à gauche, loin de l'étoile, de 🤸 et de la coche. */
+.sw-cell-zoom {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  height: 76px;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
 }
 .sw-media {
   position: relative;

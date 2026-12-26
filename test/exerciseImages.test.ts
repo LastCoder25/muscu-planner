@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { exerciseFrames, exerciseImage } from '@/data/exerciseImages';
+import { exerciseInstructions } from '@/data/exerciseInstructions';
 
 // Les ids viennent du fichier source lui-même : un test qui recopierait la liste
 // passerait au vert le jour où l'on ajoute un exo mal branché.
@@ -63,7 +64,6 @@ describe('illustrations d’exercices', () => {
       'ex_curl_preacher_ez',
       'ex_arnold_press',
       'ex_lateral_raise_band',
-      'ex_row_bent_supinated',
       'ex_upright_row',
       'ex_pullover_db',
       'ex_plank_side',
@@ -131,5 +131,28 @@ describe('exos ajoutés en v1.354–1.363 (planches, roue, relevés de genoux)',
       return !f || !(onDisk(f[0]) && onDisk(f[1]));
     });
     expect(noAnim).toEqual([]);
+  });
+});
+
+describe('rowing en supination', () => {
+  it('reste une photo fixe : les deux poses de la source sont identiques', () => {
+    expect(exerciseImage('ex_row_bent_supinated')).toBeDefined();
+    expect(exerciseFrames('ex_row_bent_supinated')).toBeUndefined();
+  });
+});
+
+describe('aucun exercice de la base sans rien à montrer', () => {
+  // Les ids viennent des fichiers SQL : un exo ajouté demain sans photo ni étapes rougit ici.
+  const sqlDir = resolve(__dirname, '../supabase');
+  const sql = [
+    readFileSync(resolve(sqlDir, 'seed.sql'), 'utf8'),
+    ...readdirSync(resolve(sqlDir, 'migrations')).map((f) =>
+      readFileSync(resolve(sqlDir, 'migrations', f), 'utf8'),
+    ),
+  ].join('\n');
+  const ids = [...new Set([...sql.matchAll(/\(\s*'(ex_[a-z0-9_]+)'\s*,/g)].map((m) => m[1]!))];
+  it('une photo ou des étapes écrites', () => {
+    expect(ids.length).toBeGreaterThan(150);
+    expect(ids.filter((id) => !exerciseImage(id) && !exerciseInstructions(id))).toEqual([]);
   });
 });
