@@ -129,13 +129,11 @@ describe('🏅 la page Saison', () => {
 });
 
 describe('🏅 la tuile de l’accueil', () => {
-  it('annonce la saison en cours, la semaine et les points', async () => {
+  it('masquée tant que `SEASON_VISIBLE` est faux (demandé)', async () => {
     const { html, err } = await mountPage('home', [new Date(2026, 0, 6, 9).toISOString()]);
     expect(err).toBeNull();
-    const tile = text(html, 'home-season');
-    expect(tile).toContain('Saison de la Force');
-    expect(tile).toContain('Semaine 2/4');
-    expect(tile).toMatch(/\d+ pts/);
+    expect(text(html, 'home-360')).not.toBeNull();
+    expect(text(html, 'home-season')).toBeNull();
   });
 
   it('câblage : la route existe, la tuile y mène, l’Agenda et la saison lisent la MÊME liste', () => {

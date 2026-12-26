@@ -382,6 +382,7 @@
 
     <!-- 🏅 LA SAISON (4 semaines, un thème de sport, des paliers) : où j'en suis, en une tuile. -->
     <button
+      v-if="SEASON_VISIBLE"
       class="home-season"
       type="button"
       data-test="home-season"
@@ -797,7 +798,13 @@ import { useLiveCourtStore } from '@/stores/liveCourt';
 import { useAuthStore } from '@/stores/auth';
 import { useProgress } from '@/composables/useProgress';
 import { useDatedXp } from '@/composables/useDatedXp';
-import { seasonOf, seasonProgress, seasonScore, seasonTier } from '@/lib/season';
+import {
+  SEASON_VISIBLE,
+  seasonOf,
+  seasonProgress,
+  seasonScore,
+  seasonTier,
+} from '@/lib/season';
 import { useBossTokenAccrual } from '@/composables/useBossTokenAccrual';
 import { useXpFx, xpRing } from '@/composables/useXpFx';
 import { useWeather, searchCities } from '@/composables/useWeather';

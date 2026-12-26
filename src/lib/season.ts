@@ -21,6 +21,10 @@
  * que les joueurs font vraiment.
  */
 
+/** Saison masquée à la demande de l'utilisateur (v1.424.1) : repasser à `true` pour la remontrer.
+ *  La page `/season` et le calcul restent en place. */
+export const SEASON_VISIBLE: boolean = false;
+
 /** Longueur d'une saison : quatre semaines. */
 export const SEASON_DAYS = 28;
 export const SEASON_WEEKS = 4;
