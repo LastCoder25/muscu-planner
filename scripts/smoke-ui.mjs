@@ -23,6 +23,7 @@
 //   node node_modules/playwright-core/cli.js install chromium
 // Le compte de test se (re)pose avec `node scripts/seed-smoke-account.mjs`.
 // Usage : npm run build && npm run smoke
+import { execFileSync } from 'node:child_process';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -349,6 +350,13 @@ async function verifier(page, width, nom, errors, avant) {
 }
 
 await new Promise((r) => server.listen(PORT, r));
+// Le voyage du compte de test ne dure que quelques heures : passé ce délai la carte n'a plus
+// rien à montrer et la porte rougissait sans défaut. On repose donc le compte à chaque passage.
+if (EMAIL && PASS)
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'seed-smoke-account.mjs')], {
+    stdio: 'inherit',
+  });
+
 const browser = await chromium.launch();
 try {
   // ── 1. Le boot, sans compte : ce que ce script a toujours vérifié ──────────────────────
@@ -415,7 +423,12 @@ try {
       for (const e of ECRANS) {
         const avant = errors.length;
         // Mode hash (le routeur du projet) : on navigue par le fragment.
-        await page.goto(`http://localhost:${PORT}/#${e.route}`, { waitUntil: 'networkidle' });
+        const url = `http://localhost:${PORT}/#${e.route}`;
+        // Deux parcours de suite sur la MÊME adresse : sans rechargement, le second reprendrait
+        // l'écran là où le premier l'a laissé (création du Défi 360).
+        const meme = page.url() === url;
+        await page.goto(url, { waitUntil: 'networkidle' });
+        if (meme) await page.reload({ waitUntil: 'networkidle' });
         await page.waitForTimeout(1000);
         await page.screenshot({ path: path.join(OUT, `${e.nom}-${width}.png`), fullPage: true });
         const w = await verifier(page, width, e.nom, errors, avant);

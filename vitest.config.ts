@@ -33,6 +33,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // ⚠️ Node 26 expose un `localStorage` à lui, `undefined` sans fichier : il masque celui de
+    // happy-dom et 127 tests de montage tombaient (« reading 'clear' »).
+    execArgv: ['--no-experimental-webstorage'],
     // Le client Supabase est construit à l'import : sans URL il jette, et tout montage
     // d'un composant qui touche un store échouerait avant d'avoir rien prouvé.
     env: { SUPABASE_URL: 'http://localhost:54321', SUPABASE_ANON_KEY: 'test-anon-key' },
