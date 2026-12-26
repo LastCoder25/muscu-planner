@@ -19,14 +19,55 @@ Court, en gros caractères, lisible sans connaître l'app :
 - Sources à citer et à relire avant publication.
 
 ### 2. La semaine proposée
-- 2 séances guidées d'environ 20 min, à la maison, sans matériel (élastique en option).
-- Se lever d'une chaise · pompes contre un mur · tirage à l'élastique · montée sur la pointe des
-  pieds · montée de marche · équilibre sur un pied en se tenant.
-- 1 série la première semaine, puis 2 ou 3, de 8 à 12 répétitions, en gardant 2-3 répétitions « de
-  réserve ». On monte doucement.
-- La marche compte et s'affiche à côté (déjà suivie par le cardio).
+- 2 jours de renforcement non consécutifs, environ 20 min, plus quelques minutes d'équilibre un 3ᵉ
+  jour. La marche continue à côté.
+- 1 série de 8 la première semaine, puis 2 ou 3 séries de 8 à 12, en gardant 2-3 répétitions « de
+  réserve ».
 
-### 3. Le suivi qui motive
+### 3. Deux versions, au choix (demandé le 2026-12-26)
+Beaucoup ne voudront pas « faire de la muscu en intérieur ». On propose les mêmes mouvements dans
+deux décors :
+
+| Mouvement | À la maison (matériel minimal) | Dehors, au jardin | Sert à |
+|---|---|---|---|
+| Jambes | se lever d'une chaise | s'asseoir et se relever d'un banc ou d'un muret stable | se relever, escaliers |
+| Pousser | pompes contre un mur | pompes contre un muret ou le mur de la maison | se rattraper |
+| Tirer | élastique, ou sac à provisions tiré vers soi | une bûche ou un seau dans chaque main, coudes tirés en arrière | porter, tirer |
+| Épaules | haltères de 500 g à 2 kg ou petites bouteilles | deux bûches légères levées jusqu'aux épaules | atteindre un placard |
+| Porter | marcher avec deux sacs | marcher avec deux seaux | les courses |
+| Soulever | soulever un sac posé sur une chaise | soulever un seau posé au sol, genoux fléchis, dos droit | ramasser sans se faire mal |
+| Mollets et marche | pointe des pieds, une marche | pointe des pieds, marche de la terrasse | marcher sûrement |
+| Équilibre | sur un pied, main près du plan de travail | talon contre pointe le long d'un mur | ne pas tomber |
+
+- **Matériel** : un seau dosé à l'eau est réglable (1 litre = 1 kg) ; bouteilles remplies ;
+  haltères 500 g / 1 kg / 2 kg en option.
+- **Les corvées comptent** : ranger le bois, tailler les branches, jardiner sont à encourager et à
+  cocher dans l'app. Pour gagner en force il faut en plus que ce soit un peu difficile et que ça
+  augmente avec le temps : quelques séries de bûches, plus lourdes au fil des semaines.
+- **Charges légères** : elles peuvent suffire au début si la série devient vraiment dure à la fin.
+  Si on peut en faire 20 sans effort, il faut alourdir.
+- **Gestes à montrer en images** : charge près du corps, genoux fléchis, dos droit, pas de torsion,
+  ne pas bloquer sa respiration, sol sec et dégagé, pas de bras levés longtemps ni d'échelle.
+
+### 4. Les repères à afficher, avec leurs sources
+- **OMS (lignes directrices 2020)** : renforcement des grands groupes musculaires au moins 2 jours
+  par semaine ; après 65 ans, activité variée avec équilibre et force au moins 3 jours ; 150 à
+  300 min d'endurance modérée.
+  [OMS](https://www.ncbi.nlm.nih.gov/books/NBK566046/)
+- **La force s'améliore nettement** : revue Cochrane de 121 essais, 6 700 personnes âgées ; effet
+  important sur la force, net sur le lever de chaise.
+  [Liu et Latham](https://pubmed.ncbi.nlm.nih.gov/19588334/)
+- **Même très tard** : 10 personnes d'environ 90 ans, 8 semaines, force +174 % en moyenne (chez les
+  9 qui ont terminé). Petit effectif, charges lourdes et encadrement : à ne pas présenter comme
+  attendu avec des bûches.
+  [Fiatarone 1990](https://pubmed.ncbi.nlm.nih.gov/2342214/)
+- **Chutes** : l'exercice en réduit la fréquence de 23 % (59 essais). L'effet vient surtout du
+  travail d'équilibre et fonctionnel ; pour le renforcement seul, c'est incertain.
+  [Sherrington 2019](https://pubmed.ncbi.nlm.nih.gov/30703272/)
+- **En français** : jardiner, porter les courses et monter les escaliers comptent.
+  [Santé.fr / Manger Bouger](https://www.sante.fr/rester-en-forme-apres-65-ans)
+
+### 5. Le suivi qui motive
 - Test « lever de chaise en 30 secondes » au départ puis toutes les 4 semaines : un chiffre concret
   qui progresse.
 - Avancement de la semaine en anneau, comme la tuile Défi 360.
