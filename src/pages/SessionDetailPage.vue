@@ -52,7 +52,7 @@
         >
           <div class="ex-top">
             <div class="ex-thumb">
-              <img v-if="exerciseImage(ex.id)" :src="exerciseImage(ex.id)" alt="" loading="lazy" />
+              <ExerciseDemo :exercise-id="ex.id" :name="ex.name" :size="46" />
               <span class="ex-idx font-display">{{ i + 1 }}</span>
             </div>
             <div class="ex-main">
@@ -93,7 +93,7 @@ import { useQuasar } from 'quasar';
 import type { Session, Objective, PrescribedSet, PlannedExercise } from '@/lib/types';
 import { estimateDurationMin } from '@/lib/estimates';
 import { plannedSetsByMuscle, muscleColor } from '@/lib/volume';
-import { exerciseImage } from '@/data/exerciseImages';
+import ExerciseDemo from '@/components/ExerciseDemo.vue';
 import { useSessionsStore } from '@/stores/sessions';
 import { useAuthStore } from '@/stores/auth';
 
@@ -351,19 +351,14 @@ onMounted(async () => {
   place-items: center;
   flex: none;
 }
-.ex-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
 .ex-idx {
   font-weight: 600;
   font-size: 15px;
   color: var(--accent);
 }
 /* Avec image : le numéro passe en pastille lisible dans le coin. */
-.ex-thumb img + .ex-idx {
+.ex-thumb :deep(.exo-thumb) + .ex-idx {
+  pointer-events: none;
   position: absolute;
   left: 2px;
   bottom: 2px;

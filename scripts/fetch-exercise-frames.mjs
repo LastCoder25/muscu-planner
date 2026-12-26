@@ -149,6 +149,12 @@ const MAP = {
   ex_pullup_wide: 'Wide-Grip_Rear_Pull-Up',
   ex_goblet_squat_db: 'Goblet_Squat',
   ex_trapbar_hinge: 'Trap_Bar_Deadlift',
+  ex_trapbar_squat: 'Trap_Bar_Deadlift',
+  ex_squat_bulgarian: 'Split_Squat_with_Dumbbells',
+  ex_squat_sumo: 'Plie_Dumbbell_Squat',
+  ex_lunge_reverse: 'Dumbbell_Rear_Lunge',
+  ex_row_wide_rear: 'Barbell_Rear_Delt_Row',
+  ex_rdl_single: 'Kettlebell_One-Legged_Deadlift',
 };
 // Usage ciblé : `node scripts/fetch-exercise-frames.mjs ex_a ex_b` ne retélécharge que ces exos.
 const ONLY = new Set(process.argv.slice(2));

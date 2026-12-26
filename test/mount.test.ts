@@ -6732,3 +6732,21 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
     }
   }, 30_000);
 });
+
+describe('vignette d’exécution : cliquable dès qu’il y a quelque chose à montrer', () => {
+  const thumb = async (exerciseId: string) => {
+    const { default: ExerciseDemo } = await import('@/components/ExerciseDemo.vue');
+    let out = '';
+    await mountIt(ExerciseDemo, { exerciseId, name: 'Exo' }, undefined, undefined, '/', (h) => {
+      out = h;
+    });
+    return out;
+  };
+  it('avec photo, ou sans photo mais avec des étapes écrites', async () => {
+    expect(await thumb('ex_bench_barbell')).toContain('exo-thumb');
+    expect(await thumb('ex_wall_sit')).toContain('exo-thumb');
+  });
+  it('sans photo ni étapes : pas de bouton', async () => {
+    expect(await thumb('ex_inconnu')).not.toContain('exo-thumb');
+  });
+});

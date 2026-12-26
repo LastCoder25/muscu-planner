@@ -2,9 +2,10 @@
   <!-- Vignette de l'exécution (animée si l'exo a ses deux poses) qui ouvre la fiche en
        grand : animation + étapes + conseil. Une seule implémentation pour la fiche d'un
        défi et les listes d'exos du Défi 360 — deux copies finiraient par diverger.
-       Sans illustration, rien n'est cliquable : on rend le contenu de repli (slot). -->
+       Sans illustration mais avec des étapes écrites, la vignette reste cliquable (icône de
+       repli + fiche) ; sans rien à montrer seulement, elle ne l'est pas. -->
   <button
-    v-if="img"
+    v-if="img || steps"
     type="button"
     class="exo-thumb"
     :style="{ width: size + 'px', height: size + 'px' }"
@@ -12,7 +13,8 @@
     @click.stop="open = true"
   >
     <ExerciseAnim v-if="frames" :exercise-id="exerciseId" :size="size" :title="name" />
-    <img v-else :src="img" alt="" />
+    <img v-else-if="img" :src="img" alt="" />
+    <span v-else class="exo-thumb-fb" aria-hidden="true"><slot>💪</slot></span>
     <span class="exo-thumb-zoom" aria-hidden="true">⤢</span>
   </button>
   <slot v-else />
@@ -20,7 +22,10 @@
   <q-dialog v-model="open">
     <q-card class="exo-modal">
       <div class="exo-modal-title font-display">{{ name }}</div>
-      <div class="exo-modal-media">
+      <p v-if="!img" class="exo-noimg">
+        Pas encore de photo fidèle pour ce mouvement : voici comment le faire.
+      </p>
+      <div v-else class="exo-modal-media">
         <ExerciseAnim v-if="frames" :exercise-id="exerciseId" :size="300" :title="name" />
         <img v-else-if="img" :src="img" :alt="name" />
       </div>
@@ -122,6 +127,19 @@ const credit = computed(() => exerciseImageCredit(props.exerciseId));
 .exo-modal-media img {
   max-width: 100%;
   border-radius: 8px;
+}
+.exo-thumb-fb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 20px;
+}
+.exo-noimg {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dim);
 }
 .exo-credit {
   margin-top: 6px;

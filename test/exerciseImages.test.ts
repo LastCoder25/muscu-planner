@@ -79,12 +79,8 @@ describe('illustrations d’exercices', () => {
   it('🧩 variantes sans bon cliché : l’icône vaut mieux qu’une image fausse', () => {
     for (const id of [
       'ex_pushup_archer',
-      'ex_squat_bulgarian',
       'ex_squat_pistol_assisted',
-      'ex_squat_sumo',
-      'ex_lunge_reverse',
       'ex_calf_raise_single',
-      'ex_rdl_single',
     ])
       expect(exerciseImage(id), id).toBeUndefined();
   });
@@ -93,6 +89,22 @@ describe('illustrations d’exercices', () => {
     // élastique ≠ Pallof press. Les remettre exige une photo du BON mouvement.
     for (const id of ['ex_band_pushdown', 'ex_pike_pushup', 'ex_tn_band_forehand'])
       expect(exerciseImage(id), id).toBeUndefined();
+  });
+});
+
+describe('variantes rendues animées en v1.430', () => {
+  it('ont leurs deux poses sur disque', () => {
+    for (const id of [
+      'ex_trapbar_squat',
+      'ex_squat_bulgarian',
+      'ex_squat_sumo',
+      'ex_lunge_reverse',
+      'ex_row_wide_rear',
+      'ex_rdl_single',
+    ]) {
+      const f = exerciseFrames(id);
+      expect(f && onDisk(f[0]) && onDisk(f[1]), id).toBe(true);
+    }
   });
 });
 

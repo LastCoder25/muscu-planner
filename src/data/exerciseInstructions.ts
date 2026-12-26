@@ -622,6 +622,15 @@ const EXERCISE_INSTRUCTIONS: Record<string, ExerciseGuide> = {
     ],
     tip: 'Étape avant la pompe à un bras : le bras tendu aide juste à l’équilibre.',
   },
+  // Retiré des nouvelles sélections (migr. 0127), mais un 360 déjà créé peut encore le porter.
+  ex_pushup_deficit: {
+    steps: [
+      'Une main sur chacun de deux supports stables et de même hauteur, corps gainé.',
+      'Descends la poitrine entre les supports, plus bas que tes mains.',
+      'Pousse jusqu’aux bras tendus.',
+    ],
+    tip: 'Des supports qui ne glissent pas, et pas trop hauts : arrête-toi avant une gêne à l’épaule.',
+  },
   ex_dips_bench: {
     steps: [
       'Mains sur le bord d’un banc ou d’une chaise stable, jambes tendues ou pliées devant toi.',
