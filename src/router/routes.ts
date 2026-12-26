@@ -114,9 +114,10 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     component: () => import('@/layouts/MainLayout.vue'),
     children: [
-      { path: '', component: () => import('@/pages/HomePage.vue') },
+      { path: '', component: () => import('@/pages/RootPage.vue') },
       { path: 'profile', component: () => import('@/pages/ProfilePage.vue') },
       { path: 'settings', component: () => import('@/pages/SettingsPage.vue') },
+      { path: 'rester-fort', component: () => import('@/pages/StayStrongPage.vue') },
       { path: 'agenda', component: () => import('@/pages/AgendaPage.vue') },
       { path: 'season', component: () => import('@/pages/SeasonPage.vue') },
       { path: 'muscu', component: () => import('@/pages/MuscuPage.vue') },

@@ -315,3 +315,7 @@ vers l'IA.
 - **Versioning** : `schema_version` lu en premier ; pipeline d'upgraders `1.0 → 1.1 → …` pour migrer les vieux payloads à la lecture.
 - **Sécurité du collage IA** : on parse en sandbox, on valide le schéma, on ne fait jamais confiance aux champs en trop (on ignore les clés inconnues).
 - **Pont avec la maquette** : l'objet `state.sets` de l'écran live = un exo de `session` à l'aller, un bloc `exercises[].performed` au retour. Mapping direct.
+
+## « Rester fort » (extension additive)
+- `profile.preferences.stay_strong?` : `{ on: boolean, place: 'maison' | 'jardin' }`.
+- `session_log.program?` : `{ id: 'rester_fort', session: 'A' | 'B', moves: { <mouvement>: { step: 0-2, feel: 'facile'|'bien'|'dur' } } }`.

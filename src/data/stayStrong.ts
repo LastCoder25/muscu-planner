@@ -1,0 +1,273 @@
+// « Rester fort » : le contenu du programme (préserver son muscle avec l'âge).
+// Pour des personnes ACTIVES qui ne se musclent pas : la marche reste, on ajoute ce qu'elle ne
+// travaille pas. Deux séances, chaque mouvement en 3 étapes, à la maison ou au jardin.
+// `id` = un exercice de la bibliothèque (image et muscle) ; les libellés sont propres au programme.
+
+export type Place = 'maison' | 'jardin';
+
+export interface Move {
+  /** Clé stable du mouvement : la progression est suivie sur elle. */
+  key: string;
+  id: string;
+  muscle: string;
+  /** Ce que ça sert au quotidien. */
+  why: string;
+  /** « secondes » pour une tenue ou un port, sinon des répétitions. */
+  unit?: 'sec';
+  /** Un côté puis l'autre. */
+  side?: boolean;
+  /** Aucune image de la bibliothèque ne montre ce geste. */
+  noImage?: boolean;
+  /** Les 3 étapes, de la plus facile à la plus dure. */
+  steps: Record<Place, readonly [string, string, string]>;
+  how: string;
+}
+
+const squat: Move = {
+  key: 'squat',
+  id: 'ex_goblet_squat_db',
+  muscle: 'quadriceps',
+  why: 'Se relever, monter, porter sans forcer sur le dos',
+  steps: {
+    maison: [
+      'Squat en touchant une chaise',
+      'Squat en serrant un sac à dos lesté contre vous',
+      'Squat lesté, 3 secondes à la descente',
+    ],
+    jardin: [
+      'Squat en touchant un banc',
+      'Squat avec un seau d’eau tenu contre vous',
+      'Squat avec un seau plus lourd, 3 secondes à la descente',
+    ],
+  },
+  how: 'Pieds largeur des épaules. Poussez les fesses en arrière, dos droit, genoux dans l’axe des pieds.',
+};
+
+const stepUp: Move = {
+  key: 'stepup',
+  noImage: true,
+  id: 'ex_lunge_walking',
+  muscle: 'quadriceps',
+  why: 'Escaliers, chemins en pente, trottoirs',
+  side: true,
+  steps: {
+    maison: [
+      'Montée d’une marche, main sur la rampe',
+      'Montée d’une marche avec un sac dans chaque main',
+      'Fentes arrière, main près d’un appui',
+    ],
+    jardin: [
+      'Montée sur une marche ou un muret bas stable',
+      'Montée avec un seau dans chaque main',
+      'Fentes arrière sur sol plat',
+    ],
+  },
+  how: 'Poussez dans le talon de la jambe qui monte, sans vous propulser avec l’autre.',
+};
+
+const push: Move = {
+  key: 'push',
+  id: 'ex_pushup_incline',
+  muscle: 'pectoraux',
+  why: 'Pousser, se rattraper, se relever du sol',
+  steps: {
+    maison: [
+      'Pompes contre le plan de travail',
+      'Pompes mains sur une table bien calée',
+      'Pompes mains sur la 2ᵉ ou 3ᵉ marche',
+    ],
+    jardin: [
+      'Pompes contre un muret haut',
+      'Pompes mains sur un banc solide',
+      'Pompes mains sur un muret bas',
+    ],
+  },
+  how: 'Le corps reste droit des épaules aux talons. Plus l’appui est bas, plus c’est dur.',
+};
+
+const row: Move = {
+  key: 'row',
+  id: 'ex_row_dumbbell',
+  muscle: 'dos',
+  why: 'Tirer, porter, se tenir droit',
+  side: true,
+  steps: {
+    maison: [
+      'Tirage d’un sac à provisions, main sur la table',
+      'Tirage d’un bidon de 5 L',
+      'Tirage d’un sac à dos bien chargé',
+    ],
+    jardin: [
+      'Tirage d’un seau à moitié plein, main sur un banc',
+      'Tirage d’un seau plein',
+      'Tirage d’une grosse bûche, 2 secondes en haut',
+    ],
+  },
+  how: 'Penché, dos plat, une main en appui. Ramenez le coude vers la hanche, sans tourner le buste.',
+};
+
+const hinge: Move = {
+  key: 'hinge',
+  id: 'ex_romanian_deadlift',
+  muscle: 'ischio-jambiers',
+  why: 'Ramasser au sol sans se faire mal au dos',
+  steps: {
+    maison: [
+      'Soulever un sac posé sur une chaise',
+      'Soulever un sac à dos chargé posé au sol',
+      'Soulever deux bidons posés au sol',
+    ],
+    jardin: [
+      'Soulever une bûche posée sur un billot',
+      'Soulever un seau posé au sol',
+      'Soulever deux seaux posés au sol',
+    ],
+  },
+  how: 'Genoux un peu pliés, fesses en arrière, dos plat, charge collée aux jambes. Ne tournez pas avec la charge.',
+};
+
+const press: Move = {
+  key: 'press',
+  id: 'ex_shoulder_press_db',
+  muscle: 'épaules',
+  why: 'Ranger en hauteur, lever les bras chargés',
+  steps: {
+    maison: [
+      'Lever deux petites bouteilles au-dessus de la tête',
+      'Lever deux haltères de 1 à 2 kg',
+      'Lever deux haltères plus lourds, ou des bidons',
+    ],
+    jardin: [
+      'Lever deux petites bûches jusqu’au-dessus de la tête',
+      'Lever deux bûches un peu plus lourdes',
+      'Lever deux bûches, 3 secondes à la descente',
+    ],
+  },
+  how: 'Debout, ventre serré, sans cambrer. Arrêtez-vous avant si l’épaule fait mal.',
+};
+
+const carry: Move = {
+  key: 'carry',
+  id: 'ex_farmer_hold',
+  muscle: 'abdominaux',
+  why: 'Les courses, les seaux, les valises',
+  unit: 'sec',
+  steps: {
+    maison: [
+      'Marcher avec un sac dans chaque main',
+      'Marcher avec deux bidons de 5 L',
+      'Marcher avec un seul bidon, sans pencher (changez de main)',
+    ],
+    jardin: [
+      'Marcher avec deux seaux à moitié pleins',
+      'Marcher avec deux seaux pleins',
+      'Marcher avec un seul seau, sans pencher (changez de main)',
+    ],
+  },
+  how: 'Épaules basses, regard devant, petits pas réguliers.',
+};
+
+const bridge: Move = {
+  key: 'bridge',
+  id: 'ex_glute_bridge',
+  muscle: 'ischio-jambiers',
+  why: 'Fessiers : la marche en côte et le bas du dos',
+  steps: {
+    maison: [
+      'Pont fessier au sol',
+      'Pont fessier, 3 secondes en haut',
+      'Pont fessier sur une jambe',
+    ],
+    jardin: [
+      'Pont fessier sur un tapis',
+      'Pont fessier avec un sac sur le bassin',
+      'Pont fessier sur une jambe',
+    ],
+  },
+  how: 'Allongé, pieds à plat. Montez le bassin en serrant les fesses, sans cambrer.',
+};
+
+const calf: Move = {
+  key: 'calf',
+  id: 'ex_calf_raise_bw',
+  muscle: 'mollets',
+  why: 'Une marche sûre et des chevilles solides',
+  steps: {
+    maison: [
+      'Pointe des pieds, main sur un appui',
+      'Pointe des pieds au bord d’une marche',
+      'Pointe d’un seul pied au bord d’une marche',
+    ],
+    jardin: [
+      'Pointe des pieds, main sur un muret',
+      'Pointe des pieds au bord d’une marche',
+      'Pointe d’un seul pied au bord d’une marche',
+    ],
+  },
+  how: 'Montez haut, tenez une seconde, redescendez lentement.',
+};
+
+const balance: Move = {
+  key: 'balance',
+  noImage: true,
+  id: 'ex_calf_raise_hold',
+  muscle: 'mollets',
+  why: 'L’équilibre, pour éviter les chutes',
+  unit: 'sec',
+  side: true,
+  steps: {
+    maison: [
+      'Tenir sur un pied, près d’un appui',
+      'Tenir sur un pied en tournant la tête',
+      'Tenir sur un pied sur un coussin, près d’un appui',
+    ],
+    jardin: [
+      'Marcher talon contre pointe le long d’un mur',
+      'Tenir sur un pied sur l’herbe, près d’un appui',
+      'Tenir sur un pied sur l’herbe en tournant la tête',
+    ],
+  },
+  how: 'Gardez toujours un appui à portée de main.',
+};
+
+export type SessionKey = 'A' | 'B';
+
+export const STAY_STRONG_SESSIONS: Record<SessionKey, { name: string; moves: readonly Move[] }> = {
+  A: { name: 'Séance A', moves: [squat, push, row, hinge, carry, balance] },
+  B: { name: 'Séance B', moves: [stepUp, press, row, bridge, calf, balance] },
+};
+
+/** Les rappels, un par jour. Chaque affirmation chiffrée a sa source dans `SOURCES`. */
+export const TIPS: readonly string[] = [
+  'La marche entretient le souffle et l’endurance. Pour garder sa force, il faut en plus soulever, pousser et tirer.',
+  'L’Organisation mondiale de la santé recommande du renforcement au moins 2 jours par semaine.',
+  'Après 65 ans, l’OMS conseille aussi de travailler l’équilibre et la force au moins 3 jours par semaine.',
+  'Les deux dernières répétitions doivent être un peu difficiles. Trop facile : ajoutez de l’eau dans le seau.',
+  'Jardiner, ranger le bois, porter les courses : tout cela compte, surtout quand ça devient un peu dur.',
+  'Des protéines à chaque repas aident le muscle : laitages, œufs, poisson, viande, lentilles avec du pain ou du riz.',
+  'Soufflez pendant l’effort, ne bloquez pas votre respiration.',
+  'Laissez au moins un jour de repos entre deux séances.',
+];
+
+export const SOURCES: readonly { label: string; url: string }[] = [
+  {
+    label: 'OMS : activité physique, lignes directrices 2020',
+    url: 'https://www.ncbi.nlm.nih.gov/books/NBK566046/',
+  },
+  {
+    label: 'Renforcement et force après 60 ans (revue de 121 essais)',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/19588334/',
+  },
+  {
+    label: 'L’exercice réduit les chutes d’environ 23 % (revue Cochrane)',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/30703272/',
+  },
+  {
+    label: 'Protéines après 65 ans (société européenne de nutrition)',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/24814383/',
+  },
+  {
+    label: 'Rester en forme après 65 ans (Santé.fr)',
+    url: 'https://www.sante.fr/rester-en-forme-apres-65-ans',
+  },
+];

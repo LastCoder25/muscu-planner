@@ -60,7 +60,7 @@ export const DATA_ITEMS: readonly DataItem[] = [
   },
   {
     what: 'Profil : prénom, sexe, année de naissance, taille, poids, niveau, objectif, disponibilités, matériel, contraintes',
-    why: 'Adapter les séances et les objectifs à toi',
+    why: 'Adapter les séances et les objectifs à toi ; l’année de naissance sert aussi à proposer l’affichage simplifié « Rester fort » après 60 ans',
     basis: 'Consentement (accepté à l’inscription)',
   },
   {

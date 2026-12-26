@@ -44,6 +44,18 @@
       </div>
     </section>
 
+    <!-- « Rester fort » : l'accueil simplifié -->
+    <section class="block">
+      <div class="block-h">Affichage simplifié</div>
+      <div class="data-grid">
+        <button class="data-tile" @click="router.push('/rester-fort')">
+          <q-icon name="accessibility_new" size="22px" />
+          <span class="dt-label">Rester fort</span>
+          <span class="dt-sub">Programme simple pour garder son muscle avec l’âge</span>
+        </button>
+      </div>
+    </section>
+
     <!-- 🔒 Mes données (RGPD) -->
     <section class="block">
       <div class="block-h">Mes données</div>

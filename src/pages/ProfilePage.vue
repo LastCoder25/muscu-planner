@@ -474,7 +474,7 @@ async function save() {
   if (!userId) return;
   saving.value = true;
   try {
-    await profileStore.update(userId, formToProfile(form));
+    await profileStore.update(userId, formToProfile(form, profileStore.profile));
     $q.notify({ type: 'positive', message: 'Réglages enregistrés.' });
   } catch (e) {
     $q.notify({
@@ -506,7 +506,7 @@ async function regenerate(split?: SplitOption) {
   regenerating.value = true;
   $q.loading.show({ message: 'Génération du programme…' });
   try {
-    const profile = formToProfile(form);
+    const profile = formToProfile(form, profileStore.profile);
     await profileStore.update(userId, profile);
     const sessions = buildProgram(profile, library.value, split);
     if (sessions.length === 0) {

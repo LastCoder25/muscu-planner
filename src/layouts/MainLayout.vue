@@ -18,7 +18,7 @@
         <!-- Notifications d'amis : n'apparaît que s'il y a à traiter ou à annoncer.
              Avant, l'info était enfouie dans le menu ⋮, donc invisible. -->
         <q-btn
-          v-if="notifTotal > 0"
+          v-if="!simple && notifTotal > 0"
           flat
           round
           dense
@@ -119,31 +119,35 @@
             </q-list>
           </q-menu>
         </q-btn>
-        <q-btn flat round dense icon="group" aria-label="Amis" @click="goFriends" />
+        <q-btn v-if="!simple" flat round dense icon="group" aria-label="Amis" @click="goFriends" />
         <q-btn flat round dense icon="more_vert" aria-label="Menu">
           <q-menu anchor="bottom right" self="top right">
             <q-list class="app-menu" style="min-width: 180px">
-              <q-item v-close-popup clickable @click="goChallenges">
+              <q-item v-if="!simple" v-close-popup clickable @click="goChallenges">
                 <q-item-section avatar><q-icon name="flag" /></q-item-section>
                 <q-item-section>Challenges</q-item-section>
               </q-item>
-              <q-item v-close-popup clickable @click="goHistory">
+              <q-item v-if="!simple" v-close-popup clickable @click="goStayStrong">
+                <q-item-section avatar><q-icon name="accessibility_new" /></q-item-section>
+                <q-item-section>Rester fort</q-item-section>
+              </q-item>
+              <q-item v-if="!simple" v-close-popup clickable @click="goHistory">
                 <q-item-section avatar><q-icon name="history" /></q-item-section>
                 <q-item-section>Historique</q-item-section>
               </q-item>
-              <q-item v-close-popup clickable @click="goBody">
+              <q-item v-if="!simple" v-close-popup clickable @click="goBody">
                 <q-item-section avatar><q-icon name="monitor_weight" /></q-item-section>
                 <q-item-section>Suivi corporel</q-item-section>
               </q-item>
-              <q-item v-close-popup clickable @click="goTrophies">
+              <q-item v-if="!simple" v-close-popup clickable @click="goTrophies">
                 <q-item-section avatar><q-icon name="emoji_events" /></q-item-section>
                 <q-item-section>Trophées</q-item-section>
               </q-item>
-              <q-item v-close-popup clickable @click="goLeaderboard">
+              <q-item v-if="!simple" v-close-popup clickable @click="goLeaderboard">
                 <q-item-section avatar><q-icon name="leaderboard" /></q-item-section>
                 <q-item-section>Classement</q-item-section>
               </q-item>
-              <q-item v-close-popup clickable @click="goProfile">
+              <q-item v-if="!simple" v-close-popup clickable @click="goProfile">
                 <q-item-section avatar><q-icon name="fitness_center" /></q-item-section>
                 <q-item-section>Profil / Réglages</q-item-section>
               </q-item>
@@ -219,6 +223,7 @@ import { useProfileStore } from '@/stores/profile';
 import { useFriendsStore } from '@/stores/friends';
 import { useFriendBossStore } from '@/stores/friendBoss';
 import { bossTitle } from '@/lib/friendBoss';
+import { isStayStrong } from '@/lib/stayStrong';
 import { useInstallPrompt } from '@/composables/useInstallPrompt';
 import { useGamePanel } from '@/composables/useGamePanel';
 import { useAutoUpEngine } from '@/composables/useAutoUp';
@@ -263,7 +268,11 @@ async function installApp() {
 // On lit `$q.screen` (réactif, resize déjà géré par Quasar) plutôt qu'un listener maison.
 // Volet droit = AVENTURE épinglée persistante ; volet gauche = l'écran sport courant.
 const WIDE_MIN = 600;
-const isCockpit = computed(() => $q.screen.width >= WIDE_MIN && $q.screen.height >= WIDE_MIN);
+// « Rester fort » : une seule colonne, sans volet de jeu, et un menu réduit.
+const simple = computed(() => isStayStrong(profileStore.profile));
+const isCockpit = computed(
+  () => !simple.value && $q.screen.width >= WIDE_MIN && $q.screen.height >= WIDE_MIN,
+);
 
 // Composant du volet jeu (droite) : Aventure, ou un écran jeu profond (carte
 // d'expédition, Labyrinthe) ouvert DANS le volet via useGamePanel (Étape 2 cockpit).
@@ -331,6 +340,9 @@ async function goSettings() {
 }
 async function goChallenges() {
   await router.push('/challenges');
+}
+async function goStayStrong() {
+  await router.push('/rester-fort');
 }
 async function goHistory() {
   await router.push('/history');

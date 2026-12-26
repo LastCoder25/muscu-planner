@@ -1,6 +1,6 @@
 # Roadmap — idées à construire
 
-## 🧓 « Rester fort » : préserver son muscle avec l'âge (demandé le 2026-12-26, non démarré)
+## 🧓 « Rester fort » : préserver son muscle avec l'âge (demandé le 2026-12-26, première version livrée en v1.427.0)
 
 **Pour qui** : personnes âgées ou sédentaires. Cas de départ : les parents de l'auteur, 60-70 ans,
 qui marchent beaucoup mais ne font pas de renforcement.
@@ -67,23 +67,14 @@ deux décors :
 - **En français** : jardiner, porter les courses et monter les escaliers comptent.
   [Santé.fr / Manger Bouger](https://www.sante.fr/rester-en-forme-apres-65-ans)
 
-### 5. Le suivi qui motive
-- Test « lever de chaise en 30 secondes » au départ puis toutes les 4 semaines : un chiffre concret
-  qui progresse.
-- Avancement de la semaine en anneau, comme la tuile Défi 360.
-
-### Avis et points à trancher
-- **Ne pas reprendre le Défi 360 tel quel** : il laisse répartir librement un volume de séries, trop
-  ouvert pour un débutant de 65 ans. Recommandé : reprendre l'affichage (semaine, anneau), mais avec
-  des séances toutes prêtes, un bouton « Commencer ».
-- **Un mode simplifié est nécessaire** : sans jeu (aventure, énergie, champions), texte agrandi,
-  accueil réduit à la séance du jour et au test. Sans lui, l'app les découragera.
-- À trancher : mode dans cette app ou application à part ; qui règle le programme (eux, ou un proche
-  à distance).
-- **Sécurité** : avis médical conseillé avant de commencer (cœur, équilibre, prothèses), arrêt en cas
-  de douleur.
-- **RGPD** : ne pas demander de pathologies. Le résultat du test est une donnée proche de la santé :
-  à ajouter à la page Confidentialité, à l'export et à la suppression.
+### 5. Le suivi (livré) et ce qui reste
+- Livré : accueil simplifié, séances A/B à la maison ou au jardin, 2 séances par semaine, rappels
+  de la fiche. On n'enregistre que les séances faites.
+- **Pas de test de lever de chaise** (avis de l'auteur) : le public est actif et n'a pas de perte
+  d'autonomie, il ne fait simplement pas de renforcement.
+- Restent à faire : rappels par notification, suivi de la marche, suivi à distance par un proche.
+- **Sécurité** : avis médical conseillé en cas de problème de cœur, d'équilibre ou de prothèse,
+  arrêt en cas de douleur.
 
 ### 6. Trois profils à servir
 - **Grande marcheuse (marche nordique, longues sorties)** : l'endurance est là. Les bâtons font

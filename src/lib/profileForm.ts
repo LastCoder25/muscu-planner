@@ -132,7 +132,10 @@ function migrateEquipment(items: readonly string[]): EquipmentItem[] {
 }
 
 // Construit l'objet Profile (contrat v1.0) depuis le formulaire.
-export function formToProfile(form: ProfileForm): Profile {
+/** `base` = le profil en place : les réglages que le formulaire ne connaît pas (programme
+ *  « Rester fort », suivi, VMA, côtes, matériel de tennis) sont gardés. Sans lui, chaque
+ *  enregistrement du profil les effaçait. */
+export function formToProfile(form: ProfileForm, base?: Profile | null): Profile {
   const identity: Profile['identity'] = { name: form.name.trim() };
   if (form.sex) identity.sex = form.sex;
   if (form.birth_year) identity.birth_year = form.birth_year;
@@ -146,7 +149,10 @@ export function formToProfile(form: ProfileForm): Profile {
   if (form.session_duration_min) availability.session_duration_min = form.session_duration_min;
   if (form.preferred_days.length) availability.preferred_days = [...form.preferred_days];
 
-  const preferences: NonNullable<Profile['preferences']> = { units: form.units };
+  const kept = { ...base?.preferences };
+  delete kept.units;
+  delete kept.priority_muscles;
+  const preferences: NonNullable<Profile['preferences']> = { ...kept, units: form.units };
   if (form.priority_muscles.length) preferences.priority_muscles = [...form.priority_muscles];
 
   const profile: Profile = {

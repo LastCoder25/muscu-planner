@@ -63,13 +63,25 @@ export const useProfileStore = defineStore('profile', () => {
     loaded.value = true;
   }
 
+  /** Active, coupe ou règle « Rester fort » sans toucher au reste du profil. */
+  async function setStayStrong(
+    userId: string,
+    value: NonNullable<NonNullable<Profile['preferences']>['stay_strong']>,
+  ) {
+    if (!profile.value) return;
+    await update(userId, {
+      ...profile.value,
+      preferences: { ...profile.value.preferences, stay_strong: value },
+    });
+  }
+
   function reset() {
     profile.value = null;
     levelConfig.value = null;
     loaded.value = false;
   }
 
-  return { profile, levelConfig, loaded, bodyKg, fetch, save, update, reset };
+  return { profile, levelConfig, loaded, bodyKg, fetch, save, update, setStayStrong, reset };
 });
 
 if (import.meta.hot) {

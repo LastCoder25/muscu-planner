@@ -58,6 +58,25 @@
             </button>
           </div>
         </div>
+        <!-- 🧓 Proposé, jamais imposé : « Continuer » garde l'application complète. -->
+        <div v-if="offerStayStrong" class="stay-offer q-mt-lg">
+          <b>Plus simple : « Rester fort »</b>
+          <p>
+            Deux séances courtes par semaine, à la maison ou au jardin, pour garder son muscle. Gros
+            boutons, pas de jeu. En cas de problème de santé, demande d’abord à ton médecin.
+          </p>
+          <q-btn
+            no-caps
+            outline
+            color="primary"
+            size="lg"
+            class="full-width"
+            label="Choisir Rester fort"
+            :loading="saving"
+            :disable="!form.name.trim()"
+            @click="startStayStrong"
+          />
+        </div>
       </section>
 
       <!-- 1. Niveau -->
@@ -420,6 +439,7 @@ import { buildProgram, type ExerciseDef } from '@/lib/programBuilder';
 import { splitsFor, defaultSplit, type SplitOption } from '@/data/splits';
 import { validateImportedSession } from '@/lib/coach';
 import { type ProfileForm, emptyProfileForm, formToProfile } from '@/lib/profileForm';
+import { shouldOffer } from '@/lib/stayStrong';
 import {
   SEXES,
   LEVELS,
@@ -563,6 +583,27 @@ function toggleArr<T>(arr: T[], v: T) {
   const i = arr.indexOf(v);
   if (i >= 0) arr.splice(i, 1);
   else arr.push(v);
+}
+
+/** 60 ans et plus : on PROPOSE le programme simple, sans les étapes techniques qui suivent. */
+const offerStayStrong = computed(() => shouldOffer(form.birth_year, new Date().getFullYear()));
+async function startStayStrong() {
+  const userId = auth.user?.id;
+  if (!userId || !form.name.trim()) return;
+  saving.value = true;
+  try {
+    const profile = formToProfile(form);
+    profile.preferences = { ...profile.preferences, stay_strong: { on: true, place: 'maison' } };
+    await profileStore.save(userId, profile);
+    await router.push('/');
+  } catch (e) {
+    $q.notify({
+      type: 'negative',
+      message: e instanceof Error ? e.message : 'Échec de l’enregistrement.',
+    });
+  } finally {
+    saving.value = false;
+  }
 }
 
 async function finish() {
@@ -733,5 +774,10 @@ onMounted(async () => {
   background: linear-gradient(to top, var(--bg) 70%, transparent);
   padding: 12px 4px;
   align-items: center;
+}
+.stay-offer {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
 }
 </style>

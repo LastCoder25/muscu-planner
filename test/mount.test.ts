@@ -6707,4 +6707,28 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
     ).toBeNull();
     expect(out).toContain('data-test="offday-reopen"');
   }, 30_000);
+
+  it('RootPage : l’accueil simplifié remplace l’accueil complet quand « Rester fort » est activé (v1.427.0)', async () => {
+    const { useProfileStore } = await import('@/stores/profile');
+    const { default: RootPage } = await import('@/pages/RootPage.vue');
+    for (const on of [true, false]) {
+      let out = '';
+      expect(
+        await mountIt(
+          RootPage,
+          {},
+          undefined,
+          async () => {
+            (useProfileStore() as unknown as { profile: unknown }).profile = {
+              identity: { name: 'Léa', birth_year: 1958 },
+              preferences: { stay_strong: { on, place: 'maison' } },
+            };
+          },
+          '/',
+          (h) => (out = h),
+        ),
+      ).toBeNull();
+      expect(out.includes('data-test="rf-start"')).toBe(on);
+    }
+  }, 30_000);
 });

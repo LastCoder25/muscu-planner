@@ -77,6 +77,8 @@ export interface Profile {
     court_equipment?: string[]; // matériel de tennis possédé (panier, machine, mur…)
     vma?: number; // Vitesse Maximale Aérobie (km/h) — base des allures cardio
     hills?: { length_m: number; grade_pct?: number; elevation_m?: number }[]; // côtes dispo (trail)
+    /** « Rester fort » : accueil simplifié + programme de renforcement (maison ou jardin). */
+    stay_strong?: { on: boolean; place: 'maison' | 'jardin' };
   };
 }
 
@@ -184,6 +186,13 @@ export interface SessionLog {
   global_difficulty?: Difficulty;
   global_comment?: string;
   readiness?: number; // forme du jour 1–5 (5 = top) — check pré-séance
+  /** Séance d'un programme fixe (« rester_fort ») : laquelle, et par mouvement l'étape faite
+   *  et le ressenti, d'où se déduit l'étape suivante. */
+  program?: {
+    id: string;
+    session: 'A' | 'B';
+    moves: Record<string, { step: number; feel: 'facile' | 'bien' | 'dur' }>;
+  };
   // Discipline portée par le log lui-même (log rapide sans séance : crossfit/hyrox/
   // mobilité → comptent dans le Spécifique ; autre_sport → compte dans le GLOBAL/énergie).
   // Absent = musculation.
