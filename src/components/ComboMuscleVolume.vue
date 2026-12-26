@@ -52,6 +52,15 @@
       </div>
     </div>
     <button
+      v-if="!canUndo && fill"
+      type="button"
+      class="mvol-btn"
+      data-test="volume-fill"
+      @click="emit('apply', fill.sets)"
+    >
+      Atteindre tous les repères (+{{ fill.added }} série{{ fill.added > 1 ? 's' : '' }})
+    </button>
+    <button
       v-if="canUndo"
       type="button"
       class="mvol-btn ghost"
@@ -66,7 +75,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { comboSlot } from '@/data/combo';
-import { suggestRebalance, volumeRows, type PlanGroup } from '@/lib/muscleVolume';
+import { fillTargets, suggestRebalance, volumeRows, type PlanGroup } from '@/lib/muscleVolume';
 import { fmtSets } from '@/lib/volume';
 
 const props = defineProps<{
@@ -86,6 +95,7 @@ const emit = defineEmits<{
 }>();
 
 const rows = computed(() => volumeRows(props.groups, props.targets));
+const fill = computed(() => fillTargets(props.groups, props.targets));
 const proposal = computed(() => suggestRebalance(props.groups, props.targets, props.minSets));
 const cap = (m: string) => m.charAt(0).toUpperCase() + m.slice(1);
 const unreached = computed(() =>

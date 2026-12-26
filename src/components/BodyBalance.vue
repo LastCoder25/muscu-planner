@@ -21,6 +21,11 @@
       Renseigne ton profil pour calculer la cible de chaque muscle.
     </div>
     <template v-else>
+      <div v-if="current360 && period === 'week'" class="bb-360" data-test="bb-360">
+        <span>🎯 {{ current360.name }}</span>
+        <b>{{ current360.pct }} %</b>
+        <span class="bb-360-bar"><span :style="{ width: current360.pct + '%' }" /></span>
+      </div>
       <p class="bb-lead">
         <template v-if="deficits">
           <b>{{ deficits }}</b> groupe{{ deficits > 1 ? 's' : '' }} sous la cible, même en tenant ce
@@ -66,14 +71,19 @@
             />
             <span class="bb-mark" :style="{ left: r.bar.targetPct + '%' }" />
           </span>
-          <span class="bb-val">
-            <span
-              ><b>{{ fmtSets(r.done) }}</b
-              >/{{ fmtSets(r.target) }}</span
-            >
-            <small v-if="r.value > r.done">→ {{ fmtSets(r.value) }}</small>
-          </span>
           <span v-if="r.act" class="bb-add" aria-hidden="true">＋</span>
+          <span class="bb-nums">
+            <span class="bb-num"
+              >Fait <b>{{ fmtSets(r.done) }}</b></span
+            >
+            <span v-if="period === 'week'" class="bb-num"
+              >Visé <b>{{ fmtSets(r.planned) }}</b></span
+            >
+            <span class="bb-num"
+              >Conseillé <b>{{ fmtSets(r.target) }}</b></span
+            >
+            <span class="bb-pill">{{ verdict(r) }}</span>
+          </span>
         </button>
         <div v-if="open === r.muscle" class="bb-detail">
           <!-- Niveau du muscle (affichage seul) : tuile + progression vers le suivant. -->
@@ -118,10 +128,10 @@
       </template>
 
       <p class="bb-legend">
-        <span class="bb-lg lg-done" /> fait · <span class="bb-lg lg-plan" /> prévu ·
-        <span class="bb-lg lg-mark" /> cible — séries/sem. ; « fait/cible → avec le prévu » ; un
-        muscle secondaire compte ½ série, et la cible en tient compte. La pastille ronde est le
-        niveau du groupe.
+        <span class="bb-lg lg-done" /> fait · <span class="bb-lg lg-plan" /> reste à faire ·
+        <span class="bb-lg lg-mark" /> conseillé — en séries par semaine. « Visé » : ce que ton
+        Défi 360 et tes challenges demandent. Un muscle secondaire compte ½ série. La pastille ronde
+        est le niveau du groupe.
       </p>
     </template>
   </section>
@@ -143,7 +153,10 @@ import {
   type BalancePeriod,
   type BalanceSource,
 } from '@/lib/bodyBalance';
-import { muscleColor, fmtSets } from '@/lib/volume';
+import { muscleColor, fmtSets, volumeState } from '@/lib/volume';
+import { activeCombo, comboProgressPct } from '@/lib/combo';
+import { useComboStore } from '@/stores/combo';
+import { useChallengesStore } from '@/stores/challenges';
 import { muscleLabel, normMuscle } from '@/lib/muscles';
 import { useMuscleLevels } from '@/composables/useMuscleLevels';
 import { balanceTargets } from '@/lib/muscleVolume';
@@ -168,7 +181,9 @@ const PERIOD_KEY = 'muscu:balance:period';
 
 const router = useRouter();
 const profileStore = useProfileStore();
-const { input, ensureLoaded } = useBalanceInput();
+const { input, ensureLoaded, today } = useBalanceInput();
+const comboStore = useComboStore();
+const challengesStore = useChallengesStore();
 const { levels } = useMuscleLevels();
 
 // Semaine par défaut : c'est l'unité du Défi 360, et la vue 4 semaines (une MOYENNE) ne se
@@ -190,6 +205,20 @@ watch(period, (v) => {
 });
 const loading = ref(true);
 const open = ref<string | null>(null);
+
+// Le 360 en cours, tel que sa fiche l'affiche : il peut chevaucher deux semaines, alors que les
+// lignes ci-dessous comptent du lundi au dimanche.
+const current360 = computed(() => {
+  const c = activeCombo(comboStore.list, today);
+  return c ? { name: c.name, pct: Math.round(comboProgressPct(c)) } : null;
+});
+
+/** Où mènent le fait et ce qui reste à faire, face au conseillé. */
+function verdict(r: { value: number; target: number }): string {
+  if (!(r.target > 0)) return '✓ couvert par ton sport';
+  if (r.value < r.target) return '▼ il en manque ' + fmtSets(Math.round((r.target - r.value) * 10) / 10);
+  return volumeState(r.value / r.target) === 'high' ? '▲ au-dessus' : '✓ dans les clous';
+}
 
 function toggle(muscle: string) {
   open.value = open.value === muscle ? null : muscle;
@@ -224,7 +253,12 @@ async function addChallenge(muscle: string) {
 
 onMounted(async () => {
   try {
-    await ensureLoaded();
+    // Ouvert directement (Suivi corporel) : le 360 et les challenges ne sont pas encore là.
+    await Promise.all([
+      comboStore.fetchMine().catch(() => undefined),
+      challengesStore.fetchMine().catch(() => undefined),
+      ensureLoaded(),
+    ]);
   } catch {
     // Sans secondaires ni séances, le graphe reste juste sur ce qu'il sait (360 + défis).
   } finally {
@@ -291,10 +325,11 @@ onMounted(async () => {
 .bb-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   width: 100%;
   min-height: 44px;
-  padding: 0 4px;
+  padding: 8px 4px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -445,22 +480,52 @@ onMounted(async () => {
   background: var(--text);
   opacity: 0.8;
 }
-.bb-val {
-  flex: 0 0 auto;
-  min-width: 44px;
+.bb-nums {
+  flex: 0 0 100%;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.1;
-  font: 12px var(--font-display);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 13px;
   color: var(--dim);
+}
+.bb-num b {
+  font: 700 16px var(--font-display);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.bb-pill {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--bb-c);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.bb-360 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+  font-size: 14px;
   b {
-    color: var(--text);
-    font-size: 14px;
+    margin-left: auto;
+    font: 700 18px var(--font-display);
+    color: var(--accent);
   }
-  small {
-    font-size: 10.5px;
-    color: var(--bb-c);
+}
+.bb-360-bar {
+  flex: 0 0 100%;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface-3);
+  overflow: hidden;
+  span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
   }
 }
 .bb-detail {

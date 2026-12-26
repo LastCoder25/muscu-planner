@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  fillTargets,
   balanceTargets,
   projectMuscleVolume,
   suggestRebalance,
@@ -178,5 +179,21 @@ describe('📊 l’onglet Équilibre compte le prévu d’un 360 par groupe comm
     expect(muscleBreakdown(input, 'biceps', 'week')).toEqual([
       { exerciseId: 'row', name: 'row', source: 'combo', share: 0.5, done: 0, planned: 2 },
     ]);
+  });
+});
+
+describe('fillTargets — atteindre tous les repères', () => {
+  it('ajoute des séries jusqu’à ce que chaque muscle visé soit à son repère', () => {
+    const groups = [pull(6), squat(10)];
+    const targets = { dos: 10, biceps: 5, quadriceps: 10, mollets: 4 };
+    const f = fillTargets(groups, targets)!;
+    expect(f.sets).toEqual({ pull: 10, squat: 10 });
+    expect(f.added).toBe(4);
+    expect(f.moves).toEqual([{ slot: 'pull', from: 6, to: 10 }]);
+  });
+
+  it('ne propose rien quand tout y est, ni quand aucun exercice ne vise le manque', () => {
+    expect(fillTargets([pull(10)], { dos: 10, biceps: 5 })).toBeNull();
+    expect(fillTargets([pull(10)], { mollets: 4 })).toBeNull();
   });
 });

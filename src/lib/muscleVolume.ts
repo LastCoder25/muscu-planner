@@ -189,3 +189,48 @@ export function suggestRebalance(
   if (!moves.length) return null;
   return { sets: Object.fromEntries(plan.map((g) => [g.slot, g.sets])), moves };
 }
+
+/** Manque total, en séries, sur les muscles que le menu peut atteindre. */
+function shortfall(
+  groups: readonly PlanGroup[],
+  targets: Readonly<Record<string, number>>,
+): number {
+  const v = projectMuscleVolume(groups);
+  return Object.entries(targets).reduce((a, [m, t]) => {
+    const got = v[normMuscle(m)] ?? 0;
+    return got > 0 ? a + Math.max(0, t - got) : a;
+  }, 0);
+}
+
+/**
+ * AJOUTE des séries, une à la fois, là où elles comblent le plus de manque, jusqu'à ce que
+ * chaque muscle visé par le menu atteigne son repère. Contrairement à `suggestRebalance`, le
+ * total monte : c'est un choix explicite de l'utilisateur. `null` si rien ne manque.
+ */
+export function fillTargets(
+  groups: readonly PlanGroup[],
+  targets: Readonly<Record<string, number>>,
+): (Rebalance & { added: number }) | null {
+  const plan = groups.map((g) => ({ ...g }));
+  const movable = plan.filter((g) => !g.locked && g.exos.length);
+  let current = shortfall(plan, targets);
+  let added = 0;
+  while (current > 1e-6 && added < 500) {
+    let best: { group: PlanGroup; score: number } | null = null;
+    for (const group of movable) {
+      group.sets += 1;
+      const score = shortfall(plan, targets);
+      group.sets -= 1;
+      if (score < current - 1e-9 && (!best || score < best.score)) best = { group, score };
+    }
+    if (!best) break;
+    best.group.sets += 1;
+    current = best.score;
+    added += 1;
+  }
+  if (!added) return null;
+  const moves = plan.flatMap((g, i) =>
+    g.sets === groups[i]!.sets ? [] : [{ slot: g.slot, from: groups[i]!.sets, to: g.sets }],
+  );
+  return { sets: Object.fromEntries(plan.map((g) => [g.slot, g.sets])), moves, added };
+}

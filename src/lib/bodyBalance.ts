@@ -6,7 +6,7 @@
 // des challenges sur les groupes en déficit.
 //
 // ⚠️ ON MESURE CE QUI EST ENGAGÉ, PAS SEULEMENT CE QUI EST FAIT. Sur la semaine en
-// cours, un muscle vaut `max(objectif, réel)` : un 360 lancé lundi couvre déjà ses
+// cours, un muscle vaut `réel + reste du prévu` : un 360 lancé lundi couvre déjà ses
 // groupes (sinon, lundi matin, tout serait « en déficit »), et une séance en plus du
 // plan compte quand même. Un déficit veut donc dire : « même si je tiens tout ce que
 // j'ai prévu, ce muscle reste sous sa cible » — le moment où un challenge a du sens.
@@ -83,7 +83,9 @@ export interface MuscleBalance {
   target: number;
   /** Séries réellement faites (par semaine en vue 4 semaines). */
   done: number;
-  /** Séries retenues : `done` + ce qui est prévu cette semaine et pas encore fait. */
+  /** Séries VISÉES cette semaine par le Défi 360 et les challenges (0 en vue 4 semaines). */
+  planned: number;
+  /** Séries retenues : `done` + ce qui est visé cette semaine et pas encore fait. */
   value: number;
   /** value / target */
   pct: number;
@@ -449,8 +451,8 @@ function tally(
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Équilibre du corps, trié du plus gros déficit au plus petit. Seuls les muscles qui
- *  ont une cible (> 0) apparaissent. */
+/** Équilibre du corps, trié du plus gros déficit au plus petit. TOUS les muscles
+ *  qui ont un repère apparaissent, même quand les sports l'ont ramené à 0. */
 /** Bornes d'une période : la semaine en cours [monday, nextMonday), et le début de la
  *  fenêtre (`firstMonday`, 3 semaines plus tôt en vue 4 semaines). */
 function periodBounds(today: string, period: BalancePeriod) {
@@ -477,19 +479,24 @@ export function bodyBalance(i: BalanceInput, period: BalancePeriod): MuscleBalan
   const cur = week(done);
   const prev = tally(done, i.secondaries, firstMonday, monday);
   const planned = week(plannedItems(i, monday, nextMonday));
+  // Ce que le 360 et les challenges ont DÉJÀ fait cette semaine : le reste à faire s'ajoute au
+  // fait (séances comprises), au lieu d'être absorbé par lui.
+  const side = week(sideVolumeItems(i));
 
   const out: MuscleBalance[] = [];
   for (const [rawMuscle, target] of Object.entries(i.targets)) {
-    if (!(target > 0)) continue;
     const m = normMuscle(rawMuscle);
     const real = cur[m] ?? 0;
     const before = prev[m] ?? 0;
-    const value = round1((before + Math.max(real, planned[m] ?? 0)) / weeks);
-    const pct = value / target;
+    const left = Math.max(0, (planned[m] ?? 0) - (side[m] ?? 0));
+    const value = round1((before + real + left) / weeks);
+    // Cible nulle : les sports du profil couvrent déjà ce muscle, il reste affiché.
+    const pct = target > 0 ? value / target : 1;
     out.push({
       muscle: rawMuscle,
       target,
       done: round1((before + real) / weeks),
+      planned: period === 'week' ? round1(planned[m] ?? 0) : 0,
       value,
       pct,
       state: volumeState(pct),

@@ -225,7 +225,7 @@ describe('bodyBalance — réel', () => {
   });
 });
 
-describe('bodyBalance — semaine : max(objectif, réel)', () => {
+describe('bodyBalance — semaine : fait + reste du prévu', () => {
   const bench = (sets: string[]) =>
     leg({
       exercise_id: 'bench',
@@ -244,12 +244,16 @@ describe('bodyBalance — semaine : max(objectif, réel)', () => {
     expect(row(input({ combos: [combo([bench([])])] }), 'triceps').value).toBe(5);
   });
 
-  it("le réel l'emporte quand il dépasse l'objectif", () => {
+  it('une séance hors 360 s’AJOUTE à ce qu’il reste du 360 ; le visé reste l’objectif', () => {
     const i = input({
       combos: [combo([bench(['2026-09-14', '2026-09-15', '2026-09-15'])])],
       sessions: [session('2026-09-16', [{ id: 'bench', muscle: 'pectoraux', sets: 12 }])],
     });
-    expect(row(i, 'pectoraux').value).toBe(15);
+    const r = row(i, 'pectoraux');
+    expect(r.done).toBe(15); // 3 au 360 + 12 en séance
+    expect(r.planned).toBe(10);
+    expect(r.value).toBe(22); // 15 faites + 7 encore à faire au 360
+    expect(row(i, 'pectoraux', 'weeks4').planned).toBe(0);
   });
 
   it("un 360 terminé ou abandonné n'engage plus rien", () => {
@@ -364,7 +368,7 @@ describe('bodyBalance — 360 déjà dépassé avant lundi', () => {
 });
 
 describe('bodyBalance — lecture', () => {
-  it('trie du plus gros déficit au plus petit et ignore les muscles sans cible', () => {
+  it('trie du plus gros déficit au plus petit et garde un muscle à cible nulle', () => {
     const i = input({
       targets: { pectoraux: 10, dos: 10, mollets: 0 },
       sessions: [
@@ -375,8 +379,8 @@ describe('bodyBalance — lecture', () => {
       ],
     });
     const r = bodyBalance(i, 'week');
-    expect(r.map((x) => x.muscle)).toEqual(['pectoraux', 'dos']);
-    expect(r.map((x) => x.state)).toEqual(['low', 'ok']);
+    expect(r.map((x) => x.muscle)).toEqual(['pectoraux', 'mollets', 'dos']);
+    expect(r.map((x) => x.state)).toEqual(['low', 'ok', 'ok']);
   });
 });
 

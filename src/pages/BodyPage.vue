@@ -2,6 +2,9 @@
   <component :is="embedded ? 'div' : 'q-page'" class="body-page" :class="{ embedded }">
     <h1 class="p-title font-display">Suivi corporel</h1>
 
+    <!-- Muscles de la semaine : fait, visé (Défi 360, challenges) et conseillé. -->
+    <BodyBalance class="q-mb-md" />
+
     <!-- Rappel -->
     <div v-if="due" class="due">
       <q-icon name="event_available" size="20px" />
@@ -266,6 +269,7 @@ import { useQuasar } from 'quasar';
 import { localDayIso } from '@/lib/localDay';
 import { useAuthStore } from '@/stores/auth';
 import { useProfileStore } from '@/stores/profile';
+import BodyBalance from '@/components/BodyBalance.vue';
 import { useBodyStore, type BodyEntry } from '@/stores/body';
 import { markBodyEntrySaved } from '@/composables/useBodyReminder';
 
