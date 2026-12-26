@@ -16,15 +16,21 @@ export interface Move {
   unit?: 'sec';
   /** Un côté puis l'autre. */
   side?: boolean;
-  /** Aucune image de la bibliothèque ne montre ce geste. */
-  noImage?: boolean;
   /** Les 3 étapes, de la plus facile à la plus dure. */
   steps: Record<Place, readonly [string, string, string]>;
   how: string;
+  /** Consigne propre à une étape (0 à 2), à la place de `how`. */
+  stepHow?: Partial<Record<number, string>>;
+  /** Matériel à préparer. */
+  need: Record<Place, string>;
+  /** Sollicite la hanche ou le genou : précaution affichée. */
+  joint?: boolean;
 }
 
 const squat: Move = {
   key: 'squat',
+  joint: true,
+  need: { maison: 'une chaise stable, un sac à dos', jardin: 'un banc, un seau' },
   id: 'ex_goblet_squat_db',
   muscle: 'quadriceps',
   why: 'Se relever, monter, porter sans forcer sur le dos',
@@ -40,12 +46,19 @@ const squat: Move = {
       'Squat avec un seau plus lourd, 3 secondes à la descente',
     ],
   },
+  stepHow: {
+    0: 'Pieds largeur des épaules. Descendez jusqu’à effleurer l’assise, pas plus bas que ce qui est confortable, puis relevez-vous.',
+  },
   how: 'Pieds largeur des épaules. Poussez les fesses en arrière, dos droit, genoux dans l’axe des pieds.',
 };
 
 const stepUp: Move = {
   key: 'stepup',
-  noImage: true,
+  joint: true,
+  need: {
+    maison: 'une marche avec rampe, deux sacs',
+    jardin: 'une marche ou un muret bas, deux seaux',
+  },
   id: 'ex_lunge_walking',
   muscle: 'quadriceps',
   why: 'Escaliers, chemins en pente, trottoirs',
@@ -67,6 +80,7 @@ const stepUp: Move = {
 
 const push: Move = {
   key: 'push',
+  need: { maison: 'le plan de travail, une table bien calée', jardin: 'un muret, un banc solide' },
   id: 'ex_pushup_incline',
   muscle: 'pectoraux',
   why: 'Pousser, se rattraper, se relever du sol',
@@ -87,6 +101,7 @@ const push: Move = {
 
 const row: Move = {
   key: 'row',
+  need: { maison: 'une table, un sac à provisions', jardin: 'un banc, un seau' },
   id: 'ex_row_dumbbell',
   muscle: 'dos',
   why: 'Tirer, porter, se tenir droit',
@@ -108,6 +123,7 @@ const row: Move = {
 
 const hinge: Move = {
   key: 'hinge',
+  need: { maison: 'un sac, une chaise', jardin: 'un seau, une bûche' },
   id: 'ex_romanian_deadlift',
   muscle: 'ischio-jambiers',
   why: 'Ramasser au sol sans se faire mal au dos',
@@ -128,6 +144,7 @@ const hinge: Move = {
 
 const press: Move = {
   key: 'press',
+  need: { maison: 'deux petites bouteilles', jardin: 'deux petites bûches' },
   id: 'ex_shoulder_press_db',
   muscle: 'épaules',
   why: 'Ranger en hauteur, lever les bras chargés',
@@ -148,6 +165,10 @@ const press: Move = {
 
 const carry: Move = {
   key: 'carry',
+  need: {
+    maison: 'des sacs avec 2 bouteilles d’un litre chacun',
+    jardin: 'deux seaux à moitié pleins',
+  },
   id: 'ex_farmer_hold',
   muscle: 'abdominaux',
   why: 'Les courses, les seaux, les valises',
@@ -169,6 +190,8 @@ const carry: Move = {
 
 const bridge: Move = {
   key: 'bridge',
+  joint: true,
+  need: { maison: 'un tapis', jardin: 'un tapis, un sac' },
   id: 'ex_glute_bridge',
   muscle: 'ischio-jambiers',
   why: 'Fessiers : la marche en côte et le bas du dos',
@@ -189,6 +212,7 @@ const bridge: Move = {
 
 const calf: Move = {
   key: 'calf',
+  need: { maison: 'un appui, une marche', jardin: 'un muret, une marche' },
   id: 'ex_calf_raise_bw',
   muscle: 'mollets',
   why: 'Une marche sûre et des chevilles solides',
@@ -209,7 +233,7 @@ const calf: Move = {
 
 const balance: Move = {
   key: 'balance',
-  noImage: true,
+  need: { maison: 'un appui solide', jardin: 'un mur' },
   id: 'ex_calf_raise_hold',
   muscle: 'mollets',
   why: 'L’équilibre, pour éviter les chutes',
@@ -241,7 +265,7 @@ export const STAY_STRONG_SESSIONS: Record<SessionKey, { name: string; moves: rea
 export const TIPS: readonly string[] = [
   'La marche entretient le souffle et l’endurance. Pour garder sa force, il faut en plus soulever, pousser et tirer.',
   'L’Organisation mondiale de la santé recommande du renforcement au moins 2 jours par semaine.',
-  'Après 65 ans, l’OMS conseille aussi de travailler l’équilibre et la force au moins 3 jours par semaine.',
+  'Après 65 ans, l’OMS conseille aussi de travailler souvent l’équilibre : quelques minutes sur un pied les autres jours.',
   'Les deux dernières répétitions doivent être un peu difficiles. Trop facile : ajoutez de l’eau dans le seau.',
   'Jardiner, ranger le bois, porter les courses : tout cela compte, surtout quand ça devient un peu dur.',
   'Des protéines à chaque repas aident le muscle : laitages, œufs, poisson, viande, lentilles avec du pain ou du riz.',
@@ -270,4 +294,15 @@ export const SOURCES: readonly { label: string; url: string }[] = [
     label: 'Rester en forme après 65 ans (Santé.fr)',
     url: 'https://www.sante.fr/rester-en-forme-apres-65-ans',
   },
+];
+
+/** Avec quoi commencer dans les sacs. */
+export const LOAD_TIP =
+  'Pour les sacs, commencez avec 2 bouteilles d’un litre (environ 2 kg). Ajoutez-en une quand c’est facile.';
+
+/** « Pourquoi », en trois phrases. */
+export const WHY: readonly string[] = [
+  'La marche entretient le souffle. Pour garder sa force, il faut aussi soulever, pousser et tirer.',
+  'L’Organisation mondiale de la santé recommande du renforcement au moins 2 jours par semaine.',
+  'Laissez au moins un jour de repos entre deux séances.',
 ];

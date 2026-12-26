@@ -7,6 +7,12 @@ import {
   stepFor,
   weekDone,
   type Feel,
+  bothSides,
+  holdPlan,
+  timerAt,
+  restNeeded,
+  nextDayName,
+  nextChange,
 } from '@/lib/stayStrong';
 import { STAY_STRONG_SESSIONS, type SessionKey } from '@/data/stayStrong';
 import { emptyProfileForm, formToProfile } from '@/lib/profileForm';
@@ -102,5 +108,49 @@ describe('enregistrer le profil ne perd pas les réglages que le formulaire igno
     const p = formToProfile(emptyProfileForm(), base);
     expect(p.preferences?.priority_muscles).toBeUndefined();
     expect(p.preferences?.units).toBe('kg');
+  });
+});
+
+describe('lecture pour le public visé', () => {
+  it('« de chaque côté » suit l’étape, pas seulement le mouvement', () => {
+    const m = STAY_STRONG_SESSIONS.B.moves.find((x) => x.key === 'bridge')!;
+    expect(bothSides(m, m.steps.maison[0])).toBe(false);
+    expect(bothSides(m, m.steps.maison[2])).toBe(true);
+    const b = STAY_STRONG_SESSIONS.A.moves.find((x) => x.key === 'balance')!;
+    expect(bothSides(b, b.steps.jardin[0])).toBe(false);
+  });
+
+  it('ne dit ce qui change que quand l’étape change', () => {
+    const move = STAY_STRONG_SESSIONS.A.moves[0]!;
+    const r = (step: number, feel: 'facile' | 'bien' | 'dur') =>
+      nextChange({ move, step, feel }, 'maison');
+    expect(r(0, 'facile')).toEqual({ up: true, label: move.steps.maison[1] });
+    expect(r(1, 'dur')).toEqual({ up: false, label: move.steps.maison[0] });
+    expect(r(2, 'facile')).toBeNull();
+    expect(r(0, 'dur')).toBeNull();
+    expect(r(1, 'bien')).toBeNull();
+  });
+
+  it('minuteur : le temps de se placer, 30 secondes, puis l’autre côté', () => {
+    expect(timerAt(holdPlan(false), 0)).toEqual({ index: 0, left: 10 });
+    expect(timerAt(holdPlan(false), 10)).toEqual({ index: 1, left: 30 });
+    expect(timerAt(holdPlan(false), 40)).toBeNull();
+    expect(timerAt(holdPlan(true), 45)).toEqual({ index: 2, left: 5 });
+    expect(timerAt(holdPlan(true), 79)).toEqual({ index: 3, left: 1 });
+    expect(timerAt(holdPlan(true), 80)).toBeNull();
+  });
+
+  it('un jour de repos entre deux séances, et on dit à partir de quand', () => {
+    const log = (at: Date) =>
+      ({
+        ended_at: at.toISOString(),
+        program: { id: 'rester_fort', session: 'A', moves: {} },
+      }) as never;
+    const mon = new Date(2026, 11, 28, 10); // lundi
+    expect(restNeeded([], mon)).toBeNull();
+    expect(restNeeded([log(mon)], mon)).toBe('today');
+    expect(restNeeded([log(mon)], new Date(2026, 11, 29, 8))).toBe('yesterday');
+    expect(restNeeded([log(mon)], new Date(2026, 11, 30, 8))).toBeNull();
+    expect(nextDayName(mon)).toBe('mercredi');
   });
 });
