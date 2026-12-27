@@ -136,6 +136,16 @@ describe('🏅 la tuile de l’accueil', () => {
     expect(text(html, 'home-season')).toBeNull();
   });
 
+  it('le défi mobilité est une tuile juste sous celle du Défi 360', async () => {
+    const { html, err } = await mountPage('home', []);
+    expect(err).toBeNull();
+    const d = document.createElement('div');
+    d.innerHTML = html;
+    const next = d.querySelector('[data-test="home-360"]')?.nextElementSibling;
+    expect(next?.getAttribute('data-test')).toBe('home-mobility');
+    expect(text(html, 'home-mobility')).toContain('Lancer un défi');
+  });
+
   it('câblage : la route existe, la tuile y mène, l’Agenda et la saison lisent la MÊME liste', () => {
     const src = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8');
     expect(src('src/router/routes.ts')).toContain("path: 'season'");

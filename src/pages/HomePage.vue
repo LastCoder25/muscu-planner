@@ -501,6 +501,50 @@
         <span class="h3-go" aria-hidden="true">›</span>
       </button>
 
+      <!-- 🤸 LE DÉFI MOBILITÉ, en tuile sous le 360 (demandé) : l'anneau dit la semaine en cours. -->
+      <button
+        class="home-360 home-mob"
+        :class="{ empty: !mobility }"
+        type="button"
+        data-test="home-mobility"
+        @click="router.push('/mobilite')"
+      >
+        <span class="h3-ring" aria-hidden="true">
+          <svg viewBox="0 0 36 36">
+            <circle class="h3-track" cx="18" cy="18" r="15.9155" />
+            <circle
+              v-if="mobility && mobility.week > 0"
+              class="h3-arc"
+              cx="18"
+              cy="18"
+              r="15.9155"
+              transform="rotate(-90 18 18)"
+              :stroke-dasharray="`${(mobility.week / MOBILITY_PER_WEEK) * 100} 100`"
+            />
+          </svg>
+          <span class="h3-in font-display">
+            <template v-if="!mobility">＋</template>
+            <template v-else-if="mobility.finished">✓</template>
+            <template v-else
+              >{{ mobility.week }}<small>/{{ MOBILITY_PER_WEEK }}</small></template
+            >
+          </span>
+        </span>
+        <span class="h3-main">
+          <span class="h3-t font-display">🤸 Défi mobilité</span>
+          <span class="h3-name">{{ mobility ? mobility.sport : 'Assouplir en 8 minutes' }}</span>
+          <span class="h3-chips">
+            <span v-if="!mobility" class="h3-chip hot">Lancer un défi</span>
+            <span v-else-if="mobility.finished" class="h3-chip hot">Terminé : voir le bilan</span>
+            <template v-else>
+              <span class="h3-chip hot">{{ mobility.status }}</span>
+              <span class="h3-chip">Semaine {{ mobility.number }}/{{ MOBILITY_WEEKS }}</span>
+            </template>
+          </span>
+        </span>
+        <span class="h3-go" aria-hidden="true">›</span>
+      </button>
+
       <!-- 🗓️ QUÊTES DE LA SEMAINE (v0.1361) : tous les objectifs, calés sur l'historique, ceux
            de tes sports en tête ; tu fais ceux que tu veux, chaque palier d'objectifs atteints
            paie ses tickets 🎟️. La règle vit en lib (`weeklyQuests`), la carte ne fait que la
@@ -662,19 +706,6 @@
         </div>
       </div>
 
-      <!-- Mobilité : le défi à part, avec l'avancée de la semaine quand il est en cours. -->
-      <button
-        class="body-entry"
-        type="button"
-        data-test="home-mobility"
-        @click="router.push('/mobilite')"
-      >
-        <span class="bd-emo" aria-hidden="true">🤸</span>
-        <span class="bd-t">Défi mobilité</span>
-        <span class="bd-s">{{ mobilityLine }}</span>
-        <span class="be-go">›</span>
-      </button>
-
       <!-- Suivi corporel : entrée discrète (poids, sommeil, mensurations) -->
       <button class="body-entry" type="button" @click="router.push('/body')">
         <span class="bd-emo">⚖️</span>
@@ -802,7 +833,8 @@ import { ref, onMounted, computed, nextTick, watch } from 'vue';
 import { localDayIso } from '@/lib/localDay';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
-import { MOBILITY_PER_WEEK, mobilityProgress } from '@/lib/mobility';
+import { MOBILITY_PER_WEEK, MOBILITY_WEEKS, mobilityProgress } from '@/lib/mobility';
+import { MOBILITY_SPORTS } from '@/data/mobility';
 import { useProfileStore } from '@/stores/profile';
 import { useSessionsStore } from '@/stores/sessions';
 import { useLogsStore } from '@/stores/logs';
@@ -858,17 +890,23 @@ const live = useLiveStore();
 const liveCourt = useLiveCourtStore();
 const courtResume = computed(() => liveCourt.savedMeta());
 const progress = useProgress();
-const mobilityLine = computed(() => {
+const mobility = computed(() => {
   const c = profileStore.profile?.preferences?.mobility;
-  if (!c) return 'assouplir en 8 minutes';
+  if (!c) return null;
   const p = mobilityProgress(
     logs.all.map((r) => r.payload),
     c,
     new Date(),
   );
-  return p.finished
-    ? 'défi terminé, voir le bilan'
-    : `cette semaine ${p.weeks[p.week]}/${MOBILITY_PER_WEEK}`;
+  const week = p.weeks[p.week] ?? 0;
+  const left = MOBILITY_PER_WEEK - week;
+  return {
+    sport: MOBILITY_SPORTS[c.sport].label,
+    finished: p.finished,
+    week,
+    number: p.week + 1,
+    status: left <= 0 ? 'Semaine réussie' : `${left} séance${left > 1 ? 's' : ''} à faire`,
+  };
 });
 useBossTokenAccrual(); // 🎫 jetons de boss gagnés par le sport
 const xpFx = useXpFx();
@@ -2493,6 +2531,9 @@ async function saveAutre() {
 }
 .home-360.empty {
   border-style: dashed;
+}
+.home-mob .h3-in {
+  white-space: nowrap;
 }
 .h3-ring {
   position: relative;
