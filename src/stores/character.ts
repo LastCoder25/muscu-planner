@@ -5283,15 +5283,15 @@ export const useCharacterStore = defineStore('character', () => {
     userId: string,
     shown: Pick<MapEvent, 'slot' | 'kind' | 'target'>,
     choice: number,
-  ): Promise<string | null> {
+  ): Promise<{ refused: string } | { gained: SupplyStock }> {
     await writesSettled();
     const cur = row.value;
     const map = cur?.expedition_map;
-    if (!cur || !map) return 'la carte n’est pas chargée';
+    if (!cur || !map) return { refused: 'la carte n’est pas chargée' };
     const out = resolveEvent(map, cur.supplies, shown, choice, Date.now());
-    if (!out) return 'l’occasion est passée, ou il te manque des consommables';
+    if (!out) return { refused: 'l’occasion est passée, ou il te manque des consommables' };
     await persist(userId, { supplies: out.stock, expedition_map: out.map });
-    return null;
+    return { gained: out.gained };
   }
 
   /** 🧂 Sale un camp éteint. ⚠️ Carte et stock dans la MÊME écriture. */
