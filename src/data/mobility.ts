@@ -11,8 +11,6 @@ export type MobilityLevel = 1 | 2 | 3;
 
 export interface MobilityLevelText {
   how: readonly string[];
-  /** La photo du niveau 2 montre aussi fidèlement ce niveau. */
-  photo?: true;
 }
 
 export interface MobilityMove {
@@ -29,6 +27,8 @@ export interface MobilityMove {
   side?: boolean;
   /** 2 quand une seule photo ne montre pas le geste ; 0 quand aucune photo ne le montre. */
   photos?: 0 | 2;
+  /** Les niveaux que la photo montre fidèlement ; absent : le 2 seulement. */
+  photoLevels?: readonly MobilityLevel[];
 }
 
 export const MOBILITY_MOVES = {
@@ -43,7 +43,6 @@ export const MOBILITY_MOVES = {
     ],
     easy: {
       how: ['Debout, un pied devant l’autre.', 'Pliez à peine les genoux, talons au sol.'],
-      photo: true,
     },
     hard: {
       how: [
@@ -71,18 +70,16 @@ export const MOBILITY_MOVES = {
         'Les mains contre le mur, le pied arrière peu reculé.',
         'Jambe arrière tendue, talon au sol.',
       ],
-      photo: true,
     },
     hard: {
       how: [
         'Les mains contre le mur, reculez le pied arrière d’une demi-longueur de plus.',
         'Jambe arrière tendue, talon au sol, hanches vers le mur.',
       ],
-      photo: true,
     },
     goals: [
       'Le talon reste au sol 30 secondes, jambe arrière tendue.',
-      'Vous ne sentez presque plus rien : le pied peut reculer.',
+      'Jambe de devant bien pliée, hanches vers le mur : 30 secondes, talon arrière au sol.',
     ],
     side: true,
   },
@@ -100,7 +97,6 @@ export const MOBILITY_MOVES = {
         'Un genou sur un coussin épais, l’autre pied à plat devant.',
         'Restez droit et avancez à peine le bassin.',
       ],
-      photo: true,
     },
     hard: {
       how: [
@@ -161,7 +157,6 @@ export const MOBILITY_MOVES = {
         'Couché sur le côté, attrapez la cheville du dessus.',
         'Talon à la fesse, reculez un peu le genou en serrant la fesse.',
       ],
-      photo: true,
     },
     goals: ['Vous attrapez la cheville sans serviette.', 'Le talon touche la fesse sans cambrer.'],
     side: true,
@@ -186,7 +181,6 @@ export const MOBILITY_MOVES = {
         'Allongé sur le dos, une cheville sur l’autre genou.',
         'Ramenez la jambe du dessous près de la poitrine, tête et épaules au sol.',
       ],
-      photo: true,
     },
     goals: [
       'Assis, vous penchez le buste sans gêne pendant 30 secondes.',
@@ -208,7 +202,6 @@ export const MOBILITY_MOVES = {
         'Allongé sur le dos, bras en croix, un coussin à côté de la hanche.',
         'Laissez le genou plié descendre jusqu’au coussin, pas plus bas.',
       ],
-      photo: true,
     },
     hard: {
       how: [
@@ -242,7 +235,6 @@ export const MOBILITY_MOVES = {
         'Descendez le plus bas possible, talons au sol, buste relevé.',
         'Restez en bas les 30 secondes en respirant.',
       ],
-      photo: true,
     },
     goals: [
       'Les cuisses arrivent à l’horizontale, talons au sol.',
@@ -295,12 +287,12 @@ export const MOBILITY_MOVES = {
         'Debout, jambes presque tendues.',
         'Penchez-vous, les bras pendent vers le sol, sans à-coups, puis remontez lentement.',
       ],
-      photo: true,
     },
     goals: [
       'Les doigts arrivent aux tibias sans vertige ni gêne.',
       'Les doigts approchent du sol, genoux à peine pliés.',
     ],
+    photoLevels: [3],
   },
   hipcircle: {
     name: 'Ronds de genou, sur une jambe',
@@ -326,6 +318,7 @@ export const MOBILITY_MOVES = {
     ],
     side: true,
     photos: 2,
+    photoLevels: [3],
   },
   anklecircle: {
     name: 'Ronds de cheville',
@@ -344,13 +337,13 @@ export const MOBILITY_MOVES = {
         'Debout sur une jambe, l’autre pied devant.',
         'Dessinez les plus grands ronds possibles, jambe immobile.',
       ],
-      photo: true,
     },
     goals: [
       'Les ronds sont larges et réguliers dans les deux sens.',
       'Vous tenez 30 secondes debout sur une jambe.',
     ],
     side: true,
+    photoLevels: [2, 3],
   },
   hipfront: {
     name: 'Petite fente debout',
@@ -369,13 +362,13 @@ export const MOBILITY_MOVES = {
         'Debout, un grand pas en avant.',
         'Descendez le genou arrière vers le sol sans le toucher, buste droit.',
       ],
-      photo: true,
     },
     goals: [
       'Vous faites un grand pas et tenez 30 secondes droit.',
       'La jambe de devant se plie à angle droit sans déséquilibre.',
     ],
     side: true,
+    photoLevels: [3],
   },
   pelvis: {
     name: 'Basculer le bassin, debout',
@@ -449,13 +442,13 @@ export const MOBILITY_MOVES = {
         'À quatre pattes, bougez une vertèbre après l’autre, du bassin à la nuque.',
         'Très lentement : une respiration pour chaque sens.',
       ],
-      photo: true,
     },
     goals: [
       'Vous bougez le dos sans plier les coudes, à quatre pattes sans gêne.',
       'Vous déroulez le dos lentement, segment par segment.',
     ],
     photos: 2,
+    photoLevels: [2, 3],
   },
   openbook: {
     name: 'Tourner le dos, assis au sol',
@@ -474,7 +467,6 @@ export const MOBILITY_MOVES = {
         'Assis au sol, une jambe pliée, une main derrière vous.',
         'Tournez plus loin en soufflant, l’autre bras contre le genou, sans forcer.',
       ],
-      photo: true,
     },
     goals: [
       'Vos épaules tournent d’un quart de tour sur la chaise.',
@@ -493,14 +485,12 @@ export const MOBILITY_MOVES = {
     ],
     easy: {
       how: ['Assis ou debout, mains croisées.', 'Ne montez que jusqu’à hauteur du front.'],
-      photo: true,
     },
     hard: {
       how: [
         'Assis bien droit, ou debout, mains croisées, bras montés au-dessus de la tête.',
         'Amenez les bras derrière les oreilles, sans cambrer.',
       ],
-      photo: true,
     },
     goals: [
       'Les bras montent au-dessus de la tête, coudes presque tendus.',
@@ -527,13 +517,13 @@ export const MOBILITY_MOVES = {
         'Assis au bord d’une chaise, ou debout, bras ouverts à hauteur d’épaules.',
         'Serrez les omoplates et tenez les bras ouverts 3 secondes à chaque fois.',
       ],
-      photo: true,
     },
     goals: [
       'Les bras s’ouvrent dans l’alignement des épaules.',
       'Les mains passent un peu derrière les épaules sans cambrer.',
     ],
     photos: 2,
+    photoLevels: [2, 3],
   },
   crossarm: {
     name: 'Bras en travers de la poitrine',
@@ -552,13 +542,13 @@ export const MOBILITY_MOVES = {
         'Assis bien droit, ou debout, bras tendu devant la poitrine.',
         'Rapprochez-le, épaule basse, sans tourner le buste.',
       ],
-      photo: true,
     },
     goals: [
       'Le bras reste tendu 30 secondes, épaule basse.',
       'Le bras touche presque la poitrine, buste immobile.',
     ],
     side: true,
+    photoLevels: [2, 3],
   },
   wrist: {
     name: 'Poignets, doigts vers soi',
@@ -577,12 +567,12 @@ export const MOBILITY_MOVES = {
         'À quatre pattes, doigts vers les genoux, paumes entièrement au sol.',
         'Reculez le bassin plus loin, lentement.',
       ],
-      photo: true,
     },
     goals: [
       'Les paumes restent à plat sur la table sans douleur.',
       'Les paumes restent au sol quand vous reculez, 30 secondes.',
     ],
+    photoLevels: [2, 3],
   },
   neck: {
     name: 'Oreille vers l’épaule',
@@ -595,7 +585,6 @@ export const MOBILITY_MOVES = {
     ],
     easy: {
       how: ['Assis ou debout, épaules basses.', 'Penchez à peine la tête, sans la main.'],
-      photo: true,
     },
     hard: {
       how: [
@@ -626,7 +615,6 @@ export const MOBILITY_MOVES = {
         'Une main sur un appui.',
         'Balancez plus haut devant et derrière, sans bouger le buste.',
       ],
-      photo: true,
     },
     goals: [
       'Le pied monte sans que le buste bouge.',
@@ -634,6 +622,7 @@ export const MOBILITY_MOVES = {
     ],
     side: true,
     photos: 2,
+    photoLevels: [2, 3],
   },
   armcircle: {
     name: 'Grands cercles de bras',
@@ -646,7 +635,6 @@ export const MOBILITY_MOVES = {
     ],
     easy: {
       how: ['Assis ou debout, bras sur les côtés.', 'Gardez des cercles petits.'],
-      photo: true,
     },
     hard: {
       how: [
@@ -658,6 +646,7 @@ export const MOBILITY_MOVES = {
       'Vous gardez les bras à l’horizontale 30 secondes.',
       'Les bras montent près des oreilles sans cambrer.',
     ],
+    photoLevels: [1, 2, 3],
   },
   lunge: {
     name: 'Grande fente, mains au sol',
@@ -704,13 +693,13 @@ export const MOBILITY_MOVES = {
         'Assis au bord d’une chaise, ou debout, bras tendus, mains jointes.',
         'Tournez plus loin et tenez 3 secondes de chaque côté, sans à-coup.',
       ],
-      photo: true,
     },
     goals: [
       'Les épaules tournent d’un quart de tour sans que le bassin suive.',
       'Vous voyez derrière vous sans forcer, bassin de face.',
     ],
     photos: 2,
+    photoLevels: [2, 3],
   },
 } satisfies Record<string, MobilityMove>;
 
@@ -765,7 +754,6 @@ export function mobilityAreaOf(value: string | undefined): MobilityArea {
  *  aucune quand elles ne montrent pas fidèlement ce niveau. */
 export function mobilityPhotos(key: MobilityKey, level: MobilityLevel = 2): string[] {
   const move: MobilityMove = MOBILITY_MOVES[key];
-  if (move.photos === 0 || (level === 1 && !move.easy.photo) || (level === 3 && !move.hard.photo))
-    return [];
+  if (move.photos === 0 || !(move.photoLevels ?? [2]).includes(level)) return [];
   return (move.photos ? ['', '-1'] : ['']).map((n) => `/mobility/${key}${n}.jpg`);
 }

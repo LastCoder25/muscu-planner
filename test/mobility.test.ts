@@ -90,7 +90,12 @@ describe('Défi mobilité : le contenu', () => {
     expect(mobilityPhotos('bridge', 2)).toEqual(['/mobility/bridge.jpg']);
     expect(mobilityPhotos('bridge', 3)).toEqual([]);
     expect(mobilityPhotos('seatedham', 2)).toEqual([]);
-    expect(mobilityPhotos('calf', 3)).toEqual(['/mobility/calf.jpg']);
+    expect(mobilityPhotos('calf', 3)).toEqual([]);
+    expect(mobilityPhotos('squat', 3)).toEqual([]);
+    // La fente profonde et les mains aux pieds sont le niveau 3, pas le 2.
+    expect(mobilityPhotos('hipfront', 2)).toEqual([]);
+    expect(mobilityPhotos('toetouch', 2)).toEqual([]);
+    expect(mobilityPhotos('toetouch', 3)).toEqual(['/mobility/toetouch.jpg']);
   });
   it('départ au niveau 2 pour les sportifs, 1 en douceur, qui s’arrête à 2', () => {
     expect(levelOf(undefined, 'sportif', 'calf')).toBe(2);

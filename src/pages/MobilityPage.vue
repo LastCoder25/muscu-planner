@@ -383,20 +383,23 @@ function setLevel(key: MobilityKey, level: number) {
   const userId = auth.user?.id;
   if (!userId) return;
   chosen.value = { ...chosen.value, [key]: level };
-  profileStore
-    .setMobilityLevel(userId, key, level)
-    .catch(() => $q.notify({ type: 'negative', message: 'Le niveau n’a pas été enregistré.' }));
+  profileStore.setMobilityLevel(userId, key, level).catch(() => {
+    // L'écran revient au niveau réellement enregistré.
+    if (chosen.value[key] === level) delete chosen.value[key];
+    $q.notify({ type: 'negative', message: 'Le niveau n’a pas été enregistré.' });
+  });
 }
 
 // ── Évolution ──
 const history = ref(false);
-const evolution = computed(() =>
-  (state.value?.moves ?? []).map((key) => ({
-    key,
-    level: levelFor(key),
-    steps: mobilityEvolution(payloads.value, key),
-  })),
-);
+// Les mouvements du défi, puis ceux déjà notés ailleurs (autre zone, autre programme).
+const evolution = computed(() => {
+  const current: readonly MobilityKey[] = state.value?.moves ?? [];
+  return (Object.keys(MOBILITY_MOVES) as MobilityKey[])
+    .map((key) => ({ key, level: levelFor(key), steps: mobilityEvolution(payloads.value, key) }))
+    .filter((h) => current.includes(h.key) || h.steps.length)
+    .sort((a, b) => Number(current.includes(b.key)) - Number(current.includes(a.key)));
+});
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 async function showHistory(on: boolean) {
@@ -522,9 +525,18 @@ async function save() {
   error.value = '';
   try {
     await logsStore.fetchAll();
-    const log = mobilityLog(payloads.value, r.challenge, r, new Date());
+    const end = new Date();
+    let log = mobilityLog(payloads.value, r.challenge, r, end);
     try {
-      if (logsStore.all.some((row) => row.id === log.id)) await logsStore.update(log);
+      let exists = logsStore.all.some((row) => row.id === log.id);
+      if (exists) {
+        // Relu avant d'être complété : un autre appareil a pu y ajouter des passages.
+        const fresh = await logsStore.fetchById(log.id);
+        const others = payloads.value.filter((l) => l.id !== log.id);
+        log = mobilityLog(fresh ? [fresh, ...others] : others, r.challenge, r, end);
+        exists = !!fresh;
+      }
+      if (exists) await logsStore.update(log);
       else await logsStore.insert(userId, log);
     } catch (e) {
       // Relire les bilans : le prochain essai verra ce qui est vraiment enregistré.

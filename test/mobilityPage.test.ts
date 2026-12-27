@@ -31,9 +31,13 @@ async function mount(preferences: NonNullable<Profile['preferences']>) {
   const row = (l: SessionLog) => ({ id: l.id, name: null, performed_at: l.ended_at!, payload: l });
   logs.insert = async (_u: string, l: SessionLog) => {
     saved.push(l);
+    server.set(l.id, l);
     logs.all = [row(l), ...logs.all];
   };
+  logs.fetchById = async (id: string) => server.get(id) ?? null;
+  const server = new Map<string, SessionLog>();
   logs.update = async (l: SessionLog) => {
+    server.set(l.id, l);
     saved[saved.findIndex((s) => s.id === l.id)] = l;
     logs.all = logs.all.map((r) => (r.id === l.id ? row(l) : r));
   };
@@ -51,7 +55,7 @@ async function mount(preferences: NonNullable<Profile['preferences']>) {
     el.click();
     for (let i = 0; i < 8; i++) await nextTick();
   };
-  return { host, find, tap, saved, profile };
+  return { host, find, tap, saved, profile, server };
 }
 afterEach(() => vi.useRealTimers());
 
@@ -74,6 +78,35 @@ describe('Défi mobilité : l’écran', () => {
     await tap('mob-save');
     expect(saved).toHaveLength(1);
     expect(saved[0]!.mobility!.moves).toHaveLength(6);
+  });
+
+  it('complète le bilan relu : un passage fait ailleurs n’est pas perdu', async () => {
+    const { tap, saved, server } = await mount({
+      mobility: newChallenge('sportif', new Date()),
+    });
+    await tap('mob-move-squat');
+    await tap('mob-next');
+    await tap('mob-save');
+    const mine = server.get(saved[0]!.id)!;
+    server.set(mine.id, {
+      ...mine,
+      mobility: { ...mine.mobility!, moves: [...mine.mobility!.moves, 'catcow'] },
+    });
+    await tap('mob-move-doorway');
+    await tap('mob-next');
+    await tap('mob-save');
+    expect(saved[0]!.mobility!.moves).toEqual(['squat', 'catcow', 'doorway']);
+  });
+
+  it('l’évolution garde les mouvements notés d’une autre zone', async () => {
+    const { tap, find, profile } = await mount({ mobility: newChallenge('sportif', new Date()) });
+    await tap('mob-move-squat');
+    await tap('mob-next');
+    await tap('mob-save');
+    await profile.setMobility('u1', newChallenge('sportif', new Date(), 'haut'));
+    await nextTick();
+    await tap('mob-evolution');
+    expect(find('mob-history')!.textContent).toContain('accroupir');
   });
 
   it('créer : la zone choisie est gardée avec le défi', async () => {
@@ -104,6 +137,9 @@ describe('Défi mobilité : l’écran', () => {
     await tap('mob-move-ankle');
     expect(find('mob-level-2')).not.toBeNull();
     expect(find('mob-level-3')).toBeNull();
+    // Niveau 1 : la photo montre un genou plus plié, on ne la met pas.
+    expect(find('mob-photos')).toBeNull();
+    await tap('mob-level-2');
     expect(find('mob-photos')).not.toBeNull();
     await tap('mob-pain');
     await tap('mob-pain-next');
