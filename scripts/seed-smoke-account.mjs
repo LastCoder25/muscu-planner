@@ -177,8 +177,8 @@ await rest(
 // Sans personnage, l'Aventure s'ouvre sur la création de pseudo et l'écran le plus dense du
 // projet reste invisible. Les monnaies sont là pour que ses panneaux ne soient pas vides.
 // 🗺️ LA CARTE D'EXPÉDITION VUE EN ENTIER (v0.1213) : un Avant-poste (sans lui la carte
-// n'envoie rien et ne montre aucune fiche), un Panthéon et deux champions (les tuiles d'équipe
-// de la fiche d'un lieu), et une expédition du héros EN COURS (la rangée des voyages). Ces
+// n'envoie rien et ne montre aucune fiche), un Panthéon et trois champions (les tuiles d'équipe
+// de la fiche d'un lieu ; à trois, le Gouffre s'ouvre), et une expédition du héros EN COURS (la rangée des voyages). Ces
 // objets ont été GÉNÉRÉS par le code (`createMap`, `startExpedition`, `grantChampion`)
 // puis figés ; on les RE-DATE ici à l'instant du seed — un voyage figé à sa date de
 // génération serait rentré depuis longtemps. ⚠️ Le voyage dure ~5 h : passé ce délai il

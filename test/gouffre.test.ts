@@ -4,7 +4,9 @@ import {
   GOUFFRE,
   GOUFFRE_LOOT,
   changeGouffreTeam,
+  gouffreChest,
   gouffreChestId,
+  gouffreFloorXp,
   gouffreForecast,
   gouffreFoe,
   gouffreReplay,
@@ -20,7 +22,8 @@ import {
   type GouffreState,
 } from '@/lib/gouffre';
 import { HERO_UNIT_ID, refAdvGear, refChampionAdv, type EscortKit } from '@/lib/caravan';
-import { advAvailable, type Adventurer } from '@/lib/adventurers';
+import { SUPPLIES } from '@/lib/supplies';
+import { advAvailable, advTotalXp, type Adventurer } from '@/lib/adventurers';
 import {
   advanceWorld,
   createMap,
@@ -38,6 +41,8 @@ import { planPushes, type PushContext } from '@/lib/push';
 const H = 3600_000;
 const T0 = Date.UTC(2026, 11, 1, 8);
 const LV = 30;
+/** Panthéon et héros au-dessus des champions : l'XP a où aller. */
+const CAPS = { pantheonLevel: 40, heroLevel: 40 };
 
 /** Trois champions de référence, équipés, au niveau donné. */
 function squad(tag: string, level = LV): { advs: Adventurer[]; kit: EscortKit } {
@@ -60,7 +65,7 @@ const ROSTER = [...A.advs, ...B.advs];
 
 function openMap(seed = 42, island = 3, now = T0): ExpeditionMap {
   const m = createMap(seed, now, LV, 3, undefined, archipelOn(island));
-  return tickGouffre(m, LV, KIT, { now, advs: ROSTER, hurtMs: 4 * H }).map;
+  return tickGouffre(m, LV, KIT, { now, advs: ROSTER, hurtMs: 4 * H, ...CAPS }).map;
 }
 const runOf = (m: ExpeditionMap): GouffreRun => m.archipel!.gouffre!.run!;
 
@@ -71,7 +76,7 @@ interface World {
 }
 /** Un tick, avec l'aller-retour par la base (JSON, clés triées à l'envers comme jsonb). */
 function tick(w: World, now: number, kit = KIT): World {
-  const t = tickGouffre(w.map, LV, kit, { now, advs: w.advs, hurtMs: 4 * H });
+  const t = tickGouffre(w.map, LV, kit, { now, advs: w.advs, hurtMs: 4 * H, ...CAPS });
   return { map: viaDb(t.map), advs: viaDb(t.advs), msgs: [...w.msgs, ...t.messages] };
 }
 function viaDb<T>(v: T): T {
@@ -86,7 +91,7 @@ function viaDb<T>(v: T): T {
 function send(w: World, ids: string[], now: number, out: string[] = [], legMs = 2 * H): World {
   const s = tick(w, now);
   const add = ids.map((id) => ({ adv: s.advs.find((a) => a.id === id)!, legMs }));
-  const c = changeGouffreTeam(runOf(s.map), s.advs, out, add, KIT, now);
+  const c = changeGouffreTeam(runOf(s.map), s.advs, out, add, KIT, { now, ...CAPS });
   return { ...s, map: withGouffre(s.map, c.run), advs: c.advs };
 }
 const start = (seed?: number, island?: number): World => ({
@@ -110,7 +115,12 @@ describe('🕳️ la descente', () => {
   it('⚠️ régler deux fois ne change rien (mêmes références)', () => {
     let w = send(start(), TEAM, T0);
     w = tick(w, T0 + 9 * H);
-    const again = tickGouffre(w.map, LV, KIT, { now: T0 + 9 * H, advs: w.advs, hurtMs: 4 * H });
+    const again = tickGouffre(w.map, LV, KIT, {
+      now: T0 + 9 * H,
+      advs: w.advs,
+      hurtMs: 4 * H,
+      ...CAPS,
+    });
     expect(again.map).toBe(w.map);
     expect(again.advs).toBe(w.advs);
     expect(again.messages).toEqual([]);
@@ -173,6 +183,8 @@ describe('🕳️ la descente', () => {
       expect(a.hurtUntil ?? 0).toBeLessThanOrEqual(T0 + 9 * H);
     }
     expect(t.advs.some((a) => a.hurtUntil === T0 + 9 * H)).toBe(true);
+    // La relève efface la nouvelle de la chute : la fiche ne la redira pas à son rappel.
+    expect(runOf(send(t, ['b0'], T0 + 51 * H).map).fell).toBeUndefined();
   });
 });
 
@@ -217,7 +229,7 @@ describe('🩸 l’usure', () => {
         [],
         [{ adv: ROSTER.find((a) => a.id === id)!, legMs: 0 }],
         KIT,
-        T0,
+        { now: T0, ...CAPS },
       ).run.team[0]!,
       ...extra,
     });
@@ -290,11 +302,15 @@ describe('🎁 les coffres', () => {
   });
   it('tous les 5 étages ont leur lot, et le fond le meilleur', () => {
     expect(Object.keys(GOUFFRE_LOOT).map(Number)).toEqual([5, 10, 15, 20, 25, 30]);
-    expect(GOUFFRE_LOOT[30]!.gear).toContain('A');
-    expect(haulPills({ advGearGrades: ['B', 'A', 'B'] }).map((p) => [p.name, p.n])).toEqual([
-      ['Pièce de champion B', 2],
-      ['Pièce de champion A', 1],
-    ]);
+    const runes = Object.values(GOUFFRE_LOOT).map((l) => l.runes);
+    expect(Math.max(...runes)).toBe(runes.at(-1));
+    // ⚠️ Jamais de pièce de champion (décision de l'utilisateur) : runes, Sel ou Sceau, or.
+    const names = new Set(
+      Object.keys(GOUFFRE_LOOT).flatMap((f) =>
+        haulPills(gouffreChest({ id: 'g', level: LV }, Number(f), T0, 3)).map((p) => p.emoji),
+      ),
+    );
+    expect([...names].sort()).toEqual(['🪙', '🪬', SUPPLIES.sel.emoji].sort());
   });
   it('🧂 le Sel là où des camps s’éteignent, un Sceau de brèche ailleurs', () => {
     const at15 = (island: number) => {
@@ -304,6 +320,103 @@ describe('🎁 les coffres', () => {
     };
     expect(at15(3)).toEqual({ sel: 1 });
     expect(at15(1)).toEqual({ sceau: 1 });
+  });
+});
+
+describe('🎓 l’XP des étages', () => {
+  const per = gouffreFloorXp(LV, LV);
+  const xpOf = (w: World, id: string) =>
+    advTotalXp(w.advs.find((a) => a.id === id)!) - advTotalXp(ROSTER.find((a) => a.id === id)!);
+
+  it('⚠️ comptée à chaque étage, versée à la SORTIE, à ceux qui étaient là', () => {
+    let w = send(send(start(), ['a0', 'a1'], T0), ['a2'], T0 + 4 * H, [], 1.5 * H);
+    w = tick(w, T0 + 6 * H);
+    expect(runOf(w.map).floor).toBe(4);
+    // Deux étages franchis avant l'arrivée du troisième : il n'apprend que des siens.
+    expect(runOf(w.map).team.map((c) => c.xp)).toEqual([4 * per, 4 * per, per]);
+    expect(xpOf(w, 'a0')).toBe(0);
+    w = send(w, [], T0 + 6 * H, ['a0']);
+    expect(xpOf(w, 'a0')).toBe(4 * per);
+    expect(xpOf(w, 'a1')).toBe(0);
+    // Resté une heure de plus, puis tout le monde rentre avec la disparition du Gouffre.
+    const end = tick(w, runOf(w.map).expiresAt);
+    expect(xpOf(end, 'a0')).toBe(4 * per);
+    expect(xpOf(end, 'a1')).toBeGreaterThan(4 * per);
+  });
+  it('⚠️ une chute paie les étages franchis, pas celui où l’on tombe', () => {
+    const w = tick(send(start(), TEAM, T0), T0 + 5 * H);
+    const t = tick({ ...w, map: withGouffre(w.map, { ...runOf(w.map), level: 95 }) }, T0 + 6 * H);
+    expect(runOf(t.map).fell).toBeDefined();
+    expect(xpOf(t, 'a0')).toBe(3 * per);
+  });
+  it('⛵ le débarquement la verse aussi, sans chemin de retour', () => {
+    const w = tick(send(start(42, 1), TEAM, T0), T0 + 5 * H);
+    const map = startCrossing(w.map, 2, [], T0 + 5 * H);
+    const { arriveAt } = map.crossing!;
+    const t = tick({ ...w, map }, arriveAt + 30 * H);
+    expect(runOf(t.map).team).toEqual([]);
+    expect(xpOf(t, 'a0')).toBe(runOf(t.map).floor * gouffreFloorXp(runOf(t.map).level, LV));
+    expect(t.advs.every((a) => a.posted === undefined && (a.busyUntil ?? 0) <= arriveAt)).toBe(
+      true,
+    );
+  });
+  it('bornée par le héros, et par la marge de portage pour une recrue', () => {
+    expect(gouffreFloorXp(60, 10)).toBe(gouffreFloorXp(15, 15));
+    const w = tick(send(start(), TEAM, T0), T0 + 8 * H);
+    const c = changeGouffreTeam(runOf(w.map), w.advs, TEAM, [], KIT, {
+      now: T0 + 8 * H,
+      pantheonLevel: LV,
+      heroLevel: LV,
+    });
+    expect(xpOf({ ...w, advs: c.advs }, 'a0')).toBeLessThan(6 * per);
+  });
+});
+
+describe('⚖️ les bas niveaux', () => {
+  it('⚠️ sous le niveau 9, trois équipes n’atteignent pas le fond', () => {
+    for (const level of [1, 3, 5, 8]) {
+      const teams = [1, 0.9, 0.8].map((p, i) =>
+        squad('xyz'[i]!, Math.max(1, Math.round(level * p))),
+      );
+      const kit = { advGear: teams.flatMap((t) => t.kit.advGear) };
+      const advs = teams.flatMap((t) => t.advs);
+      for (let seed = 1; seed <= 8; seed++) {
+        let w: World = {
+          map: tickGouffre(createMap(seed, T0, level, 3, undefined, archipelOn(1)), level, kit, {
+            now: T0,
+            advs,
+            hurtMs: 0,
+            ...CAPS,
+          }).map,
+          advs,
+          msgs: [],
+        };
+        const floors: number[] = [];
+        teams.forEach((t, i) => {
+          const run = runOf(w.map);
+          const c = changeGouffreTeam(
+            run,
+            w.advs,
+            run.team.map((x) => x.id),
+            t.advs.map((adv) => ({ adv, legMs: 0 })),
+            kit,
+            { now: T0 + i * 60 * H, ...CAPS },
+          );
+          w = tick(
+            { ...w, map: withGouffre(w.map, c.run), advs: c.advs },
+            T0 + (i + 1) * 60 * H,
+            kit,
+          );
+          floors.push(w.map.archipel!.gouffre!.run?.floor ?? GOUFFRE.floors);
+        });
+        // Seule 10 à 16, et chaque relève avance encore.
+        expect(floors[0]).toBeGreaterThanOrEqual(10);
+        expect(floors[0]).toBeLessThanOrEqual(16);
+        expect(floors[1]).toBeGreaterThan(floors[0]!);
+        expect(floors[2]).toBeGreaterThan(floors[1]!);
+        expect(floors[2]).toBeLessThan(GOUFFRE.floors);
+      }
+    }
   });
 });
 
@@ -355,12 +468,12 @@ describe('⏳ de passage', () => {
   });
   it('attend d’avoir de quoi envoyer une équipe', () => {
     const m = createMap(42, T0, LV, 3, undefined, archipelOn(1));
-    const t = tickGouffre(m, LV, KIT, { now: T0, advs: ROSTER.slice(0, 2), hurtMs: 0 });
+    const t = tickGouffre(m, LV, KIT, { now: T0, advs: ROSTER.slice(0, 2), hurtMs: 0, ...CAPS });
     expect(t.map).toBe(m);
   });
   it('niveau figé à l’apparition', () => {
     const w = start();
-    const later = tickGouffre(w.map, 90, KIT, { now: T0 + H, advs: ROSTER, hurtMs: 0 });
+    const later = tickGouffre(w.map, 90, KIT, { now: T0 + H, advs: ROSTER, hurtMs: 0, ...CAPS });
     expect(runOf(later.map).level).toBe(runOf(w.map).level);
   });
 });
@@ -400,7 +513,7 @@ describe('🗺️ sur la carte', () => {
   it('⚠️ les tirages de la carte ne bougent pas, et il n’est pas un lieu (hors planificateur)', () => {
     for (let seed = 1; seed <= 8; seed++) {
       const bare = createMap(seed, T0, LV, 3, undefined, archipelOn(3));
-      const withG = tickGouffre(bare, LV, KIT, { now: T0, advs: ROSTER, hurtMs: 0 }).map;
+      const withG = tickGouffre(bare, LV, KIT, { now: T0, advs: ROSTER, hurtMs: 0, ...CAPS }).map;
       expect(withG.pois).toBe(bare.pois);
       let a = bare;
       let b = withG;

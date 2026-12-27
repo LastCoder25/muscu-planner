@@ -2579,11 +2579,13 @@ export const useCharacterStore = defineStore('character', () => {
       const g = tickGouffre(cur.expedition_map, level, escortKitOf(cur), gouffreCtx(cur, now));
       if (g.map !== cur.expedition_map || g.advs !== advList.value) {
         if (!tickMayWrite(cur)) return;
+        const back = gouffreBack(cur, g.advs);
         await persist(userId, {
           expedition_map: g.map,
-          ...(g.advs !== advList.value ? { adventurers: g.advs } : {}),
+          ...back.patch,
           ...(g.messages.length ? { messages: boxWith(cur, g.messages, MESSAGES_CAP) } : {}),
         });
+        back.play();
         return;
       }
     }
@@ -2750,10 +2752,26 @@ export const useCharacterStore = defineStore('character', () => {
     return {
       now,
       advs: advList.value,
+      pantheonLevel: pantheonLevel.value,
+      heroLevel: heroLevel.value,
       hurtMs: Math.round(
         caravanHurtMs([], defenseLevel(cur.base?.defenses ?? [], 'infirmary')) *
           hospiceHealMult(cur.expedition_map),
       ),
+    };
+  }
+  /** 🎓 Le vivier au retour du Gouffre : ses champions, leurs pièces portées, et les barres d'XP
+   *  à jouer APRÈS l'écriture. Rien à écrire si le vivier n'a pas bougé. */
+  function gouffreBack(cur: CharacterRow, advs: Adventurer[]) {
+    const before = advList.value;
+    if (advs === before) return { patch: {}, play: () => {} };
+    const gearPatch = gearTrainedPatch(cur, before, advs);
+    const tracks = gearAwareTracks(cur, before, advs, gearPatch);
+    return {
+      patch: { adventurers: advs, ...gearPatch },
+      play: () => {
+        if (tracks.length) useAdvXpFx().show(tracks, 'Retour du Gouffre');
+      },
     };
   }
   /** 🥾 Le trajet de ces champions jusqu'au Gouffre, en minutes (écran et envoi). */
@@ -2784,7 +2802,8 @@ export const useCharacterStore = defineStore('character', () => {
     if (!cur?.expedition_map) return 'La carte n’est pas chargée.';
     if (new Set(add).size !== add.length) return 'Un champion est choisi deux fois.';
     const kit = escortKitOf(cur);
-    const t = tickGouffre(cur.expedition_map, heroLevel.value, kit, gouffreCtx(cur, now));
+    const ctx = gouffreCtx(cur, now);
+    const t = tickGouffre(cur.expedition_map, heroLevel.value, kit, ctx);
     const run = t.map.archipel?.gouffre?.run;
     const block = gouffreTeamBlocker(run, out, add, now);
     if (block || !run) return block;
@@ -2799,13 +2818,15 @@ export const useCharacterStore = defineStore('character', () => {
       out,
       joining.map((adv) => ({ adv, legMs })),
       kit,
-      now,
+      ctx,
     );
+    const back = gouffreBack(cur, next.advs);
     await persist(userId, {
       expedition_map: withGouffre(t.map, next.run),
-      adventurers: next.advs,
+      ...back.patch,
       ...(t.messages.length ? { messages: boxWith(cur, t.messages, MESSAGES_CAP) } : {}),
     });
+    back.play();
     return null;
   }
   /** ⏳ Quand les troupes qui marchent vers un lieu fixe ou en reviennent seront-elles toutes
@@ -3407,14 +3428,6 @@ export const useCharacterStore = defineStore('character', () => {
       advTracks = gearAwareTracks(cur, advList.value, claim.adventurers, gearPatch);
       partyPatch = { adventurers: claim.adventurers, ...gearPatch };
     }
-    // 🗡️ Les pièces de champion d'un coffre du Gouffre : tirées MAINTENANT, guidées par les
-    // trous du vivier. Leur nom s'ajoute au texte du message, pour qu'on sache ce qui est tombé.
-    const pieces: Omit<AdvGear, 'id'>[] = [];
-    for (const grade of m.advGearGrades ?? [])
-      pieces.push(gachaPiece(advList.value, cur.adv_gear?.stock ?? [], pieces, grade));
-    const text = pieces.length
-      ? `${m.text} Dans le coffre : ${pieces.map((x) => `${x.emoji} ${x.name} (${x.grade})`).join(', ')}.`
-      : m.text;
     // ⚠️ ENTIERS À L'ENCAISSEMENT : ces colonnes sont `integer`, une valeur décimale fait
     // échouer la sauvegarde ENTIÈRE sans rien afficher (bug de la cargaison, v0.796).
     const ent = (n: number | undefined) => Math.max(0, Math.round(n || 0));
@@ -3448,10 +3461,9 @@ export const useCharacterStore = defineStore('character', () => {
           : {}),
         ...(runeCount(m.runes) ? { runes: addRuneCount(cur.runes, runeCount(m.runes)) } : {}),
         ...partyPatch,
-        ...(pieces.length ? { adv_gear: withAdvGear(cur, pieces) } : {}),
         inventory,
         // Ce message (et tout autre encaissement en cours) passe à `claimed: true`.
-        messages: boxWith(cur, [], MESSAGES_CAP).map((x) => (x.id === m.id ? { ...x, text } : x)),
+        messages: boxWith(cur, [], MESSAGES_CAP),
         set_pieces_seen: drops.length
           ? mergeSetSeen(cur.set_pieces_seen, drops)
           : cur.set_pieces_seen,
@@ -3462,7 +3474,7 @@ export const useCharacterStore = defineStore('character', () => {
     }
     // 🎟️ Après l'écriture : une animation ne doit jamais annoncer un gain qui n'a pas eu lieu.
     useGameFx().celebrateTickets(ent(m.tickets), m.title ?? 'Coffre encaissé');
-    return { ...m, text, advProgress, advTracks };
+    return { ...m, advProgress, advTracks };
   }
   /** 🎁 ENCAISSEMENT AUTOMATIQUE au retour : chaque rapport d'expédition (héros ou groupe)
    *  dont le voyage est fini est encaissé, l'un après l'autre, par `expeClaim` — la SEULE
@@ -4184,8 +4196,8 @@ export const useCharacterStore = defineStore('character', () => {
     );
     await persistOptimistic(userId, { adv_gear: { stock } });
   }
-  /** Ajoute des pièces au STOCK — PUR, ne persiste rien. ⚠️ Seuls le TIRAGE
-   *  (v0.1012) et les coffres du Gouffre (v1.444.0) en ajoutent : il l'appelle pour les persister dans le MÊME `persist` que la mana et le
+  /** Ajoute des pièces au STOCK — PUR, ne persiste rien. ⚠️ Seul le TIRAGE en ajoute
+   *  (v0.1012) : il l'appelle pour les persister dans le MÊME `persist` que la mana et le
    *  pity, plutôt que d'écrire deux fois. */
   function withAdvGear(cur: CharacterRow, pieces: Omit<AdvGear, 'id'>[]): AdvGearState {
     const stock = [

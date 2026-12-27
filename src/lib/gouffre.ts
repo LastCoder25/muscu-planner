@@ -46,8 +46,8 @@ import {
   type RiftBossReplay,
 } from './rift';
 import type { RaidFaction } from './raid';
-import type { Adventurer } from './adventurers';
-import type { GearGrade } from '../data/champions';
+import { trialXpBase, SKIRMISH } from './skirmish';
+import { grantAdvXp, type Adventurer } from './adventurers';
 import type { SupplyStock } from './supplies';
 
 const HOUR = 3_600_000;
@@ -68,31 +68,33 @@ export const GOUFFRE = {
   minRoster: 3,
   /** Un seul champion sous cette part de ses PV arrête l'équipe, et n'entre plus. */
   stopAt: 0.35,
-  /** Force d'un ennemi de l'étage 1, puis sa croissance par étage (× un premier monstre de
+  /** Force d'un ennemi de l'étage 1 (croissance : `GOUFFRE_GROW`) (× un premier monstre de
    *  faille du même niveau). Le gardien a sa propre échelle : il pèse déjà quatre corps.
    *  ⚠️ Des monstres COSTAUDS dès le premier étage, qui durcissent peu : c'est l'USURE qui
    *  arrête. Faibles au départ et vite durs (mesuré, 0,5 puis +5 % par étage), la première
    *  équipe allait à 25 et les suivantes butaient toutes sur le même mur : relever ne
    *  servait à rien. */
   foeBase: 1.35,
-  foeGrow: 1.012,
   bossBase: 0.32,
   /** L'or d'un coffre : cette part d'une mine de son niveau. */
   goldMult: 0.3,
+  /** 🎓 L'XP d'un étage franchi, pour chaque champion présent : cette part d'une épreuve.
+   *  Mesuré (équipe de référence, niveaux 3 à 80) : 18 à 60 % de l'XP par heure d'un camp
+   *  pris en équipe ; une descente de 14 étages vaut 9 à 13 % d'un niveau. */
+  xpShare: 0.1,
 } as const;
 
 /**
  * Le réglage par niveau, bisecté pour qu'une équipe de RÉFÉRENCE (trois champions du niveau,
  * équipés) s'arrête en moyenne à l'étage 14, à tous les niveaux. `RIFT_RELIEF` ne suffit pas :
  * il est calé sur treize combats d'affilée AVEC regain de PV et vol de vie.
- * Mesuré (80 Gouffres par niveau, 3 à 100 ; étage médian) : seule 13 à 15 ; relayée par une
- * équipe à 90 % de son niveau 20 à 25 (15 au niveau 65, dont la 2ᵉ équipe perd un rang) ; à
- * 80 %, 15 à 24. Trois équipes (100, 90, 80 %) touchent le fond 0 à 35 % du temps, 86 % sous le
- * niveau 9. Une équipe de référence s'arrête d'elle-même 1 999 fois sur 2 000, sans tomber.
+ * Mesuré (80 Gouffres par niveau, 1 à 100 ; étage médian) : seule 13 à 15 ; relayée par une
+ * équipe à 90 % de son niveau 18 à 23 (15 au niveau 65, dont la 2ᵉ équipe perd un rang). Trois
+ * équipes (100, 90, 80 %) touchent le fond 0 à 23 % du temps. Une équipe de référence s'arrête d'elle-même 1 999 fois sur 2 000, sans tomber.
  */
 const GOUFFRE_RELIEF: [number, number][] = [
-  [1, 0.85],
-  [8, 0.85],
+  [1, 0.7],
+  [8, 0.7],
   [9, 1.18],
   [10, 1.18],
   [11, 1.09],
@@ -109,6 +111,16 @@ const GOUFFRE_RELIEF: [number, number][] = [
   [100, 1.15],
 ];
 
+/** Croissance de la force par étage. ⚠️ Plus raide sous le niveau 9 : la 2ᵉ et la 3ᵉ équipe y
+ *  valent la première (90 % du niveau 5, c'est encore 5), et trois équipes touchaient le fond
+ *  neuf fois sur dix. À +4 %, jamais ; quatre équipes, 4 à 80 % du temps. */
+const GOUFFRE_GROW: [number, number][] = [
+  [1, 1.04],
+  [8, 1.04],
+  [9, 1.012],
+  [100, 1.012],
+];
+
 /** Un champion au Gouffre, en route (`at` > maintenant) ou arrivé. */
 interface GouffreCamper {
   id: string;
@@ -118,6 +130,9 @@ interface GouffreCamper {
   legMs: number;
   /** ⚠️ Son combattant tel qu'il était au dernier règlement (cf. règle 2). */
   unit: SkirmishUnit;
+  /** 🎓 L'XP apprise dans cette descente, VERSÉE À SA SORTIE (`release`). ⚠️ Versée étage par
+   *  étage, elle changerait son instantané selon le nombre d'ouvertures de l'app. */
+  xp?: number;
 }
 
 /** Le dernier gardien affronté : le seul combat gardé, pour le rejeu. */
@@ -180,7 +195,7 @@ export function gouffreFoe(run: Pick<GouffreRun, 'level' | 'faction'>, floor: nu
   const boss = isGuardianFloor(floor);
   const mult =
     (boss ? GOUFFRE.bossBase : GOUFFRE.foeBase) *
-    GOUFFRE.foeGrow ** (floor - 1) *
+    interpolate(GOUFFRE_GROW, run.level) ** (floor - 1) *
     interpolate(GOUFFRE_RELIEF, run.level);
   // ⚠️ L'index 0 pour la FORCE (la rampe des failles sature à leur dernier monstre), l'étage
   // pour l'IDENTITÉ : le rejeu la relit avec le même index.
@@ -239,12 +254,27 @@ function homeAt(c: GouffreCamper, at: number): number {
   return at + Math.max(0, Math.min(c.legMs, at - (c.at - c.legMs)));
 }
 
-/** ⚠️ LE SEUL point de sortie : `posted` levé, retour à pied daté de l'événement. */
+/** Ce que `grantAdvXp` doit savoir pour borner l'XP. */
+interface XpCaps {
+  pantheonLevel: number;
+  heroLevel: number;
+}
+
+/** 🎓 L'XP d'UN étage franchi. ⚠️ Même marge que les missions (`carryMargin`) : une recrue
+ *  emmenée par deux vétérans n'apprend pas au niveau du Gouffre. */
+export const gouffreFloorXp = (level: number, advLevel: number): number =>
+  Math.max(
+    1,
+    Math.round(GOUFFRE.xpShare * trialXpBase(Math.min(level, advLevel + SKIRMISH.carryMargin))),
+  );
+
+/** ⚠️ LE SEUL point de sortie : `posted` levé, XP versée, retour à pied daté de l'événement. */
 function release(
   advs: Adventurer[],
   runId: string,
   out: readonly GouffreCamper[],
   at: number,
+  caps: XpCaps,
   hurt?: { ids: ReadonlySet<string>; ms: number },
 ): Adventurer[] {
   const byId = new Map(out.map((c) => [c.id, c]));
@@ -252,7 +282,9 @@ function release(
   return advs.map((a) => {
     const c = byId.get(a.id);
     if (!c || a.posted !== runId) return a;
-    const { posted: _p, ...rest } = a;
+    const { posted: _p, ...rest } = c.xp
+      ? grantAdvXp(a, c.xp, caps.pantheonLevel, caps.heroLevel)
+      : a;
     void _p;
     const back = homeAt(c, at);
     return {
@@ -267,24 +299,24 @@ function release(
 
 interface GouffreLoot {
   runes: number;
-  gear: GearGrade[];
   /** Sel de cendres (îles 3 et 4), Sceau de brèche ailleurs. */
   salt: number;
 }
 
 /**
  * Le lot de chaque palier. ⚠️ Payé une seule fois : c'est l'étage franchi qui fait foi.
- * Mesuré sur un cycle (10 jours + 4 d'attente) : jusqu'à l'étage 20, 5 runes (le Scriptorium à
- * trois copistes en fait 14), 2 pièces B, 1 Sel, et 0,1 à 3 % de l'or du même temps ; vidé
- * jusqu'au fond, 11 runes, 3 pièces B, 1 A et 4 Sels.
+ * Mesuré sur un cycle (10 jours + 4 d'attente) : jusqu'à l'étage 20, 7 runes (le Scriptorium à
+ * trois copistes en fait 14), 1 Sel, et 0,1 à 3 % de l'or du même temps ; vidé jusqu'au fond,
+ * 15 runes et 4 Sels. ⚠️ JAMAIS de pièce d'équipement de champion (décision de l'utilisateur) :
+ * elles ne viennent que de l'invocation. Leur place est prise par des runes.
  */
 export const GOUFFRE_LOOT: Record<number, GouffreLoot> = {
-  5: { runes: 1, gear: [], salt: 0 },
-  10: { runes: 1, gear: ['B'], salt: 0 },
-  15: { runes: 1, gear: [], salt: 1 },
-  20: { runes: 2, gear: ['B'], salt: 0 },
-  25: { runes: 2, gear: ['B'], salt: 1 },
-  30: { runes: 4, gear: ['A'], salt: 2 },
+  5: { runes: 1, salt: 0 },
+  10: { runes: 2, salt: 0 },
+  15: { runes: 1, salt: 1 },
+  20: { runes: 3, salt: 0 },
+  25: { runes: 3, salt: 1 },
+  30: { runes: 5, salt: 2 },
 };
 
 export const gouffreChestId = (runId: string, floor: number): string => `${runId}_f${floor}`;
@@ -321,7 +353,6 @@ export function gouffreChest(
     energy: 0,
     runes: loot.runes,
     ...(Object.keys(supplies).length ? { supplies } : {}),
-    ...(loot.gear.length ? { advGearGrades: [...loot.gear] } : {}),
     key: 0,
     resolvedAt: at,
     claimAt: at,
@@ -396,8 +427,13 @@ function playFloor(run0: GouffreRun, at: number): FloorOutcome {
       endPv: end,
       boss: { maxPv: foe.pv, steps: bossReplaySteps(res.log, RIFT_BOSS_STEPS) },
     };
-  if (res.win) run.floor = floor;
-  else {
+  if (res.win) {
+    run.floor = floor;
+    const ids = new Set(here.map((c) => c.id));
+    run.team = run.team.map((c) =>
+      ids.has(c.id) ? { ...c, xp: (c.xp ?? 0) + gouffreFloorXp(run.level, c.unit.level) } : c,
+    );
+  } else {
     run.attempt++;
     run.fell = { floor, at };
   }
@@ -406,7 +442,7 @@ function playFloor(run0: GouffreRun, at: number): FloorOutcome {
 
 const round4 = (v: number): number => Math.round(v * 10_000) / 10_000;
 
-export interface GouffreContext {
+export interface GouffreContext extends XpCaps {
   now: number;
   advs: Adventurer[];
   /** Durée d'infirmerie (`caravanHurtMs` × hospice). */
@@ -483,7 +519,7 @@ export function settleGouffre(g0: GouffreState, ctx: GouffreContext): GouffreSet
       if (GOUFFRE_LOOT[run.floor]) messages.push(gouffreChest(run, run.floor, at, ctx.island));
       if (run.floor < GOUFFRE.floors) continue;
       // Le fond : tout le monde rentre, le Gouffre se referme.
-      return close(g, run, advs, messages, at);
+      return close(g, run, advs, messages, at, ctx);
     }
     // 💀 Tombée : infirmerie datée de l'étage, tout le monde est libéré (les suivants en route
     // continuent : ils arriveront dans un camp vide).
@@ -492,10 +528,10 @@ export function settleGouffre(g0: GouffreState, ctx: GouffreContext): GouffreSet
     const hurt = new Set(
       spareInjured(roster, ids, fightSeed({ ...run, attempt: run.attempt - 1 }, run.floor + 1)),
     );
-    advs = release(advs, run.id, f.here, at, { ids: hurt, ms: ctx.hurtMs });
+    advs = release(advs, run.id, f.here, at, ctx, { ids: hurt, ms: ctx.hurtMs });
     run = { ...run, team: run.team.filter((c) => !ids.includes(c.id)) };
   }
-  if (ctx.now >= run.expiresAt) return close(g, run, advs, messages, run.expiresAt);
+  if (ctx.now >= run.expiresAt) return close(g, run, advs, messages, run.expiresAt, ctx);
   if (changed) g = { ...g, run, best: Math.max(g.best, run.floor) };
   return { g, advs, messages };
 }
@@ -506,6 +542,7 @@ function close(
   advs: Adventurer[],
   messages: ExpeditionMessage[],
   at: number,
+  caps: XpCaps,
 ): GouffreSettled {
   const { run: _r, ...rest } = g;
   void _r;
@@ -516,7 +553,7 @@ function close(
       lastFaction: run.faction,
       nextAt: nextGouffreAt(run),
     },
-    advs: release(advs, run.id, run.team, at),
+    advs: release(advs, run.id, run.team, at, caps),
     messages,
   };
 }
@@ -551,8 +588,11 @@ export function changeGouffreTeam(
   out: readonly string[],
   add: readonly { adv: Adventurer; legMs: number }[],
   kit: EscortKit,
-  now: number,
+  { now, ...caps }: XpCaps & { now: number },
 ): { run: GouffreRun; advs: Adventurer[] } {
+  // Une relève part : la dernière défaite n'est plus la nouvelle du jour.
+  const { fell: _f, ...rest } = run;
+  void _f;
   const leaving = run.team.filter((c) => out.includes(c.id));
   const marching = gouffreStatus(run, now) === 'marching';
   const joining: GouffreCamper[] = add.map((x) => ({
@@ -564,12 +604,12 @@ export function changeGouffreTeam(
   const byId = new Map(joining.map((c) => [c.id, c]));
   return {
     run: {
-      ...run,
+      ...(joining.length ? rest : run),
       team: [...run.team.filter((c) => !out.includes(c.id)), ...joining],
       // L'équipe était arrêtée : le temps d'attente ne se rattrape pas en étages.
       ...(marching ? {} : { clock: Math.max(run.clock, now) }),
     },
-    advs: release(advs, run.id, leaving, now).map((a) => {
+    advs: release(advs, run.id, leaving, now, caps).map((a) => {
       const c = byId.get(a.id);
       return c ? { ...a, posted: run.id, busyUntil: c.at } : a;
     }),
@@ -635,7 +675,9 @@ export interface GouffreTick {
 
 /**
  * 🕳️ LE TICK DU GOUFFRE : régler, rafraîchir, faire apparaître. ⚠️ Un générateur À PART (id et
- * numéro), jamais `SPAWN_TABLE` ni `spawnCount` : la carte de chacun reste celle d'avant.
+ * numéro), jamais `SPAWN_TABLE` ni `spawnCount` : mêmes apparitions de lieux (id et type)
+ * qu'avant. Leur PLACE, elle, peut changer : `drawSite` les écarte du Gouffre, et chaque essai de
+ * plus consomme le tirage de ce lieu (donc aussi son niveau).
  * Rend les mêmes références si rien ne change.
  */
 export function tickGouffre(
@@ -653,7 +695,14 @@ export function tickGouffre(
     return { map, advs: ctx.advs, messages: [] };
   const g0: GouffreState = a.gouffre ?? { n: 0, nextAt: ctx.now, best: 0 };
   const settled = settleGouffre(g0, { ...ctx, island: a.island });
-  let g = refreshGouffre(settled.g, settled.advs, kit);
+  let { advs } = settled;
+  let g = refreshGouffre(settled.g, advs, kit);
+  if (map.crossing && ctx0.now >= map.crossing.arriveAt && g.run?.team.length) {
+    // Ils débarquent avec le héros : leur XP d'abord, et aucun chemin de retour (`legMs` 0).
+    const team = g.run.team.map((c) => ({ ...c, at: Math.min(c.at, ctx.now), legMs: 0 }));
+    advs = release(advs, g.run.id, team, ctx.now, ctx);
+    g = { ...g, run: { ...g.run, team: [] } };
+  }
   while (!g.run && ctx.now >= g.nextAt) {
     const run = spawnRun(map, g, playerLevel);
     // ⏳ Passé et disparu pendant l'absence : on compte, on ne le montre pas.
@@ -664,7 +713,7 @@ export function tickGouffre(
   }
   return {
     map: g === a.gouffre ? map : { ...map, archipel: { ...a, gouffre: g } },
-    advs: settled.advs,
+    advs,
     messages: settled.messages,
   };
 }

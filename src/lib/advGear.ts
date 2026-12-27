@@ -366,10 +366,8 @@ export function makeAdvGear(opts: {
 }
 
 /**
- * 🎰 LA PIÈCE D'UN TIRAGE B — la source d'équipement de champion (v0.1012, décision de
+ * 🎰 LA PIÈCE D'UN TIRAGE B — la SEULE source d'équipement de champion (v0.1012, décision de
  * l'utilisateur : « les items de champions ne peuvent venir QUE du tirage gacha »).
- * 🕳️ UNE exception depuis la v1.444.0 : les coffres du Gouffre (`gouffre.ts`) en donnent 1 à 4
- * par cycle de deux semaines, tirées par CETTE fonction, à la lettre annoncée par le coffre.
  *
  * - 🧩 LES TROUS D'ABORD (v1.106.11, décision de l'utilisateur : « que les champions soient
  *   tous équipés », tirage FORCÉ) : tant qu'un champion a un emplacement vide que rien

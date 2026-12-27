@@ -1021,6 +1021,16 @@
         "copies": 1,
         "level": 1,
         "xp": 0
+      },
+      {
+        "id": "smoke-adv-2",
+        "name": "Fila",
+        "seed": 13,
+        "path": [],
+        "championId": "fila",
+        "copies": 1,
+        "level": 1,
+        "xp": 0
       }
     ]
   }

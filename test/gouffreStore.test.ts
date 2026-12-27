@@ -10,7 +10,7 @@ import { createMap } from '@/lib/expedition';
 import { archipelOn } from '@/lib/archipelago';
 import { refAdvGear, refChampionAdv } from '@/lib/caravan';
 import { normalizeCharacterRow, type CharacterRow } from '@/lib/characterRow';
-import type { Adventurer } from '@/lib/adventurers';
+import { advTotalXp, type Adventurer } from '@/lib/adventurers';
 
 const H = 3600_000;
 const T0 = Date.UTC(2026, 11, 1, 8);
@@ -36,6 +36,7 @@ afterEach(() => {
 });
 
 async function setup(extra: object = {}) {
+  const PANTHEON = { typeId: 'pantheon', level: 10, slot: 0, collectedAt: 0 };
   setActivePinia(createPinia());
   const { useCharacterStore } = await import('@/stores/character');
   const char = useCharacterStore();
@@ -47,7 +48,7 @@ async function setup(extra: object = {}) {
     createMap(42, T0, 30, 3, undefined, archipelOn(3)),
     30,
     { advGear: [] },
-    { now: T0, advs, hurtMs: 0 },
+    { now: T0, advs, hurtMs: 0, pantheonLevel: 40, heroLevel: 40 },
   ).map;
   (char as unknown as { row: unknown }).row = normalizeCharacterRow({
     user_id: 'u1',
@@ -59,7 +60,7 @@ async function setup(extra: object = {}) {
     gacha_tickets: 0,
     inventory: [],
     messages: [],
-    buildings: [],
+    buildings: [PANTHEON],
     adventurers: advs,
     adv_gear: { stock: refAdvGear(30) },
     expedition_map: map,
@@ -127,21 +128,50 @@ describe('🕳️ le Gouffre dans le store', { timeout: 60000 }, () => {
     expect(Object.keys(sent[1]!)).toEqual(expect.arrayContaining(['expedition_map', 'messages']));
   });
 
-  it('🗡️ le coffre crédite ses pièces UNE fois, à la lettre annoncée, et dit lesquelles', async () => {
+  it('🎁 le coffre se crédite UNE fois, sans aucune pièce de champion', async () => {
     const chest = gouffreChest({ id: 'gouffre_42_0', level: 30 }, 30, T0 - 1, 3);
     const { char } = await setup({ messages: [chest] });
-    const before = char.row!.adv_gear!.stock!.length;
+    const stock = char.row!.adv_gear!.stock!.length;
     const runes = char.row!.runes.runes;
-    const r = await char.expeClaim('u1', chest.id, T0);
-    expect(r?.text).toContain('Dans le coffre');
-    const stock = char.row!.adv_gear!.stock!;
-    expect(stock).toHaveLength(before + 1);
-    expect(stock.at(-1)!.grade).toBe('A');
-    expect(char.row!.runes.runes).toBe(runes + 4);
+    expect(await char.expeClaim('u1', chest.id, T0)).toBeTruthy();
+    expect(char.row!.adv_gear!.stock!).toHaveLength(stock);
+    expect(char.row!.runes.runes).toBe(runes + 5);
     expect(char.row!.supplies.sel).toBe(2);
     expect(char.row!.gold).toBe(chest.gold);
     expect(await char.expeClaim('u1', chest.id, T0)).toBeNull();
-    expect(char.row!.adv_gear!.stock!).toHaveLength(before + 1);
+    expect(char.row!.runes.runes).toBe(runes + 5);
+  });
+
+  it('⚠️ expiration : le tick libère les champions en base, XP comprise', async () => {
+    const { char, run, advance } = await setup();
+    await char.gouffreTeam('u1', [], ['c0', 'c1', 'c2'], T0);
+    const before = char.row!.adventurers.map(advTotalXp);
+    const now = run().expiresAt + H;
+    advance(now);
+    await char.expeSyncMap('u1', now, 30);
+    expect(char.row!.expedition_map!.archipel!.gouffre!.run).toBeUndefined();
+    const wrote = sent.at(-1)!.adventurers as Adventurer[];
+    expect(wrote.map((a) => a.posted)).toEqual(Array(6).fill(undefined));
+    expect(advTotalXp(wrote[0]!)).toBeGreaterThan(before[0]!);
+    expect(advTotalXp(wrote[3]!)).toBe(before[3]!);
+  });
+
+  it('⚠️ chute : le tick écrit les champions libérés et blessés', async () => {
+    const { char, run, advance } = await setup();
+    await char.gouffreTeam('u1', [], ['c0', 'c1', 'c2'], T0);
+    const map = char.row!.expedition_map!;
+    (char as unknown as { row: unknown }).row = {
+      ...char.row!,
+      expedition_map: withGouffre(map, { ...run(), level: 95 }),
+    };
+    const now = run().team[0]!.at + H;
+    advance(now);
+    await char.expeSyncMap('u1', now, 30);
+    expect(run().fell?.floor).toBe(1);
+    expect(run().team).toEqual([]);
+    const wrote = sent.at(-1)!.adventurers as Adventurer[];
+    expect(wrote.every((a) => a.posted === undefined)).toBe(true);
+    expect(wrote.some((a) => (a.hurtUntil ?? 0) > now)).toBe(true);
   });
 
   it('⛵ ⚠️ app fermée pendant la traversée : la descente s’arrête au débarquement', async () => {

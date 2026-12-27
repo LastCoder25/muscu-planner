@@ -40,21 +40,29 @@
             <span>/ {{ GOUFFRE.floors }} étages franchis</span>
           </div>
           <div class="gf-chests">
-            <div
+            <button
               v-for="c in chests"
               :key="c.floor"
+              type="button"
               class="gf-chest"
-              :class="{ done: c.done, next: c.next }"
-              :aria-label="`Étage ${c.floor} : ${c.label}${c.done ? ', gagné' : ''}`"
+              :class="{ done: c.done, next: c.next, on: c === shown }"
+              :aria-pressed="c === shown"
+              :aria-label="`Coffre de l’étage ${c.floor} : ${c.label}${c.done ? ', gagné' : ''}`"
+              data-test="gf-chest"
+              @click="chestFloor = c.floor"
             >
               <span class="gf-chest-f">{{ c.done ? '✓' : c.floor }}</span>
               <span class="gf-chest-l">
-                <span v-for="p in c.pills" :key="p.emoji" :title="p.name"
+                <span v-for="p in c.pills.filter((x) => x.emoji !== '🪙')" :key="p.emoji"
                   >{{ p.emoji }}{{ p.n }}</span
                 >
               </span>
-            </div>
+            </button>
           </div>
+          <p v-if="shown" class="gf-lot" data-test="gf-lot">
+            <b>Coffre de l’étage {{ shown.floor }}</b> : {{ shown.label }}.
+            {{ shown.where }}
+          </p>
           <p class="gf-hint">
             Un étage par heure, un gardien et un coffre tous les 5 étages. Chaque coffre se gagne
             une seule fois.
@@ -79,7 +87,9 @@
               >
                 <ChampionPortrait :champion-id="m.championId">{{ m.emoji }}</ChampionPortrait>
                 <span class="gf-mate-b">
-                  <span class="gf-mate-n">{{ m.name }}</span>
+                  <span class="gf-mate-n"
+                    >{{ m.name }} <small v-if="m.xp">+{{ m.xp }} XP</small></span
+                  >
                   <span class="gf-pv" :class="{ low: m.spent }"
                     ><i :style="{ width: m.pct + '%' }" /><u :style="{ left: stopPct + '%' }"
                   /></span>
@@ -114,7 +124,8 @@
           </h3>
           <p class="gf-hint">
             Les PV perdus ici ne remontent pas tant que ce Gouffre est ouvert. Ailleurs, le champion
-            est en pleine forme.
+            est en pleine forme. Chaque étage franchi lui apprend un peu : son XP est comptée à son
+            retour.
           </p>
           <div v-if="pool.length" class="gf-pick">
             <AdvPickTile
@@ -152,7 +163,12 @@ import { computed, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import AdvPickTile from '@/components/AdvPickTile.vue';
 import ChampionPortrait from '@/components/ChampionPortrait.vue';
-import { ADV_UNAVAILABLE_LABEL, advUnavailableReason, type Adventurer } from '@/lib/adventurers';
+import {
+  ADV_UNAVAILABLE_LABEL,
+  advUnavailableReason,
+  advXpCapped,
+  type Adventurer,
+} from '@/lib/adventurers';
 import { characterRank } from '@/lib/characterRank';
 import { formatDuration } from '@/lib/duration';
 import { haulPills, type PartyResult } from '@/lib/expedition';
@@ -160,6 +176,7 @@ import {
   GOUFFRE,
   GOUFFRE_LOOT,
   gouffreChest,
+  gouffreChestId,
   gouffreReplay,
   gouffreSpent,
   gouffreStatus,
@@ -193,6 +210,7 @@ const busy = ref(false);
 // ⚠️ Deux sources, pas un tableau rendu par une fonction : celui-ci est neuf à chaque tick de la
 // carte, et la sélection en cours s'effaçait toute seule.
 watch([() => props.modelValue, () => run.value?.id], () => {
+  chestFloor.value = null;
   out.value = [];
   add.value = [];
 });
@@ -205,16 +223,29 @@ const chests = computed(() => {
   return floors.map((floor) => {
     const pills = haulPills(
       gouffreChest(r, floor, 0, char.row?.expedition_map?.archipel?.island ?? 0),
-    ).filter((p) => p.emoji !== '🪙');
+    );
+    const box = char.row?.messages?.find((m) => m.id === gouffreChestId(r.id, floor));
     return {
+      where:
+        floor > r.floor
+          ? 'Il arrivera dans ta boîte 📬.'
+          : box && !box.claimed
+            ? 'Gagné : récupère-le dans ta boîte 📬.'
+            : 'Gagné et récupéré.',
       floor,
       pills,
-      label: pills.map((p) => `${p.n} ${p.name}`).join(', '),
+      label: pills.map((p) => `${p.emoji} ${p.name} × ${p.n.toLocaleString('fr-FR')}`).join(', '),
       done: floor <= r.floor,
       next: floor === next,
     };
   });
 });
+
+/** Le coffre dont on lit le lot : celui qu'on touche, sinon le prochain. */
+const chestFloor = ref<number | null>(null);
+const shown = computed(
+  () => chests.value.find((c) => c.floor === chestFloor.value) ?? chests.value.find((c) => c.next),
+);
 
 const byId = computed(() => new Map(char.advList.map((a) => [a.id, a])));
 /** L'usure en %, jamais arrondie AU seuil quand elle est dessous (35 % affichés et « épuisé »). */
@@ -231,6 +262,8 @@ const team = computed(() =>
       championId: a?.championId,
       spent,
       pct,
+      // Au maximum de ce qu'il peut apprendre, on ne lui promet rien.
+      xp: a && !advXpCapped(a, char.heroLevel) ? (c.xp ?? 0) : 0,
       note:
         c.at > props.now
           ? `🥾 arrive dans ${formatDuration(c.at - props.now)}`
@@ -263,7 +296,9 @@ const statusLine = computed(() => {
   }
   return r.fell
     ? `💀 Ton équipe est tombée à l’étage ${r.fell.floor}. Les étages franchis restent acquis.`
-    : 'Personne n’est descendu. Envoie une équipe.';
+    : r.floor
+      ? `Plus personne en bas. ${r.floor > 1 ? `Les ${r.floor} étages franchis restent acquis` : 'L’étage franchi reste acquis'} : envoie une équipe.`
+      : 'Personne n’est descendu. Envoie une équipe.';
 });
 
 /** Les champions à proposer : les prêts d'abord, les plus forts en tête ; ceux d'une autre île
@@ -445,6 +480,12 @@ async function go() {
   padding: 6px 2px;
   border: 1px solid var(--line);
   border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  &.on {
+    background: var(--bg);
+  }
   &.next {
     border-color: var(--accent);
   }
@@ -466,6 +507,10 @@ async function go() {
   align-items: center;
   font-size: 12px;
   line-height: 1.4;
+}
+.gf-lot {
+  margin: 0 0 6px;
+  font-size: 13px;
 }
 .gf-hint {
   margin: 0 0 8px;
@@ -532,6 +577,9 @@ async function go() {
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.gf-mate-n small {
+  color: var(--accent);
 }
 .gf-mate-s {
   grid-row: 1;

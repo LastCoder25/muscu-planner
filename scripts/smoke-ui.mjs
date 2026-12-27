@@ -187,6 +187,16 @@ const ECRANS = [
       // 📍 Un lieu de la carte ouvre sa fiche.
       // 🎲 L'événement à choix du moment (avant tout autre panneau).
       { nom: 'evenement', clic: '[data-test="map-event"]', attendu: '.ev' },
+      // 🕳️ La fiche du Gouffre : le compte de test a trois champions, il s'ouvre à la première
+      // visite et dure dix jours. Facultatif : il est ensuite absent 3 à 5 jours (relancer le
+      // seed). ⚠️ On n'y envoie personne.
+      {
+        nom: 'gouffre',
+        facultatif: true,
+        clic: '[data-test="gouffre-btn"]',
+        attendu: '.gf .gf-lot',
+        escape: true,
+      },
       { nom: 'fiche', clic: '.poi:not(.dim)', attendu: '.poi-card', escape: true },
       // 🏠 La base, comme un lieu fixe : toucher la ville montre qui y est.
       { nom: 'base', clic: '.town', attendu: '.bgs', escape: true },
@@ -279,14 +289,6 @@ const ECRANS = [
         facultatif: true,
         clic: '.xp-plan .pt-open',
         attendu: '.poi-card ~ * .car-adv.on, body:has(.poi-card) .car-adv.on',
-      },
-      // 🕳️ La fiche du Gouffre. Facultatif : il est de passage. ⚠️ On n'y envoie personne.
-      {
-        nom: 'gouffre',
-        facultatif: true,
-        clic: '[data-test="gouffre-btn"]',
-        attendu: '.gf .gf-chests',
-        ferme: '.gf .gf-x',
       },
       // 🏠 Le rond tout à gauche mène à la base de l'île 1 (l'onglet Base de l'Aventure).
       // ⚠️ En DERNIER : il quitte la carte.

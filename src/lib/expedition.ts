@@ -24,7 +24,6 @@ import { labyKeyPriceAt } from '../data/labyrinths';
 import { islandSpan, islandVia, islandView, onIsland, LAND_MARGIN } from './islandShape';
 import { RETENTION } from './privacy';
 import type { GouffreState } from './gouffre';
-import { GEAR_GRADES, type GearGrade } from '../data/champions';
 
 /** 🔱 Des sceaux d'ascension tombés quelque part : leur famille (champion / objet), leur
  *  RANG (index de `CHARACTER_RANKS`) et leur nombre. Défini ICI (le module de la carte)
@@ -1309,9 +1308,6 @@ export interface ExpeditionMessage {
   supplies?: SupplyStock; // 🎒 consommables trouvés (crédités à l'encaissement)
   runes?: number | readonly RuneTier[]; // 🪬 runes multicolores (tableau = legacy, `runeCount`)
   tickets?: number; // 🎟️ tickets d'invocation (coffres gagnés par le sport, v0.992)
-  /** 🗡️ Pièces d'équipement de champion (coffre du Gouffre) : leur LETTRE seulement. La pièce
-   *  est tirée À L'ENCAISSEMENT, guidée par les trous du vivier de ce moment-là. */
-  advGearGrades?: GearGrade[];
   itemName?: string; // legacy : nom seul (anciens messages) — repli d'affichage
   item?: Omit<Item, 'id'>; // objet gagné COMPLET (rareté/effet/niveau) → détail dans la boîte
   itemCount?: number; // ARÈNE : nombre total d'objets ramenés (> 1) — le reste va au sac
@@ -1510,7 +1506,6 @@ export function haulPills(o: {
   seals?: SealDrop;
   supplies?: SupplyStock;
   runes?: number | readonly RuneTier[];
-  advGearGrades?: readonly GearGrade[];
 }): HaulPill[] {
   // 🎒 Les consommables à la suite : un par type, dans l'ordre du catalogue.
   const supplies = SUPPLY_IDS.filter((id) => (o.supplies?.[id] ?? 0) > 0).map(
@@ -1544,13 +1539,6 @@ export function haulPills(o: {
       runeCount(o.runes) > 0
         ? [{ emoji: '🪬', n: runeCount(o.runes), name: 'Runes multicolores' }]
         : [],
-    )
-    .concat(
-      GEAR_GRADES.map((g) => ({
-        emoji: '🗡️',
-        n: (o.advGearGrades ?? []).filter((x) => x === g).length,
-        name: `Pièce de champion ${g}`,
-      })).filter((x) => x.n > 0),
     );
 }
 

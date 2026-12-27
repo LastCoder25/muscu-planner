@@ -132,8 +132,6 @@ case par case). Celui de la carte doit apporter autre chose, sinon c'est un doub
 - **Paliers payés une seule fois** : un coffre tous les 5 étages, un lot spécial au plus profond. Aucun
   étage refaisable.
 
-**Appliqué en v1.444.0** : « le Gouffre ». Règles, calage mesuré et butin dans
-`docs/domaines/carte-expeditions.md`. ⚠️ Au passage, ses coffres donnent des pièces d'équipement de
-champion : jusque-là, elles ne venaient que de l'invocation.
-
-**Reste à trancher** : donner ou non un peu d'XP de champion par étage franchi (aucune aujourd'hui).
+**Appliqué en v1.445.0** : « le Gouffre ». Règles, calage mesuré, butin et XP dans
+`docs/domaines/carte-expeditions.md`. Pas de pièces d'équipement de champion dans ses coffres
+(invocation seulement), un peu d'XP par étage franchi.

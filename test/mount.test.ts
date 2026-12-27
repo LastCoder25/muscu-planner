@@ -6806,7 +6806,10 @@ describe('🕳️ la fiche du Gouffre', () => {
       name: `Champion ${i}`,
     }));
     const kit = { advGear: [] };
-    const at = (now: number, roster: typeof advs) => ({ now, advs: roster, hurtMs: 0 });
+    const at = (now: number, roster: typeof advs) => ({
+      now,
+      advs: roster,
+      hurtMs: 0, pantheonLevel: 40, heroLevel: 40 });
     const t = tickGouffre(createMap(42, T0, 30, 3, undefined, archipelOn(3)), 30, kit, at(T0, advs));
     const sent = changeGouffreTeam(
       t.map.archipel!.gouffre!.run!,
@@ -6814,7 +6817,7 @@ describe('🕳️ la fiche du Gouffre', () => {
       [],
       t.advs.slice(0, 3).map((adv) => ({ adv, legMs: 0 })),
       kit,
-      T0,
+      at(T0, advs),
     );
     const now = T0 + hours * H;
     const end = tickGouffre(withGouffre(t.map, sent.run), 30, kit, at(now, sent.advs as typeof advs));
@@ -6865,6 +6868,33 @@ describe('🕳️ la fiche du Gouffre', () => {
     );
     expect(err).toBeNull();
     expect(out).toContain('rentre');
+  });
+
+  it('🎁 un coffre touché dit son lot en toutes lettres ; un rappel n’est pas « personne n’est descendu »', async () => {
+    const { default: GouffreSheet } = await import('@/components/GouffreSheet.vue');
+    const { withGouffre } = await import('@/lib/gouffre');
+    const { nextTick: tick } = await import('vue');
+    const { now, row } = await camp(8);
+    const run = { ...row.expedition_map.archipel!.gouffre!.run!, team: [] };
+    const recalled = { ...row, expedition_map: withGouffre(row.expedition_map, run) };
+    const err = await mountIt(
+      GouffreSheet,
+      { modelValue: true, now },
+      recalled,
+      undefined,
+      '/',
+      undefined,
+      async (host) => {
+        const txt = (k: string) => host.querySelector(`[data-test="${k}"]`)!.textContent!;
+        expect(txt('gf-status')).toContain('Les 8 étages franchis restent acquis');
+        expect(txt('gf-lot')).toMatch(/étage 10.*Or × \d/);
+        expect(txt('gf-lot')).toContain('boîte 📬');
+        host.querySelectorAll<HTMLButtonElement>('[data-test="gf-chest"]')[2]!.click();
+        await tick();
+        expect(txt('gf-lot')).toMatch(/étage 15.*Sel de cendres × 1.*Runes multicolores × 1/);
+      },
+    );
+    expect(err).toBeNull();
   });
 
   it('le rejeu d’un gardien dit l’étage et part des PV d’entrée', async () => {
