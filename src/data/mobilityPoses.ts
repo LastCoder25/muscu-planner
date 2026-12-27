@@ -15,6 +15,7 @@ export interface PoseView {
 export interface MobilityPose {
   label: string;
   propLabel?: string;
+  helpLabel?: string;
   views: readonly PoseView[];
 }
 
@@ -95,6 +96,15 @@ function top(
   const at = (side: number, front: number): Point => [60 + side, 64 - front];
   const nose = line(at(-3, 8), at(0, 14), at(3, 8));
   return f([60, 64], [line(at(-20, 0), at(20, 0)), nose, ...arms(at)], [seat, backrest], loads);
+}
+/** Une vue de dessus avec le bras qui aide à part. */
+function helped(
+  help: (at: (side: number, front: number) => Point) => string,
+  arms: (at: (side: number, front: number) => Point) => readonly string[],
+  loads: readonly string[],
+): Frame {
+  const at = (side: number, front: number): Point => [60 + side, 64 - front];
+  return { ...top(arms, loads), helps: [help(at)] };
 }
 const reach = (at: (side: number, front: number) => Point) => [
   line(at(-20, 0), at(0, 36)),
@@ -222,26 +232,48 @@ function anklecircle(l: MobilityLevel): MobilityPose {
 }
 
 // ── Hanches, à genoux ou debout ──
+/** De face : le genou posé à gauche, le buste penché de l'autre côté. */
+function hipflexorLean(): PoseView {
+  const legs = ['M54 80L66 80', 'M54 80L46 113', 'M66 80L82 94L80 120L92 120'];
+  const still = f(
+    [60, 30],
+    ['M60 46L60 80', 'M46 50L74 50', 'M46 50L40 66L54 80', 'M74 50L80 66L66 80', ...legs],
+    [cushion(36, 6)],
+  );
+  const lean = f(
+    [76, 37],
+    ['M70 52L60 80', 'M57 47L83 57', 'M57 47L42 66L54 80', 'M83 57L86 72L66 80', ...legs],
+    [cushion(36, 6)],
+    [arrow([60, 14], [98, 32], [90, 8])],
+  );
+  return one('Vu de face : buste penché à l’opposé du genou posé', [still, lean]);
+}
 function hipflexor(l: MobilityLevel): MobilityPose {
   const high = pick(l, [8, 4, 4]);
   const knee: Point = [46, 120 - high];
   const fx = pick(l, [78, 82, 94]);
-  const pose = (hip: number, lean: number, done: boolean) =>
+  const pose = (hip: number, done: boolean) =>
     f(
-      [hip - lean, 40],
+      [hip, 40],
       [
-        line([hip - lean * 0.8, 54], [hip, 84]),
+        line([hip, 54], [hip, 84]),
         line([hip, 84], knee, [20, 119]),
         line([hip, 84], [fx, 90], [fx, 119], [fx + 10, 120]),
-        line([hip - lean * 0.8, 58], [hip + 12, 76], [fx - 8, 88]),
+        line([hip, 58], [hip + 12, 76], [fx - 8, 88]),
       ],
       [cushion(36, high)],
       done ? [arrow([hip - 4, 100], [hip + 16, 100])] : [],
     );
   return {
-    label: 'un genou sur un coussin, avancer le bassin',
+    label:
+      l === 3
+        ? 'un genou sur un coussin, avancer le bassin et pencher le buste à l’opposé'
+        : 'un genou sur un coussin, avancer le bassin',
     propLabel: 'Le coussin',
-    views: [side([pose(48, 0, false), pose(pick(l, [53, 60, 70]), pick(l, [0, 0, 12]), true)])],
+    views: [
+      side([pose(48, false), pose(pick(l, [53, 60, 70]), true)]),
+      ...(l === 3 ? [hipflexorLean()] : []),
+    ],
   };
 }
 function hipfront(l: MobilityLevel): MobilityPose {
@@ -262,7 +294,11 @@ function hipfront(l: MobilityLevel): MobilityPose {
     );
   };
   return {
-    label: 'petite fente debout, une main sur l’appui',
+    label: pick(l, [
+      'petite fente debout, petit pas, une main sur l’appui',
+      'fente debout, une main sur l’appui',
+      'fente debout, grand pas, une main sur l’appui',
+    ]),
     views: [side([pose(pick(l, [72, 73, 76]), false), pose(pick(l, [75, 82, 94]), true)])],
   };
 }
@@ -742,7 +778,8 @@ function twist(l: MobilityLevel): MobilityPose {
 
 // ── Épaules, poitrine, nuque ──
 function armcircle(l: MobilityLevel): MobilityPose {
-  const r = pick(l, [5, 10, 15]);
+  const r = pick(l, [5, 9, 20]);
+  const cx = l === 3 ? 22 : 18;
   const out = ['M46 50L30 50L18 50', 'M74 50L90 50L102 50'];
   return {
     label: pick(l, [
@@ -751,7 +788,7 @@ function armcircle(l: MobilityLevel): MobilityPose {
       'assis, les plus grands cercles possibles',
     ]),
     propLabel: 'La chaise',
-    views: [front([seated(out), seated(out, [loop(18, 50, r), loop(102, 50, r)])])],
+    views: [front([seated(out), seated(out, [loop(cx, 50, r), loop(120 - cx, 50, r)])])],
   };
 }
 function doorway(l: MobilityLevel): MobilityPose {
@@ -815,12 +852,17 @@ function crossarm(l: MobilityLevel): MobilityPose {
         ? 'assis, un bras devant la poitrine, coude un peu plié'
         : 'assis, un bras tendu devant la poitrine',
     propLabel: 'La chaise',
+    helpLabel: 'L’autre bras, qui ramène',
     views: [
-      front([seated(lap), seated([across, help], [arrow([44, 26], [20, 34], [28, 24])])]),
+      front([
+        seated(lap),
+        { ...seated([across], [arrow([44, 26], [20, 34], [28, 24])]), helps: [help] },
+      ]),
       // Vu de dessus, on distingue le bras étiré (devant) de celui qui le ramène (crochet).
       above([
         top((at) => [line(at(-20, 0), at(-12, 18)), line(at(20, 0), at(12, 18))]),
-        top(
+        helped(
+          (at) => line(at(-20, 0), at(-34, 8), at(-16, 27)),
           (at) => [
             line(
               at(20, 0),
@@ -833,7 +875,6 @@ function crossarm(l: MobilityLevel): MobilityPose {
               ),
               at(-36, 22 - l),
             ),
-            line(at(-20, 0), at(-34, 8), at(-16, 27)),
           ],
           [arrow([38, 16], [38, 32])],
         ),

@@ -11,6 +11,8 @@ export interface Frame {
   body: readonly string[];
   props: readonly string[];
   loads: readonly string[];
+  /** Le membre qui aide, d’une autre teinte que le corps. */
+  helps?: readonly string[];
 }
 export interface Pose {
   label: string;

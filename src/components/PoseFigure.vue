@@ -24,6 +24,7 @@
           <path v-for="(l, k) in f.body" :key="'b' + k" class="rff-body" :d="l" />
           <path class="rff-body" :d="neck(f)" />
           <circle class="rff-head" :cx="f.head[0]" :cy="f.head[1]" r="9" />
+          <path v-for="(l, k) in f.helps ?? []" :key="'h' + k" class="rff-help" :d="l" />
           <path
             v-for="(l, k) in f.loads"
             :key="'w' + k"
@@ -48,6 +49,7 @@ const props = defineProps<{
   label: string;
   loadLabel: string;
   propLabel?: string;
+  helpLabel?: string;
   prefix: string;
   mini?: boolean;
 }>();
@@ -57,6 +59,9 @@ const legend = computed(() => {
   const frames = props.views.flatMap((v) => v.frames);
   return [
     { kind: 'body', label: 'Vous' },
+    ...(frames.some((f) => f.helps?.length)
+      ? [{ kind: 'help', label: props.helpLabel ?? 'Le membre qui aide' }]
+      : []),
     ...(frames.some((f) => f.loads.length) ? [{ kind: 'load', label: props.loadLabel }] : []),
     ...(frames.some((f) => f.props.length)
       ? [{ kind: 'prop', label: props.propLabel ?? 'L’appui' }]
@@ -72,6 +77,7 @@ const neck = (f: Frame) =>
 .rff {
   --rff-load: var(--accent);
   --rff-prop: #4f9fe0;
+  --rff-help: #7bc86c;
   display: grid;
   gap: 8px;
   margin: 0 0 14px;
@@ -99,6 +105,9 @@ const neck = (f: Frame) =>
   }
   &.d-load {
     background: var(--rff-load);
+  }
+  &.d-help {
+    background: var(--rff-help);
   }
   &.d-prop {
     background: var(--rff-prop);
@@ -163,6 +172,10 @@ svg {
 }
 .rff-head {
   fill: var(--text);
+}
+.rff-help {
+  stroke: var(--rff-help);
+  stroke-width: 6;
 }
 .rff-load {
   stroke: var(--rff-load);

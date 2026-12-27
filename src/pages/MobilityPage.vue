@@ -82,6 +82,7 @@
               :views="pose!.views"
               :label="pose!.label"
               :prop-label="pose!.propLabel"
+              :help-label="pose!.helpLabel"
               load-label="Le mouvement"
               prefix="mob"
               data-test="mob-drawing"

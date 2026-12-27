@@ -122,7 +122,6 @@ export const MOBILITY_MOVES = {
       'Fesse serrée et bassin avancé 30 secondes, sans gêne dans le dos.',
     ],
     side: true,
-    photoLevels: [],
   },
   hamstring: {
     name: 'Jambe vers le plafond, allongé',
@@ -174,6 +173,7 @@ export const MOBILITY_MOVES = {
     },
     goals: ['Vous attrapez la cheville sans serviette.', 'Le talon touche la fesse sans cambrer.'],
     side: true,
+    photoLevels: [],
   },
   glute: {
     name: 'Cheville sur le genou, allongé',
@@ -420,7 +420,6 @@ export const MOBILITY_MOVES = {
       'Le bassin bouge sans que les épaules suivent.',
       'La bascule est ample et fluide pendant 30 secondes.',
     ],
-    photos: 2,
   },
   seatedham: {
     name: 'Jambe tendue, assis sur une chaise',
@@ -601,7 +600,6 @@ export const MOBILITY_MOVES = {
       'Les paumes restent à plat sur la table sans douleur.',
       'Les paumes restent au sol quand vous reculez, 30 secondes.',
     ],
-    photoLevels: [2, 3],
   },
   neck: {
     name: 'Oreille vers l’épaule',
@@ -652,7 +650,7 @@ export const MOBILITY_MOVES = {
     ],
     side: true,
     photos: 2,
-    photoLevels: [2, 3],
+    photoLevels: [],
   },
   armcircle: {
     name: 'Grands cercles de bras',
@@ -703,6 +701,7 @@ export const MOBILITY_MOVES = {
     ],
     side: true,
     photos: 2,
+    photoLevels: [],
   },
   twist: {
     name: 'Tourner le buste',

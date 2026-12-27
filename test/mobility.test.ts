@@ -133,10 +133,44 @@ describe('Défi mobilité : le contenu', () => {
     for (const n of [1, 2, 3] as const)
       expect(images('seatedham', n)).toEqual({ srcs: [], exact: false });
   });
+  it('les cases « photo fidèle » sont celles vérifiées à l’œil, et elles seules', () => {
+    // Liste figée : ajouter une case demande de regarder l'image en face de sa consigne.
+    const faithful = KEYS.flatMap((k) =>
+      ([1, 2, 3] as const).filter((n) => mobilityImages(k, n).exact).map((n) => `${k} ${n}`),
+    );
+    expect(faithful.sort()).toEqual([
+      'anklecircle 1',
+      'anklecircle 2',
+      'bridge 2',
+      'bridge 3',
+      'calf 2',
+      'catcow 2',
+      'catcow 3',
+      'glute 2',
+      'hamstring 2',
+      'hipcircle 3',
+      'hipflexor 2',
+      'openbook 2',
+      'pelvis 2',
+      'squat 1',
+      'toetouch 3',
+      'wallslide 2',
+      'wrist 2',
+    ]);
+  });
+  it('aucune image inutilisée ni manquante dans public/mobility', () => {
+    const used = new Set(
+      KEYS.flatMap((k) => ([1, 2, 3] as const).flatMap((n) => mobilityImages(k, n).srcs)),
+    );
+    expect(readdirSync('public/mobility').sort()).toEqual(
+      [...used].map((s) => s.slice('/mobility/'.length)).sort(),
+    );
+  });
   it('une photo présentée comme fidèle respecte la chaise et l’appui de la consigne', () => {
     // Vérifiées image par image : les seules où l'on voit la chaise, ou la main sur l'appui.
     const CHAIR = ['wallslide', 'squat-n1', 'anklecircle-n1'];
-    const SUPPORT = ['anklecircle-n1', 'legswing', 'legswing-1'];
+    const SUPPORT = ['anklecircle-n1'];
+    const CUSHION = ['hipflexor'];
     for (const k of KEYS) {
       const m: MobilityMove = MOBILITY_MOVES[k];
       for (const n of [1, 2, 3] as const) {
@@ -146,8 +180,10 @@ describe('Défi mobilité : le contenu', () => {
         const files = srcs.map((s) => s.slice('/mobility/'.length, -'.jpg'.length));
         if (/chaise/i.test(how))
           for (const file of files) expect(CHAIR, `${k} ${n}`).toContain(file);
-        // Aucune photo vérifiée ne montre un coussin, une serviette, une table ou une marche.
-        expect(how, `${k} ${n}`).not.toMatch(/coussin|serviette|\btable\b|marche\b/i);
+        // Une seule photo montre un coussin ; aucune, une serviette, une table ou une marche.
+        if (/coussin/i.test(how))
+          for (const file of files) expect(CUSHION, `${k} ${n}`).toContain(file);
+        expect(how, `${k} ${n}`).not.toMatch(/serviette|\btable\b|marche\b/i);
         if (/appui/i.test(how) && !/sans appui/i.test(how))
           for (const file of files) expect(SUPPORT, `${k} ${n}`).toContain(file);
       }
@@ -163,7 +199,7 @@ describe('Défi mobilité : le contenu', () => {
         for (const v of pose.views) {
           const [start, end] = v.frames;
           expect(end, `${k} ${n} ${v.label}`).not.toEqual(start);
-          for (const d of [...end.body, ...end.props, ...end.loads])
+          for (const d of [...end.body, ...end.props, ...end.loads, ...(end.helps ?? [])])
             expect(d, `${k} ${n}`).not.toMatch(/NaN|undefined/);
         }
         const how = [m.easy.how, m.how, m.hard.how][n - 1]!.join(' ');

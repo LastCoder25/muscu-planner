@@ -19,7 +19,7 @@ const MAP = {
   glute: ['Ankle_On_The_Knee', [1]],
   hips: ['Knee_Across_The_Body', [1]],
   catcow: ['Cat_Stretch', [0, 1]],
-  openbook: ['Dancers_Stretch', [0]],
+  openbook: ['Dancers_Stretch', [1]],
   doorway: ['Dynamic_Chest_Stretch', [0, 1]],
   crossarm: ['Shoulder_Stretch', [1]],
   wrist: ['Kneeling_Forearm_Stretch', [1]],
@@ -32,7 +32,7 @@ const MAP = {
   toetouch: ['Standing_Toe_Touches', [1]],
   hipcircle: ['Standing_Hip_Circles', [0, 1]],
   hipfront: ['Standing_Hip_Flexors', [1]],
-  pelvis: ['Standing_Pelvic_Tilt', [0, 1]],
+  pelvis: ['Standing_Pelvic_Tilt', [1]],
 };
 // fichier → [nom du fichier sur Commons, recadrage éventuel]
 const COMMONS = {
