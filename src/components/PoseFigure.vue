@@ -23,7 +23,13 @@
           <path v-for="(l, k) in f.body" :key="'b' + k" class="rff-body" :d="l" />
           <path class="rff-body" :d="neck(f)" />
           <circle class="rff-head" :cx="f.head[0]" :cy="f.head[1]" r="9" />
-          <path v-for="(l, k) in f.loads" :key="'w' + k" class="rff-load" :d="l" />
+          <path
+            v-for="(l, k) in f.loads"
+            :key="'w' + k"
+            class="rff-load"
+            :class="{ open: !l.endsWith('Z') }"
+            :d="l"
+          />
         </svg>
         <figcaption v-if="!mini">{{ i ? '2. Le mouvement' : '1. Départ' }}</figcaption>
       </figure>
@@ -151,6 +157,10 @@ svg {
   stroke: var(--rff-load);
   fill: var(--rff-load);
   stroke-width: 3;
+}
+/* Une flèche est un trait : la remplir en ferait une tache. */
+.rff-load.open {
+  fill: none;
 }
 figcaption {
   font-size: 16px;

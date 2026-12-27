@@ -164,6 +164,10 @@ describe('Défi mobilité : l’écran', () => {
       'Image d’une autre version : suivez le texte.',
     );
     expect(find('mob-drawing')!.querySelectorAll('svg').length).toBe(2);
+    // Les flèches restent des traits.
+    const arrows = [...find('mob-drawing')!.querySelectorAll('.rff-load')];
+    expect(arrows.length).toBeGreaterThan(0);
+    expect(arrows.every((a) => a.classList.contains('open'))).toBe(true);
     await tap('mob-pain');
     await tap('mob-pain-next');
     expect(find('mob-up-ankle')).toBeNull();
