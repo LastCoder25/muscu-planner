@@ -13,7 +13,6 @@ const MAP = {
   hamstring: ['90_90_Hamstring', [1]],
   quad: ['On_Your_Side_Quad_Stretch', [1]],
   glute: ['Ankle_On_The_Knee', [1]],
-  hips: ['Knee_Across_The_Body', [1]],
   squat: ['Bodyweight_Squat', [1]],
   catcow: ['Cat_Stretch', [0, 1]],
   openbook: ['Dancers_Stretch', [0]],
@@ -26,6 +25,12 @@ const MAP = {
   armcircle: ['Arm_Circles', [0]],
   lunge: ['Worlds_Greatest_Stretch', [0, 1]],
   twist: ['Torso_Rotation', [0, 1]],
+  bridge: ['Butt_Lift_Bridge', [1]],
+  toetouch: ['Standing_Toe_Touches', [1]],
+  hipcircle: ['Standing_Hip_Circles', [0, 1]],
+  anklecircle: ['Ankle_Circles', [1]],
+  hipfront: ['Standing_Hip_Flexors', [1]],
+  pelvis: ['Standing_Pelvic_Tilt', [0, 1]],
 };
 
 mkdirSync('public/mobility', { recursive: true });

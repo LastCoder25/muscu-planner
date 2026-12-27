@@ -519,21 +519,21 @@
               cy="18"
               r="15.9155"
               transform="rotate(-90 18 18)"
-              :stroke-dasharray="`${(mobility.done / MOBILITY_PER_WEEK) * 100} 100`"
+              :stroke-dasharray="`${(mobility.done / mobility.total) * 100} 100`"
             />
           </svg>
           <span class="h3-in font-display">
             <template v-if="!mobility || mobility.over">＋</template>
-            <template v-else-if="mobility.done >= MOBILITY_PER_WEEK">✓</template>
+            <template v-else-if="mobility.done >= mobility.total">✓</template>
             <template v-else
-              >{{ mobility.done }}<small>/{{ MOBILITY_PER_WEEK }}</small></template
+              >{{ mobility.done }}<small>/{{ mobility.total }}</small></template
             >
           </span>
         </span>
         <span class="h3-main">
           <span class="h3-t font-display">🤸 Défi mobilité</span>
           <span class="h3-name">{{
-            mobility ? mobility.label : '3 séances de 8 minutes par semaine'
+            mobility ? mobility.label : '6 mouvements, 3 fois dans la semaine'
           }}</span>
           <span class="h3-chips">
             <span v-if="!mobility || mobility.over" class="h3-chip hot">
@@ -843,8 +843,13 @@ import { ref, onMounted, computed, nextTick, watch } from 'vue';
 import { localDayIso } from '@/lib/localDay';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
-import { MOBILITY_PER_WEEK, mobilityProgress } from '@/lib/mobility';
-import { MOBILITY_SPORTS, mobilityProfileOf } from '@/data/mobility';
+import { mobilityProgress } from '@/lib/mobility';
+import {
+  MOBILITY_AREAS,
+  MOBILITY_SPORTS,
+  mobilityAreaOf,
+  mobilityProfileOf,
+} from '@/data/mobility';
 import { useProfileStore } from '@/stores/profile';
 import { useSessionsStore } from '@/stores/sessions';
 import { useLogsStore } from '@/stores/logs';
@@ -903,18 +908,21 @@ const progress = useProgress();
 const mobility = computed(() => {
   const c = profileStore.profile?.preferences?.mobility;
   if (!c) return null;
+  const sport = mobilityProfileOf(c.sport);
+  const area = mobilityAreaOf(c.area);
   const p = mobilityProgress(
     logs.all.map((r) => r.payload),
-    c,
+    { ...c, sport, area },
     new Date(),
   );
-  const left = MOBILITY_PER_WEEK - p.done;
+  const left = p.total - p.done;
   return {
-    label: MOBILITY_SPORTS[mobilityProfileOf(c.sport)].label,
+    label: `${MOBILITY_SPORTS[sport].label} · ${MOBILITY_AREAS[area].label}`,
     done: p.done,
+    total: p.total,
     over: p.over,
     daysLeft: p.daysLeft,
-    status: left <= 0 ? 'Semaine réussie' : `${left} séance${left > 1 ? 's' : ''} à faire`,
+    status: left <= 0 ? 'Semaine réussie' : `${left} passage${left > 1 ? 's' : ''} à faire`,
   };
 });
 useBossTokenAccrual(); // 🎫 jetons de boss gagnés par le sport

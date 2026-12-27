@@ -42,9 +42,27 @@
           <p class="mob-lead">
             30 secondes<template v-if="move.side"> de chaque côté</template> · {{ move.zone }}
           </p>
-          <div class="mob-photos" data-test="mob-photos">
+          <p v-if="MOBILITY_AREAS[run.area].note" class="mob-warn" data-test="mob-area-note">
+            {{ MOBILITY_AREAS[run.area].note }}
+          </p>
+          <div class="mob-levels" role="group" aria-label="Niveau du mouvement">
+            <button
+              v-for="n in cap"
+              :key="n"
+              type="button"
+              class="mob-level"
+              :class="['tone-' + n, { on: n === level }]"
+              :aria-pressed="n === level"
+              :aria-label="`Niveau ${n} sur 3`"
+              :data-test="`mob-level-${n}`"
+              @click="setLevel(moveKey!, n)"
+            >
+              {{ stars(n) }}
+            </button>
+          </div>
+          <div v-if="photos.length" class="mob-photos" data-test="mob-photos">
             <img
-              v-for="(src, i) in mobilityPhotos(moveKey!)"
+              v-for="(src, i) in photos"
               :key="src"
               :src="src"
               width="640"
@@ -52,11 +70,14 @@
               :alt="`${move.name}, photo ${i + 1}`"
             />
           </div>
-          <ol class="mob-how">
-            <li v-for="h in move.how" :key="h">{{ h }}</li>
+          <ol class="mob-how" data-test="mob-how">
+            <li v-for="h in how" :key="h">{{ h }}</li>
           </ol>
-          <p class="mob-lead"><b>Plus facile :</b> {{ move.easier }}</p>
+          <p v-if="level < cap" class="mob-lead">
+            <b>Pour monter :</b> {{ move.goals[level - 1] }}
+          </p>
           <p class="mob-note">{{ move.why }} Ça doit tirer un peu, jamais faire mal.</p>
+          <p class="mob-note">{{ PAIN_RULE }}</p>
 
           <div v-if="clock" class="mob-clock" role="timer">
             <span>{{ clock.label }}</span>
@@ -93,14 +114,56 @@
 
       <!-- ── Fin de séance ── -->
       <template v-else-if="run">
-        <h1 class="mob-title font-display">Bravo, c’est fait !</h1>
+        <h1 class="mob-title font-display">
+          {{ run.done.length ? 'Bravo, c’est fait !' : 'Séance arrêtée' }}
+        </h1>
         <ul class="mob-list">
-          <li v-for="k in run.done" :key="k">✓ {{ MOBILITY_MOVES[k].name }}</li>
+          <li v-for="d in run.done" :key="d.key" class="mob-card">
+            <b>✓ {{ MOBILITY_MOVES[d.key].name }}</b>
+            <span class="mob-stars" :class="'tone-' + d.level">{{ stars(d.level) }}</span>
+            <template v-if="canRaise(d)">
+              <p class="mob-note">Repère : {{ MOBILITY_MOVES[d.key].goals[d.level - 1] }}</p>
+              <button
+                class="mob-btn"
+                type="button"
+                :data-test="`mob-up-${d.key}`"
+                @click="setLevel(d.key, d.level + 1)"
+              >
+                J’y arrive : passer à {{ stars(d.level + 1) }}
+              </button>
+            </template>
+            <p v-else-if="levelFor(d.key) > d.level" class="mob-note" role="status">
+              La prochaine fois : {{ stars(levelFor(d.key)) }}
+            </p>
+          </li>
         </ul>
         <p v-if="!run.done.length" class="mob-lead">Aucun mouvement fait : rien à enregistrer.</p>
         <p v-if="error" class="mob-warn" role="alert">{{ error }}</p>
         <button class="mob-go" type="button" :disabled="saving" data-test="mob-save" @click="save">
-          {{ run.done.length ? 'Enregistrer ma séance' : 'Revenir' }}
+          {{ run.done.length ? 'Enregistrer' : 'Revenir' }}
+        </button>
+      </template>
+
+      <!-- ── Mon évolution ── -->
+      <template v-else-if="challenge && state && history">
+        <h1 class="mob-title font-display">Mon évolution</h1>
+        <ul class="mob-list" data-test="mob-history">
+          <li v-for="h in evolution" :key="h.key" class="mob-card">
+            <b>{{ MOBILITY_MOVES[h.key].name }}</b>
+            <span class="mob-stars" :class="'tone-' + h.level">{{ stars(h.level) }}</span>
+            <p class="mob-note mob-steps">
+              <template v-if="h.steps.length">
+                <span v-for="st in h.steps" :key="st.date">
+                  {{ shortDate(st.date) }}
+                  <span :class="'tone-' + st.level">{{ stars(st.level) }}</span>
+                </span>
+              </template>
+              <span v-else>Pas encore fait à un niveau noté.</span>
+            </p>
+          </li>
+        </ul>
+        <button class="mob-go" type="button" data-test="mob-back" @click="showHistory(false)">
+          Revenir au défi
         </button>
       </template>
 
@@ -109,55 +172,72 @@
         <h1 class="mob-title font-display">Défi mobilité</h1>
         <p class="mob-lead">
           <q-icon :name="sport.icon" size="22px" aria-hidden="true" /> {{ sport.label }} ·
-          {{ sport.goal }}
+          {{ MOBILITY_AREAS[challenge.area].label }}
         </p>
 
-        <section class="mob-card">
-          <h2 class="mob-h">
-            {{
-              state.over
-                ? `Semaine passée : ${state.done} séances sur ${MOBILITY_PER_WEEK}`
-                : state.done >= MOBILITY_PER_WEEK
-                  ? 'Semaine réussie, bravo !'
-                  : `Cette semaine : ${state.done} séance${state.done > 1 ? 's' : ''} sur ${MOBILITY_PER_WEEK}`
-            }}
-          </h2>
-          <ul class="mob-weeks">
-            <li v-for="n in MOBILITY_PER_WEEK" :key="n" :class="{ full: n <= state.done }">
-              <span>N° {{ n }}</span>
-              <b>{{ n <= state.done ? '✓' : '8 min' }}</b>
-            </li>
-          </ul>
-          <p v-if="!state.over" class="mob-note">
-            {{ state.daysLeft > 1 ? `Il reste ${state.daysLeft} jours.` : 'Dernier jour.' }}
-          </p>
-        </section>
+        <h2 class="mob-h" data-test="mob-count">
+          {{
+            state.over
+              ? `Semaine passée : ${state.done} passages sur ${state.total}`
+              : state.done >= state.total
+                ? 'Semaine réussie, bravo !'
+                : `Cette semaine : ${state.done} passage${state.done > 1 ? 's' : ''} sur ${state.total}`
+          }}
+        </h2>
+        <p v-if="!state.over" class="mob-note">
+          {{ state.daysLeft > 1 ? `Il reste ${state.daysLeft} jours.` : 'Dernier jour.' }}
+          Touchez un mouvement pour n’en faire qu’un.
+        </p>
+        <ul class="mob-tiles">
+          <li v-for="k in state.moves" :key="k">
+            <button
+              type="button"
+              class="mob-tile"
+              :class="{ full: state.passes[k]! >= MOBILITY_PASSES }"
+              :disabled="state.over"
+              :data-test="`mob-move-${k}`"
+              @click="start([k])"
+            >
+              <img
+                v-if="mobilityPhotos(k, levelFor(k)).length"
+                :src="mobilityPhotos(k, levelFor(k))[0]"
+                width="640"
+                height="427"
+                alt=""
+              />
+              <b>{{ MOBILITY_MOVES[k].name }}</b>
+              <span class="mob-stars" :class="'tone-' + levelFor(k)">{{ stars(levelFor(k)) }}</span>
+              <span class="mob-pill">{{ state.passes[k] }}/{{ MOBILITY_PASSES }}</span>
+            </button>
+          </li>
+        </ul>
 
         <p v-if="!state.over" class="mob-note">{{ DOSE }}</p>
-        <p v-if="state.today && !state.over" class="mob-note">
-          Séance du jour faite. Vous pouvez en refaire une.
-        </p>
+        <p class="mob-note">{{ PAIN_RULE }}</p>
         <button
-          v-if="!state.over"
+          v-if="!state.over && state.remaining.length"
           class="mob-go"
           type="button"
           data-test="mob-begin"
-          @click="start"
+          @click="start(state.remaining)"
         >
-          Commencer ma séance (8 min)
+          Faire une séance ({{ state.remaining.length }} mouvement{{
+            state.remaining.length > 1 ? 's' : ''
+          }})
         </button>
         <button
-          v-else
+          v-else-if="state.over"
           class="mob-go"
           type="button"
           data-test="mob-again"
           :disabled="saving"
-          @click="choose(challenge.sport)"
+          @click="choose(challenge.sport, challenge.area)"
         >
           Créer mon défi de la semaine
         </button>
-
-        <p v-if="!state.over" class="mob-note">Au programme : {{ preview.join(' · ') }}</p>
+        <button class="mob-btn" type="button" data-test="mob-evolution" @click="showHistory(true)">
+          Voir mon évolution
+        </button>
         <button class="mob-btn" type="button" data-test="mob-quit" @click="quit">
           {{ state.over ? 'Changer de programme' : 'Arrêter ce défi' }}
         </button>
@@ -167,23 +247,40 @@
       <template v-else>
         <h1 class="mob-title font-display">Défi mobilité</h1>
         <p class="mob-lead">
-          Chaque semaine, 3 séances d’environ 8 minutes, un jour sur deux, pour bouger plus
-          librement.
+          Chaque semaine, 6 mouvements à faire 3 fois chacun, un par un ou enchaînés, pour bouger
+          plus librement.
         </p>
         <p class="mob-note">
           Opération, blessure ou douleur en cours : demandez d’abord l’avis d’un médecin ou d’un
           kiné.
         </p>
+        <h2 class="mob-h">Quelle partie du corps ?</h2>
+        <div class="mob-areas" role="group" aria-label="Partie du corps">
+          <button
+            v-for="(a, id) in MOBILITY_AREAS"
+            :key="id"
+            type="button"
+            class="mob-area"
+            :class="{ on: area === id }"
+            :aria-pressed="area === id"
+            :data-test="`mob-area-${id}`"
+            @click="area = id"
+          >
+            <q-icon :name="a.icon" size="24px" aria-hidden="true" />
+            {{ a.label }}
+          </button>
+        </div>
+        <p class="mob-note">{{ PAIN_RULE }}</p>
         <h2 class="mob-h">Quel programme ?</h2>
         <div class="mob-tiles">
           <button
             v-for="(s, id) in MOBILITY_SPORTS"
             :key="id"
-            class="mob-tile"
+            class="mob-tile mob-program"
             type="button"
             :data-test="`mob-sport-${id}`"
             :disabled="saving"
-            @click="choose(id)"
+            @click="choose(id, area)"
           >
             <q-icon :name="s.icon" size="30px" color="primary" aria-hidden="true" />
             <b>{{ s.label }}</b>
@@ -196,16 +293,18 @@
 </template>
 
 <script lang="ts">
-import type { MobilityKey, MobilitySession, MobilitySport } from '@/data/mobility';
+import type { MobilityArea, MobilityKey, MobilityLevel, MobilitySport } from '@/data/mobility';
+import type { MobilityChallenge } from '@/lib/mobility';
 
 /** La séance en cours, gardée quand on change d'écran (perdue au rechargement : 8 minutes). */
 interface Run {
   userId: string;
+  challenge: MobilityChallenge;
   sport: MobilitySport;
-  session: MobilitySession;
+  area: MobilityArea;
   moves: MobilityKey[];
   index: number;
-  done: MobilityKey[];
+  done: { key: MobilityKey; level: MobilityLevel }[];
   start: Date;
   id: string;
 }
@@ -216,17 +315,21 @@ let keptRun = null as Run | null;
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import {
+  MOBILITY_AREAS,
   MOBILITY_MOVES,
   MOBILITY_SPORTS,
+  mobilityAreaOf,
   mobilityProfileOf,
   mobilityPhotos,
   type MobilityMove,
 } from '@/data/mobility';
 import { useCountdown } from '@/composables/useCountdown';
 import {
-  MOBILITY_PER_WEEK,
+  MOBILITY_PASSES,
+  levelCap,
+  levelOf,
+  mobilityEvolution,
   mobilityLog,
-  mobilityMoves,
   mobilityPlan,
   mobilityProgress,
   newChallenge,
@@ -239,8 +342,9 @@ defineProps<{ embedded?: boolean }>();
 
 const EMERGENCY =
   'Douleur dans la poitrine, malaise ou essoufflement inhabituel : arrêtez tout et appelez le 15.';
-const DOSE =
-  '3 séances par semaine, un jour sur deux, c’est le bon rythme pour s’assouplir. Une petite séance de plus les autres jours ne peut que faire du bien.';
+const DOSE = 'Le mieux : répartir les 3 passages sur 3 jours différents.';
+const PAIN_RULE =
+  'Si un mouvement fait mal, passez-le ; en cas de blessure, demandez à un professionnel.';
 
 const $q = useQuasar();
 const auth = useAuthStore();
@@ -248,26 +352,59 @@ const profileStore = useProfileStore();
 const logsStore = useLogsStore();
 const { clock, runTimer, stopTimer } = useCountdown();
 
-// Un défi lancé avec un ancien nom de sport continue, sur le programme « sportif ».
+// Un défi d'avant continue : ancien nom de sport = « sportif », sans zone = tout le corps.
 const challenge = computed(() => {
   const c = profileStore.profile?.preferences?.mobility;
-  return c && { ...c, sport: mobilityProfileOf(c.sport) };
+  return c && { ...c, sport: mobilityProfileOf(c.sport), area: mobilityAreaOf(c.area) };
 });
+const payloads = computed(() => logsStore.all.map((r) => r.payload));
 const sport = computed(() => MOBILITY_SPORTS[challenge.value?.sport ?? 'sportif']);
 const state = computed(() =>
-  challenge.value
-    ? mobilityProgress(
-        logsStore.all.map((r) => r.payload),
-        challenge.value,
-        new Date(),
-      )
-    : null,
+  challenge.value ? mobilityProgress(payloads.value, challenge.value, new Date()) : null,
 );
-const preview = computed(() =>
-  challenge.value && state.value
-    ? mobilityMoves(challenge.value.sport, state.value.next).map((k) => MOBILITY_MOVES[k].name)
-    : [],
-);
+const area = ref<MobilityArea>('corps');
+
+// ── Niveaux : choisis par mouvement, gardés d'un défi à l'autre ──
+const program = computed(() => run.value?.sport ?? challenge.value?.sport ?? 'sportif');
+const cap = computed(() => levelCap(program.value));
+/** Montrés tout de suite, avant la réponse du serveur. */
+const chosen = ref<Partial<Record<string, number>>>({});
+const levelFor = (k: MobilityKey) =>
+  levelOf(
+    { ...profileStore.profile?.preferences?.mobility_levels, ...chosen.value },
+    program.value,
+    k,
+  );
+const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
+const canRaise = (d: { key: MobilityKey; level: MobilityLevel }) =>
+  d.level < cap.value && levelFor(d.key) <= d.level;
+function setLevel(key: MobilityKey, level: number) {
+  const userId = auth.user?.id;
+  if (!userId) return;
+  chosen.value = { ...chosen.value, [key]: level };
+  profileStore.setMobilityLevel(userId, key, level).catch(() => {
+    // L'écran revient au niveau réellement enregistré.
+    if (chosen.value[key] === level) delete chosen.value[key];
+    $q.notify({ type: 'negative', message: 'Le niveau n’a pas été enregistré.' });
+  });
+}
+
+// ── Évolution ──
+const history = ref(false);
+// Les mouvements du défi, puis ceux déjà notés ailleurs (autre zone, autre programme).
+const evolution = computed(() => {
+  const current: readonly MobilityKey[] = state.value?.moves ?? [];
+  return (Object.keys(MOBILITY_MOVES) as MobilityKey[])
+    .map((key) => ({ key, level: levelFor(key), steps: mobilityEvolution(payloads.value, key) }))
+    .filter((h) => current.includes(h.key) || h.steps.length)
+    .sort((a, b) => Number(current.includes(b.key)) - Number(current.includes(a.key)));
+});
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+async function showHistory(on: boolean) {
+  history.value = on;
+  await toTop();
+}
 
 const run = ref<Run | null>(keptRun && keptRun.userId === (auth.user?.id ?? '') ? keptRun : null);
 watch(run, (r) => (keptRun = r), { deep: true });
@@ -275,6 +412,13 @@ const moveKey = computed(() => run.value?.moves[run.value.index]);
 const move = computed<MobilityMove | null>(() =>
   moveKey.value ? MOBILITY_MOVES[moveKey.value] : null,
 );
+const level = computed<MobilityLevel>(() => (moveKey.value ? levelFor(moveKey.value) : 2));
+const photos = computed(() => (moveKey.value ? mobilityPhotos(moveKey.value, level.value) : []));
+const how = computed(() => {
+  const m = move.value;
+  if (!m) return [];
+  return level.value === 1 ? m.easy.how : level.value === 3 ? m.hard.how : m.how;
+});
 const pain = ref(false);
 const leaving = ref(false);
 const saving = ref(false);
@@ -298,12 +442,12 @@ async function screen() {
 }
 onBeforeUnmount(() => (keptRun = run.value));
 
-async function choose(id: MobilitySport) {
+async function choose(id: MobilitySport, part: MobilityArea) {
   const userId = auth.user?.id;
   if (!userId) return;
   saving.value = true;
   try {
-    await profileStore.setMobility(userId, newChallenge(id, new Date()));
+    await profileStore.setMobility(userId, newChallenge(id, new Date(), part));
     await toTop();
   } catch {
     $q.notify({ type: 'negative', message: 'Le défi n’a pas été enregistré.' });
@@ -316,7 +460,7 @@ function quit() {
   if (!userId) return;
   $q.dialog({
     title: 'Arrêter ce défi ?',
-    message: 'Vos séances restent dans l’historique.',
+    message: 'Vos séances restent dans l’historique, vos niveaux sont gardés.',
     cancel: 'Garder',
     ok: 'Arrêter',
     dark: true,
@@ -327,15 +471,16 @@ function quit() {
   });
 }
 
-async function start() {
+async function start(moves: MobilityKey[]) {
   const c = challenge.value;
-  if (!c || !state.value) return;
+  if (!c || !moves.length) return;
   error.value = '';
   run.value = {
     userId: auth.user?.id ?? '',
+    challenge: c,
     sport: c.sport,
-    session: state.value.next,
-    moves: mobilityMoves(c.sport, state.value.next),
+    area: c.area,
+    moves: [...moves],
     index: 0,
     done: [],
     start: new Date(),
@@ -347,7 +492,7 @@ async function start() {
 async function advance(done: boolean) {
   const r = run.value;
   if (!r || !moveKey.value) return;
-  if (done) r.done.push(moveKey.value);
+  if (done) r.done.push({ key: moveKey.value, level: level.value });
   r.index++;
   await screen();
 }
@@ -378,13 +523,25 @@ async function save() {
   saving.value = true;
   error.value = '';
   try {
-    const log = mobilityLog(r.sport, r.session, r.done, r.start, new Date(), r.id);
+    await logsStore.fetchAll();
+    const end = new Date();
+    let log = mobilityLog(payloads.value, r.challenge, r, end);
     try {
-      await logsStore.insert(userId, log);
+      let exists = logsStore.all.some((row) => row.id === log.id);
+      if (exists) {
+        // Relu avant d'être complété : un autre appareil a pu y ajouter des passages.
+        const fresh = await logsStore.fetchById(log.id);
+        const others = payloads.value.filter((l) => l.id !== log.id);
+        log = mobilityLog(fresh ? [fresh, ...others] : others, r.challenge, r, end);
+        exists = !!fresh;
+      }
+      if (exists) await logsStore.update(log);
+      else await logsStore.insert(userId, log);
     } catch (e) {
-      // Déjà enregistrée au premier essai, dont la réponse s'est perdue.
+      // Relire les bilans : le prochain essai verra ce qui est vraiment enregistré.
+      await logsStore.fetchAll(true).catch(() => {});
+      // 23505 : déjà enregistrée au premier essai, dont la réponse s'est perdue.
       if ((e as { code?: string }).code !== '23505') throw e;
-      await logsStore.fetchAll(true);
     }
     run.value = null;
     await toTop();
@@ -473,32 +630,70 @@ onMounted(async () => {
     background: var(--accent);
   }
 }
-.mob-weeks {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  li {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    border: 2px solid var(--line);
-    border-radius: 12px;
-    padding: 8px 0;
-  }
-  li.full {
-    border-color: var(--d1);
-    background: color-mix(in srgb, var(--d1) 16%, transparent);
-  }
-}
 .mob-list {
   list-style: none;
   padding: 0;
-  li {
-    margin-bottom: 6px;
+  margin: 0 0 12px;
+  li.mob-card {
+    margin-bottom: 10px;
   }
+  .mob-note {
+    margin: 6px 0 8px;
+  }
+  .mob-btn {
+    margin: 0;
+  }
+}
+.mob-stars {
+  display: inline-block;
+  margin-left: 8px;
+  white-space: nowrap;
+}
+.tone-1 {
+  color: var(--d1);
+}
+.tone-2 {
+  color: var(--d3);
+}
+.tone-3 {
+  color: var(--d4);
+}
+.mob-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.mob-levels,
+.mob-areas {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.mob-level,
+.mob-area {
+  min-height: 48px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  &.on {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+}
+.mob-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.3;
 }
 .mob-go,
 .mob-btn {
@@ -545,14 +740,21 @@ button:disabled {
 }
 .mob-tiles {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  li {
+    display: flex;
+  }
 }
 .mob-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  width: 100%;
   min-height: 130px;
   padding: 12px 8px;
   border: 2px solid var(--line);
@@ -562,13 +764,32 @@ button:disabled {
   font: inherit;
   text-align: center;
   cursor: pointer;
-  span {
-    font-size: 14px;
-    color: var(--dim);
-    line-height: 1.35;
+  img {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+  }
+  b {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  &.full {
+    border-color: var(--d1);
+    background: color-mix(in srgb, var(--d1) 16%, var(--surface));
+  }
+  .mob-stars {
+    margin: auto 0 0;
   }
 }
-.mob-tile:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+.mob-program span {
+  font-size: 14px;
+  color: var(--dim);
+  line-height: 1.35;
+}
+.mob-pill {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-weight: 700;
 }
 </style>

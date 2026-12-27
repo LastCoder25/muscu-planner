@@ -317,8 +317,9 @@ vers l'IA.
 - **Pont avec la maquette** : l'objet `state.sets` de l'écran live = un exo de `session` à l'aller, un bloc `exercises[].performed` au retour. Mapping direct.
 
 ## Défi mobilité (extension additive)
-- `profile.preferences.mobility?` : `{ sport: 'sportif'|'douceur', started_at }` — le défi de la semaine (7 jours, 3 séances). Une ancienne valeur (nom de sport) se lit « sportif ».
-- `session_log.mobility?` : `{ sport, session: 'A' | 'B', moves: string[] }`, avec `discipline: 'mobilite'` et `exercises: []` (aucune série de musculation).
+- `profile.preferences.mobility?` : `{ sport: 'sportif'|'douceur', area?: 'corps'|'haut'|'bas', started_at }` — le défi de la semaine (7 jours, 6 mouvements, 3 passages chacun). Une ancienne valeur de `sport` (nom de sport) se lit « sportif » ; `area` absent = tout le corps. La raison du choix n’est jamais enregistrée.
+- `profile.preferences.mobility_levels?` : `{ <mouvement>: 1|2|3 }` — niveau choisi par mouvement, gardé d’un défi à l’autre. Absent : 2 en « sportif », 1 en « douceur » (plafonné à 2).
+- `session_log.mobility?` : `{ sport, area?, session?: 'A'|'B', moves: string[], levels?: { <mouvement>: 1|2|3 }, run?: string }`, avec `discipline: 'mobilite'` et `exercises: []` (aucune série de musculation). UN bilan par jour et par défi : `moves` porte un élément par passage (doublons possibles), `levels` le dernier niveau fait, `run` le dernier envoi ajouté (évite de le compter deux fois). `session` : anciens bilans seulement.
 
 ## « Rester fort » (extension additive)
 - `profile.preferences.stay_strong?` : `{ on: boolean, place: 'maison' | 'jardin' }`.

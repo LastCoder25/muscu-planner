@@ -86,6 +86,22 @@ export const useProfileStore = defineStore('profile', () => {
     await update(userId, { ...profile.value, preferences });
   }
 
+  /** Les écritures de niveau passent une par une : chacune part du profil que la précédente
+   *  a écrit, sinon deux « J'y arrive » de suite s'effaceraient l'un l'autre. */
+  let levelWrites: Promise<unknown> = Promise.resolve();
+  function setMobilityLevel(userId: string, key: string, level: number): Promise<void> {
+    const write = levelWrites.then(async () => {
+      if (!profile.value) return;
+      const mobility_levels = { ...profile.value.preferences?.mobility_levels, [key]: level };
+      await update(userId, {
+        ...profile.value,
+        preferences: { ...profile.value.preferences, mobility_levels },
+      });
+    });
+    levelWrites = write.catch(() => {});
+    return write;
+  }
+
   function reset() {
     profile.value = null;
     levelConfig.value = null;
@@ -102,6 +118,7 @@ export const useProfileStore = defineStore('profile', () => {
     update,
     setStayStrong,
     setMobility,
+    setMobilityLevel,
     reset,
   };
 });
