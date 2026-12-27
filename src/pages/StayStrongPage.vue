@@ -391,7 +391,7 @@
 
     <!-- Quitter l'accueil simple : « Rester » est le gros bouton. -->
     <template v-else-if="leaving">
-      <h1 class="rf-title font-display">Quitter l’accueil simple ?</h1>
+      <h1 class="rf-title font-display">Quitter l’accueil simple&nbsp;?</h1>
       <p>Vos séances sont gardées.</p>
       <button class="rf-go" type="button" @click="stay">Rester ici</button>
       <button
