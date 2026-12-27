@@ -123,15 +123,28 @@ reste à décider comment l'exploiter, avec les champions notamment.
 ⚠️ **À regarder d'abord** : le jeu a déjà un donjon à étages, le **Labyrinthe** (le héros, exploré
 case par case). Celui de la carte doit apporter autre chose, sinon c'est un doublon.
 
-**Questions à trancher**
-1. Envoie-t-on des équipes (et combien de temps restent-elles) ou joue-t-on les étages un par un ?
-2. Les étages gagnés restent-ils gagnés, ou tout repart à zéro à chaque descente ?
-3. Peut-on le farmer (refaire un étage pour son butin) ?
-4. Un donjon par carte (par île), permanent, ou un donjon de passage qui disparaît après quelques jours ?
-5. Le but est-il d'aller le plus loin possible (record, paliers) ou de vider un nombre d'étages fixé ?
+**Décidé le 2026-12-27** (le donjon des champions ; le Labyrinthe reste celui du héros)
+- **Campement** : une équipe s'installe et descend seule, étage après étage, avec le temps. On revient
+  voir, on relève les blessés, on envoie des renforts.
+- **De passage** : le donjon reste environ 10 jours. Les étages franchis restent acquis jusqu'à sa
+  disparition ; le suivant repart de zéro, avec une autre faction.
+- **Champions avec relais** : 3 à la fois, sans le héros. Blessures et fatigue obligent à relayer.
+- **Paliers payés une seule fois** : un coffre tous les 5 étages, un lot spécial au plus profond. Aucun
+  étage refaisable.
 
-**Proposition à discuter** : un donjon de passage (une à deux semaines), un seul à la fois. Une équipe de
-champions y campe et descend seule, à son rythme. Les étages franchis restent acquis jusqu'à la
-disparition ; la fatigue ou les blessures obligent à relayer avec une deuxième équipe, ce qui fait
-servir tout le banc. Récompense à chaque palier (tous les 5 étages), payée une seule fois : pas de
-farm. Le record de profondeur est gardé. Débits à mesurer contre l'économie avant tout réglage.
+**Proposé, à valider puis à mesurer** (rien n'est calé)
+- Un seul donjon à la fois ; le suivant apparaît 3 à 5 jours après la disparition du précédent.
+- 30 étages. La force monte d'étage en étage : les premiers sous le niveau du héros, les derniers
+  hors d'atteinte sans relais. Objectif de calage : une bonne équipe seule atteint l'étage 10 à 15,
+  deux équipes relayées 20 à 25, le 30e reste rare.
+- Environ 1 étage par heure. La descente continue app fermée et se résout à l'ouverture, comme les
+  points de contrôle.
+- L'équipe garde ses PV d'un étage à l'autre ; elle s'arrête d'elle-même sous un seuil et attend
+  (rien n'est perdu), ou rentre à l'infirmerie si elle tombe.
+- Un gardien tous les 5 étages, rejouable à l'écran comme une faille.
+- Butin des coffres : runes, pièces d'équipement de champion, Sel de cendres. Pas d'or ni d'énergie
+  en quantité, pour ne pas concurrencer mines et récoltes.
+- Record de profondeur gardé et montré.
+
+**Risques** : avec peu de champions, pas de relais et on plafonne tôt (à dire sur la fiche) ; les
+champions campés manquent aux mines, failles et convois (voulu, c'est le choix à faire).
