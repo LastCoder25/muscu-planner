@@ -100,7 +100,7 @@ const GOUFFRE_RELIEF: [number, number][] = [
   [11, 1.09],
   [20, 1.08],
   [21, 0.96],
-  [30, 1.04],
+  [30, 1.022],
   [40, 1.19],
   [41, 1.18],
   [50, 1.15],
@@ -113,11 +113,17 @@ const GOUFFRE_RELIEF: [number, number][] = [
 
 /** Croissance de la force par étage. ⚠️ Plus raide sous le niveau 9 : la 2ᵉ et la 3ᵉ équipe y
  *  valent la première (90 % du niveau 5, c'est encore 5), et trois équipes touchaient le fond
- *  neuf fois sur dix. À +4 %, jamais ; quatre équipes, 4 à 80 % du temps. */
+ *  neuf fois sur dix. À +4 %, jamais ; quatre équipes, 4 à 80 % du temps. Niveaux 9 à 30 durcis (v1.445.1, demandé) :
+ *  avec 1,2 %, quatre équipes y touchaient le fond 15 à 73 % du temps ; désormais 0 à 10 %, et
+ *  deux équipes vont à l’étage 16 à 19 (80 Gouffres sondés sur une île sans plafond). */
 const GOUFFRE_GROW: [number, number][] = [
   [1, 1.04],
   [8, 1.04],
-  [9, 1.012],
+  [9, 1.018],
+  [12, 1.018],
+  [20, 1.022],
+  [30, 1.022],
+  [31, 1.012],
   [100, 1.012],
 ];
 
