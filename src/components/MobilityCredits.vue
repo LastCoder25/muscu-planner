@@ -10,8 +10,8 @@
       </li>
     </ul>
     <p>
-      Images recadrées ou redimensionnées, partagées sous la même licence. Les autres photos
-      viennent de
+      Images recadrées ou redimensionnées ; celles en « SA » restent sous la même licence. Les
+      autres photos viennent de
       <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener"
         >free-exercise-db</a
       >

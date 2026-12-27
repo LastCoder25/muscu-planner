@@ -7,7 +7,7 @@
       </li>
     </ul>
     <div v-for="view in shown" :key="view.label" class="rff-view">
-      <p v-if="!mini && views.length > 1" class="rff-title">{{ view.label }}</p>
+      <p v-if="!mini && (views.length > 1 || view.noGround)" class="rff-title">{{ view.label }}</p>
       <figure
         v-for="(f, i) in mini ? view.frames.slice(1) : view.frames"
         :key="i"
@@ -19,6 +19,7 @@
           :aria-label="`${view.label}, ${mini || i ? 'le mouvement' : 'départ'} : ${label}`"
         >
           <path v-if="!view.noGround" class="rff-ground" d="M4 122H116" />
+          <path v-if="view.mat" class="rff-mat" d="M4 4H116V128H4Z" />
           <path v-for="(p, k) in f.props" :key="'p' + k" class="rff-prop" :d="p" />
           <path v-for="(l, k) in f.body" :key="'b' + k" class="rff-body" :d="l" />
           <path class="rff-body" :d="neck(f)" />
@@ -42,7 +43,7 @@ import { computed } from 'vue';
 import type { Frame } from '@/data/stayStrongPoses';
 
 const props = defineProps<{
-  views: readonly { label: string; frames: readonly Frame[]; noGround?: boolean }[];
+  views: readonly { label: string; frames: readonly Frame[]; noGround?: boolean; mat?: boolean }[];
   /** Le geste dit en mots, pour les lecteurs d’écran. */
   label: string;
   loadLabel: string;
@@ -141,6 +142,16 @@ svg {
 .rff-ground {
   stroke: var(--line);
   stroke-width: 3;
+}
+.rff-mat {
+  stroke: var(--line);
+  stroke-width: 3;
+}
+/* Un liseré détache la tête du bras posé dessus. */
+.rff-head {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4;
 }
 .rff-prop {
   stroke: var(--rff-prop);

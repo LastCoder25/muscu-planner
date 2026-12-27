@@ -60,6 +60,9 @@
               {{ stars(n) }}
             </button>
           </div>
+          <p v-if="!images.exact && images.srcs.length" class="mob-other" data-test="mob-other">
+            Image d’une autre version : suivez le texte.
+          </p>
           <div v-if="images.srcs.length" class="mob-photos" data-test="mob-photos">
             <figure v-for="(src, i) in images.srcs" :key="src">
               <img
@@ -74,9 +77,6 @@
             </figure>
           </div>
           <template v-if="!images.exact">
-            <p v-if="images.srcs.length" class="mob-other" data-test="mob-other">
-              Image d’une autre version : suivez le texte.
-            </p>
             <p class="mob-drawn">Votre niveau en dessin</p>
             <PoseFigure
               :views="pose!.views"

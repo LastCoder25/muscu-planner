@@ -18,7 +18,6 @@ const MAP = {
   quad: ['On_Your_Side_Quad_Stretch', [1]],
   glute: ['Ankle_On_The_Knee', [1]],
   hips: ['Knee_Across_The_Body', [1]],
-  squat: ['Bodyweight_Squat', [1]],
   catcow: ['Cat_Stretch', [0, 1]],
   openbook: ['Dancers_Stretch', [0]],
   doorway: ['Dynamic_Chest_Stretch', [0, 1]],
@@ -26,7 +25,6 @@ const MAP = {
   wrist: ['Kneeling_Forearm_Stretch', [1]],
   neck: ['Side_Neck_Stretch', [1]],
   legswing: ['Front_Leg_Raises', [0, 1]],
-  armcircle: ['Arm_Circles', [0]],
   lunge: ['Worlds_Greatest_Stretch', [0, 1]],
   // Recadré : la salle et ses disques restent hors champ.
   bridge: ['Butt_Lift_Bridge', [1], [0.07, 0.3, 0.74, 0.68]],
@@ -43,6 +41,8 @@ const COMMONS = {
   'anklecircle-n1': ['Exercise Ankle Rotation.png'],
   twist: ['6.Wirbelsäule drehen.png'],
   wallslide: ['1.Ausstrecken.png'],
+  // Debout dans un salon : remplace la photo en salle de musculation.
+  armcircle: ['Man standing with arms extended in a living room during a stretching exercise.jpg'],
 };
 
 async function save(name, url, crop) {

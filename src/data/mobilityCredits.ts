@@ -12,6 +12,7 @@ export interface ImageCredit {
 
 const BY_SA_4 = 'https://creativecommons.org/licenses/by-sa/4.0/';
 const BY_SA_3 = 'https://creativecommons.org/licenses/by-sa/3.0/';
+const BY_2 = 'https://creativecommons.org/licenses/by/2.0/';
 const COMMONS = 'https://commons.wikimedia.org/wiki/File:';
 
 export const MOBILITY_CREDITS: readonly ImageCredit[] = [
@@ -46,6 +47,14 @@ export const MOBILITY_CREDITS: readonly ImageCredit[] = [
     license: 'CC BY-SA 3.0',
     licenseUrl: BY_SA_3,
     url: `${COMMONS}1.Ausstrecken.png`,
+  },
+  {
+    files: ['armcircle'],
+    title: 'Man standing with arms extended in a living room during a stretching exercise',
+    author: 'Shixart1985',
+    license: 'CC BY 2.0',
+    licenseUrl: BY_2,
+    url: `${COMMONS}Man_standing_with_arms_extended_in_a_living_room_during_a_stretching_exercise.jpg`,
   },
 ];
 

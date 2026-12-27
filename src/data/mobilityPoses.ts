@@ -9,6 +9,8 @@ export interface PoseView {
   frames: readonly [Frame, Frame];
   /** Vue du dessus : pas de ligne de sol. */
   noGround?: boolean;
+  /** Vue du dessus d’une personne allongée : le tapis autour du corps. */
+  mat?: boolean;
 }
 export interface MobilityPose {
   label: string;
@@ -138,16 +140,17 @@ const above = (frames: [Frame, Frame]) => one('Vu de dessus', frames, { noGround
 
 // ── Chevilles et mollets ──
 function ankle(l: MobilityLevel): MobilityPose {
-  const bx = pick(l, [40, 46, 58]);
+  const bx = pick(l, [40, 46, 56]);
   const dy = pick(l, [5, 11, 19]);
-  const k = pick(l, [8, 15, 24]);
+  const k = pick(l, [8, 15, 22]);
+  const fx = pick(l, [72, 74, 84]);
   const stand = (d: number, bend: number) =>
     f(
       [66, 24 + d],
       [
         line([64, 38 + d], [62, 72 + d]),
         line([62, 72 + d], [bx + 4 + bend, 96 + d / 2], [bx, 119], [bx + 10, 120]),
-        line([62, 72 + d], [74 + bend / 2, 96 + d / 2], [72, 119], [82, 120]),
+        line([62, 72 + d], [fx + 2 + bend / 2, 96 + d / 2], [fx, 119], [fx + 10, 120]),
         line([64, 42 + d], [84, 62], [105, 66]),
       ],
       [support],
@@ -451,7 +454,7 @@ function hips(l: MobilityLevel): MobilityPose {
       props,
       loads,
     );
-  const start = lying('M68 70L70 86L70 104', l === 1 ? [pillow] : [], []);
+  const start = lying('M68 70L92 90L76 114', l === 1 ? [pillow] : [], []);
   const end = pick(l, [
     lying('M68 70L30 80L42 100', [pillow], [arrow([72, 92], [44, 66], [66, 68])]),
     lying('M68 70L24 80L38 102', [], [arrow([76, 92], [28, 66], [66, 56])]),
@@ -464,7 +467,7 @@ function hips(l: MobilityLevel): MobilityPose {
       'allongé, la jambe tendue passe de l’autre côté',
     ]),
     propLabel: 'Le coussin',
-    views: [above([start, end])],
+    views: [one('Vu de dessus, allongé', [start, end], { noGround: true, mat: true })],
   };
 }
 
@@ -803,17 +806,16 @@ function wallslide(l: MobilityLevel): MobilityPose {
   };
 }
 function crossarm(l: MobilityLevel): MobilityPose {
-  const across = pick(l, ['M74 50L60 68L40 60', 'M74 50L50 58L24 54', 'M74 50L50 52L24 46']);
-  const help = pick(l, ['M46 50L40 70L54 64', 'M46 50L36 70L44 56', 'M46 50L34 66L44 50']);
+  // Le bras étiré dépasse du corps ; l'autre passe par-dessous, coude bas, et le crochète.
+  const across = pick(l, ['M74 50L52 72L22 60', 'M74 50L12 62', 'M74 50L12 50']);
+  const help = pick(l, ['M46 50L22 82L36 62', 'M46 50L22 82L34 56', 'M46 50L22 76L32 48']);
   return {
     label:
       l === 1
         ? 'assis, un bras devant la poitrine, coude un peu plié'
         : 'assis, un bras tendu devant la poitrine',
     propLabel: 'La chaise',
-    views: [
-      front([seated(lap), seated([across, help], l === 3 ? [arrow([30, 30], [38, 44])] : [])]),
-    ],
+    views: [front([seated(lap), seated([across, help], [arrow([44, 26], [20, 34], [28, 24])])])],
   };
 }
 function neck(l: MobilityLevel): MobilityPose {
@@ -822,7 +824,7 @@ function neck(l: MobilityLevel): MobilityPose {
     [48, 36],
     [46, 37],
   ]);
-  const onHead = line(SL, [28, 34], [head[0] + 3, head[1] - 9]);
+  const onHead = line(SL, [20, 28], [head[0], head[1] - 13]);
   const rest = line(SR, [78, 70], [70, 84]);
   const arms = pick(l, [lap, [onHead, rest], [onHead, line(SR, [84, 70], [82, 90])]]);
   return {
