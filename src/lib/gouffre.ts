@@ -642,8 +642,11 @@ export function tickGouffre(
   map: ExpeditionMap,
   playerLevel: number,
   kit: EscortKit,
-  ctx: Omit<GouffreContext, 'island'>,
+  ctx0: Omit<GouffreContext, 'island'>,
 ): GouffreTick {
+  // ⛵ ⚠️ JAMAIS AU-DELÀ DU DÉBARQUEMENT : tous les champions débarquent avec le héros. App fermée
+  // pendant la traversée, l'équipe descendait encore des heures après l'avoir suivi.
+  const ctx = { ...ctx0, now: Math.min(ctx0.now, map.crossing?.arriveAt ?? Infinity) };
   const a = map.archipel;
   if (!a) return { map, advs: ctx.advs, messages: [] };
   if (!a.gouffre && ctx.advs.length < GOUFFRE.minRoster)

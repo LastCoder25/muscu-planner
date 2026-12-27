@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { gouffreChest, tickGouffre, withGouffre } from '@/lib/gouffre';
+import { startCrossing } from '@/lib/crossing';
 import { createMap } from '@/lib/expedition';
 import { archipelOn } from '@/lib/archipelago';
 import { refAdvGear, refChampionAdv } from '@/lib/caravan';
@@ -141,6 +142,33 @@ describe('🕳️ le Gouffre dans le store', { timeout: 60000 }, () => {
     expect(char.row!.gold).toBe(chest.gold);
     expect(await char.expeClaim('u1', chest.id, T0)).toBeNull();
     expect(char.row!.adv_gear!.stock!).toHaveLength(before + 1);
+  });
+
+  it('⛵ ⚠️ app fermée pendant la traversée : la descente s’arrête au débarquement', async () => {
+    // Trois heures de camp, puis le héros prend la mer (2 h) et l'app reste fermée 40 h.
+    const play = async (hours: number[]) => {
+      const { char, run, advance } = await setup();
+      await char.gouffreTeam('u1', [], ['c0', 'c1', 'c2'], T0);
+      const sail = run().team[0]!.at + 3 * H;
+      advance(sail);
+      await char.expeSyncMap('u1', sail, 30);
+      (char as unknown as { row: unknown }).row = {
+        ...char.row!,
+        expedition_map: startCrossing(char.row!.expedition_map!, 4, [], sail),
+      };
+      for (const h of hours) {
+        advance(sail + h * H);
+        for (let i = 0; i < 4; i++) await char.expeSyncMap('u1', sail + h * H, 30);
+      }
+      expect(char.row!.expedition_map!.archipel!.island).toBe(4);
+      expect(char.row!.adventurers.every((a) => a.posted === undefined)).toBe(true);
+      const { floor, wear, attempt, team } = run();
+      const chests = char.row!.messages.filter((m) => m.id.startsWith('gouffre_')).map((m) => m.id);
+      return { floor, wear, attempt, team, chests };
+    };
+    const once = await play([40]);
+    expect(once).toEqual(await play(Array.from({ length: 80 }, (_, i) => (i + 1) / 2)));
+    expect(once.floor).toBe(5);
   });
 
   it('rappeler : tous rentrent, le Gouffre reste', async () => {
