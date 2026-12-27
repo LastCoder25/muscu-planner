@@ -578,6 +578,7 @@ import { createWriteCoalescer } from '@/lib/deferredWrites';
 import { levelUpTickets, pullPayment, buildTickets, welcomeTicketsDue } from '@/lib/sportTickets';
 import type { LotItem } from '@/lib/gachaReveal';
 import { gearRefonteGifts } from '@/lib/gearMigration';
+import { Notify } from 'quasar';
 import { useGameFx } from '@/composables/useGameFx';
 import { CHARACTER_RANKS, characterRank } from '@/lib/characterRank';
 import { useGoldFx } from '@/composables/useGoldFx';
@@ -605,6 +606,15 @@ export class PseudoTakenError extends Error {
   }
 }
 
+/** 🔒 La ligne a changé depuis notre lecture (autre appareil, autre onglet) : l'écriture est
+ *  refusée. Ses valeurs sont absolues et calculées sur l'ancien état : on ne la rejoue jamais. */
+export class StaleRowError extends Error {
+  constructor() {
+    super('ta partie a changé sur un autre appareil : elle a été rechargée, refais ton geste');
+    this.name = 'StaleRowError';
+  }
+}
+
 export const useCharacterStore = defineStore('character', () => {
   const row = ref<CharacterRow | null>(null);
   /** 📬 Ids des rapports dont l'encaissement est PARTI (cf. `expeClaim`). ⚠️ `persist` n'est
@@ -620,7 +630,63 @@ export const useCharacterStore = defineStore('character', () => {
   const goldFx = useGoldFx(); // petite animation « + or » à chaque vente
 
   const COLS =
-    'user_id, pseudo, gold, energy_spent, equipped, inventory, talents, cleared_dungeons, defeated_bosses, login_streak, login_grace_used, last_login_date, login_energy, reward_level, endless_best, pending_reward, keys, summon_stones, expedition, expedition_map, messages, buildings, set_pieces_seen, loadouts, voie, energy_log, base, scrap, mana, adventurers, adv_gear, laby_stats, boss_stats, dungeon_stats, boss_tokens, boss_token_state, parties, attacks, gacha, gacha_tickets, seals, gear_version, supplies, quest_week, runes, price_refund';
+    'user_id, pseudo, gold, energy_spent, equipped, inventory, talents, cleared_dungeons, defeated_bosses, login_streak, login_grace_used, last_login_date, login_energy, reward_level, endless_best, pending_reward, keys, summon_stones, expedition, expedition_map, messages, buildings, set_pieces_seen, loadouts, voie, energy_log, base, scrap, mana, adventurers, adv_gear, laby_stats, boss_stats, dungeon_stats, boss_tokens, boss_token_state, parties, attacks, gacha, gacha_tickets, seals, gear_version, supplies, quest_week, runes, price_refund, updated_at';
+
+  // 🔒 VERSION DE LA LIGNE. Chaque écriture exige `updated_at` = celui que le serveur nous a
+  // rendu la dernière fois : un appareil resté sur un ancien état ne peut plus réécrire une
+  // colonne entière par-dessus (un coffre déjà pris redevenait récupérable). ⚠️ Les écritures
+  // d'ici passent À LA FILE : la version d'une écriture n'est connue qu'à son retour.
+  let version: string | null = null;
+  let writeTail: Promise<unknown> = Promise.resolve();
+  let writesStarted = 0;
+  function noteVersion(data: unknown) {
+    const rec = (Array.isArray(data) ? data[0] : data) as { updated_at?: unknown } | null;
+    if (typeof rec?.updated_at === 'string') version = rec.updated_at;
+  }
+  function queuedWrite<T extends { data: unknown }>(run: () => PromiseLike<T>): Promise<T> {
+    writesStarted++;
+    const job = writeTail.then(async () => {
+      const res = await run();
+      noteVersion(res.data);
+      return res;
+    });
+    writeTail = job.catch(() => undefined);
+    return job;
+  }
+  const versioned = <Q extends { eq(column: string, value: string): Q }>(q: Q): Q =>
+    version ? q.eq('updated_at', version) : q;
+
+  /** ⚠️ Le refus se VOIT : sans un mot, le geste semblerait simplement s'être perdu. */
+  function warnStaleRow() {
+    try {
+      Notify.create({
+        group: 'stale-row',
+        type: 'warning',
+        message: 'Ta partie a changé sur un autre appareil : elle a été rechargée.',
+      });
+    } catch {
+      /* hors application (tests) : rien à afficher */
+    }
+  }
+
+  /** L'écriture ordinaire de la fiche : lève `StaleRowError` si la ligne a changé. */
+  function sendRow(userId: string, body: Record<string, unknown>) {
+    return queuedWrite(async () => {
+      if (reloadNeeded) throw new StaleRowError();
+      const res = await versioned(
+        supabase.from('characters').update(body).eq('user_id', userId),
+      ).select('updated_at');
+      if (res.error) throw res.error;
+      if (Array.isArray(res.data) && !res.data.length) {
+        // Posé ICI, avant que l'écriture suivante de la file ne parte.
+        reloadNeeded = true;
+        claimedLocally.clear();
+        warnStaleRow();
+        throw new StaleRowError();
+      }
+      return res;
+    });
+  }
 
   // Garde-fou : une colonne jsonb malformée (ex. talents={} au lieu de []) ne doit
   // JAMAIS faire planter la page (le code fait `for..of` sur les tableaux). On
@@ -664,7 +730,21 @@ export const useCharacterStore = defineStore('character', () => {
     return fetchMine();
   }
 
-  async function loadMine() {
+  /** ⚠️ Les régularisations écrivent PENDANT le chargement : une écriture refusée ne doit pas
+   *  y attendre `fetchMine`, qui est ce chargement-là (il ne finirait jamais). */
+  let loading = 0;
+  async function loadMine(attempt = 0): Promise<CharacterRow | null> {
+    loading++;
+    try {
+      const out = await readMine();
+      // Une régularisation refusée laisse une fiche périmée : on la relit.
+      return reloadNeeded && attempt < 2 ? await loadMine(attempt + 1) : out;
+    } finally {
+      loading--;
+    }
+  }
+
+  async function readMine() {
     // Pendant une série, la fiche en mémoire est PLUS RÉCENTE que la base (l'écriture groupée
     // n'est pas encore partie) : la relire l'écraserait et ferait perdre les lancers déjà joués.
     if (deferDepth > 0 && row.value) return row.value;
@@ -679,12 +759,19 @@ export const useCharacterStore = defineStore('character', () => {
       loaded.value = true;
       return null;
     }
-    const { data, error } = await supabase
-      .from('characters')
-      .select(COLS)
-      .eq('user_id', uid)
-      .maybeSingle();
+    const read = () => supabase.from('characters').select(COLS).eq('user_id', uid).maybeSingle();
+    let res: Awaited<ReturnType<typeof read>>;
+    let seen = 0;
+    let tries = 0;
+    do {
+      await writeTail;
+      seen = writesStarted;
+      res = await read();
+    } while (seen !== writesStarted && ++tries < 3);
+    const { data, error } = res;
     if (error) throw error;
+    version = null;
+    noteVersion(data);
     // ⚠️ La fusion du Panthéon se mesure sur la ligne BRUTE, avant que `normalizeRow` ne
     // la referme : c'est la présence des trois anciens bâtiments qui EST le marqueur
     // « pas encore migré ». Une fois écrite, il n'y a plus rien à fusionner.
@@ -748,6 +835,7 @@ export const useCharacterStore = defineStore('character', () => {
       if (error.code === '23505') throw new PseudoTakenError();
       throw error;
     }
+    noteVersion(data);
     row.value = normalizeRow(data);
     return data;
   }
@@ -786,17 +874,21 @@ export const useCharacterStore = defineStore('character', () => {
     const gold = priceRefund(levels);
     let data: CharacterRow | null = null;
     try {
-      const res = await supabase
-        .from('characters')
-        .update({
-          gold: cur.gold + gold,
-          price_refund: PRICE_REFUND_VERSION,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', userId)
-        .lt('price_refund', PRICE_REFUND_VERSION)
-        .select(COLS)
-        .maybeSingle();
+      const res = await queuedWrite(() =>
+        versioned(
+          supabase
+            .from('characters')
+            .update({
+              gold: cur.gold + gold,
+              price_refund: PRICE_REFUND_VERSION,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('user_id', userId),
+        )
+          .lt('price_refund', PRICE_REFUND_VERSION)
+          .select(COLS)
+          .maybeSingle(),
+      );
       if (res.error) return;
       data = res.data;
     } catch {
@@ -987,17 +1079,21 @@ export const useCharacterStore = defineStore('character', () => {
     // n'annonce rien. C'est ce qui manquait : 20 tickets versés au lieu de 10.
     let data: CharacterRow | null = null;
     try {
-      const res = await supabase
-        .from('characters')
-        .update({
-          gacha_tickets: cur.gacha_tickets + due,
-          gacha: { ...cur.gacha, welcomed: true },
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', userId)
-        .filter('gacha->>welcomed', 'is', null)
-        .select(COLS)
-        .maybeSingle();
+      const res = await queuedWrite(() =>
+        versioned(
+          supabase
+            .from('characters')
+            .update({
+              gacha_tickets: cur.gacha_tickets + due,
+              gacha: { ...cur.gacha, welcomed: true },
+              updated_at: new Date().toISOString(),
+            })
+            .eq('user_id', userId),
+        )
+          .filter('gacha->>welcomed', 'is', null)
+          .select(COLS)
+          .maybeSingle(),
+      );
       if (res.error) return;
       data = res.data;
     } catch {
@@ -1021,17 +1117,21 @@ export const useCharacterStore = defineStore('character', () => {
     runeRefund = 0;
     let data: CharacterRow | null = null;
     try {
-      const res = await supabase
-        .from('characters')
-        .update({
-          runes: cur.runes,
-          adventurers: cur.adventurers,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', userId)
-        .or(`runes->>comp.is.null,runes->>comp.lt.${RUNE_BANK_VERSION}`)
-        .select(COLS)
-        .maybeSingle();
+      const res = await queuedWrite(() =>
+        versioned(
+          supabase
+            .from('characters')
+            .update({
+              runes: cur.runes,
+              adventurers: cur.adventurers,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('user_id', userId),
+        )
+          .or(`runes->>comp.is.null,runes->>comp.lt.${RUNE_BANK_VERSION}`)
+          .select(COLS)
+          .maybeSingle(),
+      );
       if (res.error) return;
       data = res.data;
     } catch {
@@ -1257,19 +1357,27 @@ export const useCharacterStore = defineStore('character', () => {
     if (!cur || reloadNeeded) return 0;
     const tickets = earned - parseQuestMark(cur.quest_week, monday);
     if (tickets <= 0) return 0;
-    const res = await supabase
-      .from('characters')
-      .update({
-        gacha_tickets: cur.gacha_tickets + tickets,
-        quest_week: questMark(monday, earned),
-        updated_at: new Date().toISOString(),
-      })
-      .eq('user_id', userId)
-      .or(cur.quest_week ? `quest_week.eq.${cur.quest_week}` : 'quest_week.is.null')
-      .select(COLS)
-      .maybeSingle();
+    const res = await queuedWrite(() =>
+      versioned(
+        supabase
+          .from('characters')
+          .update({
+            gacha_tickets: cur.gacha_tickets + tickets,
+            quest_week: questMark(monday, earned),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', userId),
+      )
+        .or(cur.quest_week ? `quest_week.eq.${cur.quest_week}` : 'quest_week.is.null')
+        .select(COLS)
+        .maybeSingle(),
+    );
     if (res.error) throw res.error;
-    if (!res.data) return 0;
+    if (!res.data) {
+      // Rien d'écrit : la ligne a changé ailleurs, on la relit.
+      await fetchMine();
+      return 0;
+    }
     row.value = normalizeRow(res.data);
     useGameFx().celebrateTickets(tickets, 'Palier de quêtes atteint');
     return tickets;
@@ -1315,13 +1423,7 @@ export const useCharacterStore = defineStore('character', () => {
   let deferDepth = 0;
   let deferUid = '';
   const coalescer = createWriteCoalescer(async (body) => {
-    const res = await supabase
-      .from('characters')
-      .update(body)
-      .eq('user_id', deferUid)
-      .select('updated_at')
-      .single();
-    if (res.error) throw res.error;
+    await sendRow(deferUid, body);
   });
   const trackedFlushes = new Set<Promise<void>>();
   /** La fiche en mémoire est-elle à jour ? Comme `writesSettled`, SANS attendre les envois
@@ -1408,17 +1510,17 @@ export const useCharacterStore = defineStore('character', () => {
       trackDeferredFlush();
       return row.value;
     }
-    const req = Promise.resolve(
-      supabase.from('characters').update(echo).eq('user_id', userId).select('updated_at').single(),
-    );
+    const req = sendRow(userId, echo);
     inFlight.add(req);
-    let res: Awaited<typeof req>;
     try {
-      res = await req;
+      await req;
+    } catch (e) {
+      // Refusée : on relit ce que l'autre appareil a écrit avant de rendre la main.
+      if (e instanceof StaleRowError && !loading) await fetchMine().catch(() => undefined);
+      throw e;
     } finally {
       inFlight.delete(req);
     }
-    if (res.error) throw res.error;
     // NORMALISE comme fetchMine (migration rangs/enchant/roll) : sans ça, la ligne
     // repartait BRUTE → valeurs (rang/qualité/puissance) potentiellement différentes de
     // l'état chargé → chiffres qui « bougent » (cf. tickets combat).
@@ -1437,7 +1539,8 @@ export const useCharacterStore = defineStore('character', () => {
     try {
       await persist(userId, patch);
     } catch (e) {
-      row.value = prev;
+      // ⚠️ Sur un conflit la fiche vient d'être relue : revenir à `prev` l'écraserait.
+      if (!(e instanceof StaleRowError)) row.value = prev;
       throw e;
     }
   }
