@@ -114,3 +114,24 @@ les données reviennent. Noter ensuite comment ça fonctionne.
 **Ce que dit le code aujourd'hui** (lu, pas essayé) : connexion par autorisation Strava (lecture des
 activités), puis synchro à la demande, jour par jour. Durée = temps en mouvement ; calories données par
 Strava, sinon estimées avec le dernier poids.
+
+## 🏯 Jeu : un donjon à étages qui apparaît de temps en temps sur la carte (demandé le 2026-12-27)
+
+**Demandé** : de temps en temps, un donjon apparaît sur la carte. Un donjon a beaucoup d'étages : il
+reste à décider comment l'exploiter, avec les champions notamment.
+
+⚠️ **À regarder d'abord** : le jeu a déjà un donjon à étages, le **Labyrinthe** (le héros, exploré
+case par case). Celui de la carte doit apporter autre chose, sinon c'est un doublon.
+
+**Questions à trancher**
+1. Envoie-t-on des équipes (et combien de temps restent-elles) ou joue-t-on les étages un par un ?
+2. Les étages gagnés restent-ils gagnés, ou tout repart à zéro à chaque descente ?
+3. Peut-on le farmer (refaire un étage pour son butin) ?
+4. Un donjon par carte (par île), permanent, ou un donjon de passage qui disparaît après quelques jours ?
+5. Le but est-il d'aller le plus loin possible (record, paliers) ou de vider un nombre d'étages fixé ?
+
+**Proposition à discuter** : un donjon de passage (une à deux semaines), un seul à la fois. Une équipe de
+champions y campe et descend seule, à son rythme. Les étages franchis restent acquis jusqu'à la
+disparition ; la fatigue ou les blessures obligent à relayer avec une deuxième équipe, ce qui fait
+servir tout le banc. Récompense à chaque palier (tous les 5 étages), payée une seule fois : pas de
+farm. Le record de profondeur est gardé. Débits à mesurer contre l'économie avant tout réglage.
