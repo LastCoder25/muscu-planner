@@ -246,6 +246,14 @@
           </div>
           <p v-if="current.note" data-test="rf-note"><b>À cette étape :</b> {{ current.note }}</p>
         </template>
+        <!-- Ce qui protège ne se replie pas, à aucune série. -->
+        <div class="rf-card rf-info" data-test="rf-avoid">
+          <q-icon name="do_not_disturb_on" aria-hidden="true" />
+          <div>
+            <p><b>À éviter :</b> {{ current.gesture.avoid }}</p>
+            <p v-if="holdsBreath"><b>Respiration :</b> {{ current.gesture.breathe }}</p>
+          </div>
+        </div>
         <button
           class="rf-fold"
           type="button"
@@ -281,13 +289,9 @@
           <ol class="rf-how" data-test="rf-how">
             <li v-for="h in current.gesture.steps" :key="h">{{ h }}</li>
           </ol>
-          <div class="rf-card rf-info">
+          <div v-if="!holdsBreath" class="rf-card rf-info">
             <q-icon name="air" aria-hidden="true" />
             <p><b>Respiration :</b> {{ current.gesture.breathe }}</p>
-          </div>
-          <div class="rf-card rf-info">
-            <q-icon name="do_not_disturb_on" aria-hidden="true" />
-            <p><b>À éviter :</b> {{ current.gesture.avoid }}</p>
           </div>
         </template>
 
@@ -828,6 +832,9 @@ const current = computed(() => {
     others: STAY_STRONG_GUIDE[move.key]!.others[place.value][step]!,
   };
 });
+
+/** « Sans bloquer » est une consigne de sécurité : elle se lit avec « À éviter ». */
+const holdsBreath = computed(() => !!current.value?.gesture.breathe.includes('bloquer'));
 
 // ── Reprendre une séance interrompue ──
 const resumeKey = () => RESUME_PREFIX + (auth.user?.id ?? '');

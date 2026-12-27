@@ -10,12 +10,12 @@ import { RESUME_PREFIX } from '@/lib/stayStrongResume';
 
 vi.mock('quasar', () => ({ useQuasar: () => ({ notify: () => {} }) }));
 
-async function open() {
+async function open(on = true) {
   const pinia = createPinia();
   setActivePinia(pinia);
   (useProfileStore() as unknown as { profile: unknown }).profile = {
     identity: { name: 'Test', birth_year: 1950 },
-    preferences: { stay_strong: { on: true, place: 'maison' } },
+    preferences: { stay_strong: { on, place: 'maison' } },
   };
   const router = createRouter({
     history: createMemoryHistory(),
@@ -120,6 +120,25 @@ describe('Rester fort : l’écran', () => {
     const page = await open();
     expect(page.host.querySelector('.rf-safety')!.textContent).toContain('appelez le 15');
     expect(page.host.querySelectorAll('[aria-expanded="true"]')).toHaveLength(0);
+    page.close();
+  });
+  it('« À éviter » se lit sans rien ouvrir, à chaque série', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'Date', 'setInterval', 'clearInterval'] });
+    localStorage.clear();
+    const page = await open();
+    const avoid = () => page.host.querySelector('[data-test="rf-avoid"]')?.textContent ?? '';
+    await page.tap('rf-start');
+    expect(avoid()).toContain('À éviter');
+    await page.tap('rf-done');
+    await page.tap('rf-next-set');
+    expect(avoid()).toContain('À éviter');
+    page.close();
+    vi.useRealTimers();
+  });
+  it('à l’activation, le 15 se lit sans rien ouvrir', async () => {
+    localStorage.clear();
+    const page = await open(false);
+    expect(page.host.querySelector('.rf-safety')!.textContent).toContain('appelez le 15');
     page.close();
   });
   it('au repos, l’anneau montre ce qu’il reste', async () => {
