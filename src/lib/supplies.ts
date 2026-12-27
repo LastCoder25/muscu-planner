@@ -1,5 +1,6 @@
 /**
- * 🎒 LES CONSOMMABLES D'EXPÉDITION — gagnés en BUTIN, jamais achetés (décision de
+ * 🎒 LES CONSOMMABLES D'EXPÉDITION — gagnés en butin, fabriqués à l’atelier ou échangés aux événements, jamais
+ * achetés en or (décision de
  * l'utilisateur, 2026-09-24 : « pas de boutique, juste en butin » ; « tout accessible
  * partout » ; « pas de limite par voyage » ; « pris en compte sur le % de réussite »).
  *

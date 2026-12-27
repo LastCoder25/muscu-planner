@@ -414,7 +414,7 @@ import {
   type TomeId,
 } from '@/lib/supplies';
 import { craft, craftBlocker, RECIPES } from '@/lib/workshop';
-import { resolveEvent } from '@/lib/mapEvents';
+import { resolveEvent, type MapEvent } from '@/lib/mapEvents';
 import { openTome } from '@/lib/xpTome';
 import { WARD_BLOCK_LABEL, placeWard, wardBlocker, type WardId } from '@/lib/controlWard';
 import {
@@ -5170,14 +5170,14 @@ export const useCharacterStore = defineStore('character', () => {
   /** 🎲 Joue un choix de l'événement en cours. ⚠️ Carte et stock dans la MÊME écriture. */
   async function playMapEvent(
     userId: string,
-    slot: number,
+    shown: Pick<MapEvent, 'slot' | 'kind' | 'target'>,
     choice: number,
   ): Promise<string | null> {
     await writesSettled();
     const cur = row.value;
     const map = cur?.expedition_map;
     if (!cur || !map) return 'la carte n’est pas chargée';
-    const out = resolveEvent(map, cur.supplies, slot, choice, Date.now());
+    const out = resolveEvent(map, cur.supplies, shown, choice, Date.now());
     if (!out) return 'l’occasion est passée, ou il te manque des consommables';
     await persist(userId, { supplies: out.stock, expedition_map: out.map });
     return null;

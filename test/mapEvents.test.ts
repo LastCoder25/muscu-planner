@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { archipelOn, ISLAND_OUTPOST_LEVEL } from '@/lib/archipelago';
 import { ensureControls } from '@/lib/controlPoints';
-import { createMap, type ExpeditionMap } from '@/lib/expedition';
+import { advanceWorld, createMap, type ExpeditionMap } from '@/lib/expedition';
 import { ensureIslandConquest } from '@/lib/islandConquest';
 import { currentEvent, EVENT, resolveEvent, type EventKind } from '@/lib/mapEvents';
 
@@ -35,28 +35,62 @@ describe('🎲 les événements à choix', () => {
       const at = when(k);
       const e = currentEvent(map, at)!;
       expect(currentEvent(map, at + 1)!.kind).toBe(k);
-      const out = resolveEvent(map, { potion: 40 }, e.slot, 0, at)!;
+      const out = resolveEvent(map, { potion: 40 }, e, 0, at)!;
       expect(currentEvent(out.map, at)).toBeNull();
       expect(currentEvent(out.map, at + EVENT.slotMs)).not.toBeNull();
-      expect(resolveEvent(out.map, { potion: 40 }, e.slot, 0, at)).toBeNull();
+      expect(resolveEvent(out.map, { potion: 40 }, e, 0, at)).toBeNull();
     }
+  });
+  it('joué, il ne revient pas après les ticks de la carte', () => {
+    const at = when('deserteurs');
+    const out = resolveEvent(map, {}, currentEvent(map, at)!, 1, at)!;
+    const ticked = ensureIslandConquest(advanceWorld(out.map, at + 1000, 70, 3), at + 1000, 70);
+    expect(currentEvent(ticked, at + 1000)).toBeNull();
+  });
+  it('refusé si l’événement a changé entre l’affichage et le choix', () => {
+    const at = when('fete');
+    const e = currentEvent(map, at)!;
+    expect(resolveEvent(map, { potion: 40 }, { ...e, target: 'autre' }, 0, at)).toBeNull();
+  });
+  it('un camp déjà affaibli ne l’est pas une seconde fois', () => {
+    const at = when('fete');
+    let m = map;
+    for (let i = 0; i < 200; i++) {
+      const t = at + i * EVENT.slotMs;
+      const e = currentEvent(m, t);
+      if (e?.kind !== 'fete') continue;
+      expect(m.pois.find((p) => p.id === e.target)!.control!.wear).toBeUndefined();
+      m = resolveEvent(m, { potion: 40 }, e, 0, t)!.map;
+    }
+  });
+  it('hors des îles à camps éteints, les déserteurs ne donnent pas de Sel', () => {
+    const one: ExpeditionMap = { ...map, archipel: { ...map.archipel!, island: 1 } };
+    for (let i = 0; i < 200; i++) {
+      const t = NOW + i * EVENT.slotMs;
+      const e = currentEvent(one, t);
+      if (e?.kind !== 'deserteurs') continue;
+      expect(resolveEvent(one, {}, e, 0, t)).toBeNull();
+      expect(resolveEvent(one, { potion: 40 }, e, 0, t)!.stock.sel).toBeUndefined();
+      return;
+    }
+    throw new Error('aucun déserteur');
   });
   it('la fête use la troupe du camp visé', () => {
     const at = when('fete');
     const e = currentEvent(map, at)!;
-    const out = resolveEvent(map, { potion: 40 }, e.slot, 0, at)!;
+    const out = resolveEvent(map, { potion: 40 }, e, 0, at)!;
     expect(out.map.pois.find((p) => p.id === e.target)!.control!.wear!.share).toBeCloseTo(0.4);
     expect(out.stock.potion).toBe(36);
   });
   it('la trêve remet les horloges à zéro sans oublier les départs passés', () => {
     const at = when('treve');
-    const out = resolveEvent(map, { potion: 40 }, currentEvent(map, at)!.slot, 0, at)!;
+    const out = resolveEvent(map, { potion: 40 }, currentEvent(map, at)!, 0, at)!;
     expect(out.map.archipel!.sorties!.convoy).toEqual({ from: at, charge: 0, fired: 3, last: at });
   });
   it('sans surplus, rien ne se passe ; aucun événement d’un créneau passé', () => {
     const at = when('marchand');
     const e = currentEvent(map, at)!;
-    expect(resolveEvent(map, { potion: 3 }, e.slot, 0, at)).toBeNull();
-    expect(resolveEvent(map, { potion: 40 }, e.slot, 0, at + EVENT.slotMs)).toBeNull();
+    expect(resolveEvent(map, { potion: 3 }, e, 0, at)).toBeNull();
+    expect(resolveEvent(map, { potion: 40 }, e, 0, at + EVENT.slotMs)).toBeNull();
   });
 });

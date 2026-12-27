@@ -61,7 +61,7 @@ async function choose(i: number) {
   if (!userId || !e || busy.value) return;
   busy.value = true;
   try {
-    const refused = await char.playMapEvent(userId, e.slot, i);
+    const refused = await char.playMapEvent(userId, e, i);
     if (refused) $q.notify({ type: 'negative', message: `Impossible : ${refused}.` });
     else {
       emit('update:modelValue', false);

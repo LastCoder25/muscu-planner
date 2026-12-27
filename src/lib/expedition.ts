@@ -896,8 +896,6 @@ export interface Poi {
 }
 
 export interface ExpeditionMap {
-  /** 🎲 Le dernier créneau d’événement à choix déjà joué (`mapEvents`). */
-  eventDone?: number;
   seed: number;
   spawnCount: number; // compteur de spawns → rng déterministe par spawn
   pois: Poi[];
@@ -926,6 +924,8 @@ export interface ExpeditionMap {
   archipel?: {
     island: number;
     levelCap: number;
+    /** 🎲 Le dernier créneau d’événement à choix déjà joué (`mapEvents`). */
+    eventDone?: number;
     /** 🏝️ Le niveau d'ENTRÉE de l'île (`Island.minLevel`) : lieux et armées tirent leur rang
      *  entre le sien et celui du joueur. Absent (cartes d'avant, île 1) = 1. */
     levelFloor?: number;
