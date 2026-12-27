@@ -147,8 +147,8 @@
         </div>
         <h1 class="rf-title rf-center font-display" role="status">{{ clock.label }}</h1>
         <StayStrongRing :left="clock.left" :total="clock.total" />
+        <!-- Toujours là, même une fois « C’est fini ! » : c'est la seule sortie sans compter la série. -->
         <button
-          v-if="clock.left"
           class="rf-link"
           type="button"
           data-test="rf-timer-back"
@@ -477,6 +477,14 @@
         </button>
       </section>
 
+      <!-- La consigne de sécurité et le 15 restent à portée de vue, sous la séance du jour. -->
+      <div class="rf-safety">
+        <q-icon name="health_and_safety" aria-hidden="true" />
+        <p>
+          {{ SAFETY }}<br /><b>{{ EMERGENCY }}</b>
+        </p>
+      </div>
+
       <h2 class="rf-h">{{ weekTitle }}</h2>
       <div class="rf-grid" data-test="rf-week">
         <div v-for="i in WEEK_GOAL" :key="i" class="rf-slot" :class="{ on: i <= done }">
@@ -576,13 +584,6 @@
           <p>{{ tip }}</p>
         </div>
       </section>
-
-      <div class="rf-safety">
-        <q-icon name="health_and_safety" aria-hidden="true" />
-        <p>
-          {{ SAFETY }}<br /><b>{{ EMERGENCY }}</b>
-        </p>
-      </div>
 
       <button class="rf-link" type="button" data-test="rf-off" @click="goLeave">
         Revenir à l’application complète

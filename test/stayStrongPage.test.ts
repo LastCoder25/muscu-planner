@@ -91,6 +91,16 @@ describe('Rester fort : l’écran', () => {
     page.close();
     vi.useRealTimers();
   });
+  it('la consigne de sécurité suit la séance du jour, avant le reste de l’accueil', async () => {
+    localStorage.clear();
+    const page = await open();
+    const after = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const safety = page.host.querySelector('.rf-safety')!;
+    expect(after(page.host.querySelector('.rf-hero')!, safety)).toBe(true);
+    expect(after(safety, page.host.querySelector('[data-test="rf-week"]')!)).toBe(true);
+    page.close();
+  });
   it('au repos, l’anneau montre ce qu’il reste', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'Date', 'setInterval', 'clearInterval'] });
     localStorage.clear();
@@ -122,7 +132,12 @@ describe('Rester fort : l’écran', () => {
     await nextTick();
     expect(page.host.textContent).toContain('C’est fini !');
     expect(q('rf-done')!.className).toContain('rf-go');
-    expect(q('rf-timer-back')).toBeNull();
+    // Fini, on peut encore sortir sans compter la série.
+    await page.tap('rf-timer-back');
+    expect(q('rf-how')).not.toBeNull();
+    await page.tap('rf-timer');
+    vi.advanceTimersByTime(100_000);
+    await nextTick();
     // Le toucher qui tombe juste à la fin est ignoré.
     q('rf-done')!.click();
     await nextTick();
