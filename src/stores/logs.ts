@@ -60,6 +60,18 @@ export const useLogsStore = defineStore('logs', () => {
     if (allLoaded.value) all.value.unshift(row);
   }
 
+  /** Complète un bilan déjà enregistré (défi mobilité : un bilan par jour). RLS : own. */
+  async function update(log: SessionLog) {
+    const { data, error } = await supabase
+      .from('session_logs')
+      .update({ duration_min: log.duration_min ?? null, payload: log })
+      .eq('id', log.id)
+      .select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('Bilan introuvable');
+    all.value = all.value.map((r) => (r.id === log.id ? { ...r, payload: log } : r));
+  }
+
   async function fetchRecent(limit = 12) {
     const { data, error } = await supabase
       .from('session_logs')
@@ -109,6 +121,7 @@ export const useLogsStore = defineStore('logs', () => {
     all,
     allLoaded,
     insert,
+    update,
     fetchRecent,
     fetchAll,
     fetchById,

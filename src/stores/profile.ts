@@ -86,6 +86,15 @@ export const useProfileStore = defineStore('profile', () => {
     await update(userId, { ...profile.value, preferences });
   }
 
+  async function setMobilityLevel(userId: string, key: string, level: number) {
+    if (!profile.value) return;
+    const mobility_levels = { ...profile.value.preferences?.mobility_levels, [key]: level };
+    await update(userId, {
+      ...profile.value,
+      preferences: { ...profile.value.preferences, mobility_levels },
+    });
+  }
+
   function reset() {
     profile.value = null;
     levelConfig.value = null;
@@ -102,6 +111,7 @@ export const useProfileStore = defineStore('profile', () => {
     update,
     setStayStrong,
     setMobility,
+    setMobilityLevel,
     reset,
   };
 });

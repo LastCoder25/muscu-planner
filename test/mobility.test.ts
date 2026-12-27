@@ -1,61 +1,102 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
 import {
+  MOBILITY_AREAS,
   MOBILITY_MOVES,
   MOBILITY_SPORTS,
+  mobilityAreaOf,
   mobilityPhotos,
   mobilityProfileOf,
+  type MobilityArea,
   type MobilityKey,
+  type MobilityMove,
+  type MobilitySport,
 } from '@/data/mobility';
 import {
-  MOBILITY_PER_WEEK,
+  levelCap,
+  levelOf,
+  mobilityEvolution,
   mobilityLog,
+  mobilityMoves,
   mobilityPlan,
   mobilityProgress,
   newChallenge,
+  type MobilityChallenge,
 } from '@/lib/mobility';
+import type { SessionLog } from '@/lib/types';
 
-const c = newChallenge('sportif', new Date(2026, 2, 16, 8));
-/** Une séance le `day`-ième jour du défi (0 = le départ). */
-const at = (day: number, hour = 9) =>
-  mobilityLog(
-    'sportif',
-    'A',
-    ['ankle'],
-    new Date(2026, 2, 16 + day, hour),
-    new Date(2026, 2, 16 + day, hour, 8),
-  );
-const progress = (days: number[], now: number) =>
-  mobilityProgress(
-    days.map((d) => at(d)),
-    c,
-    new Date(2026, 2, 16 + now, 20),
-  );
+const SPORTS = Object.keys(MOBILITY_SPORTS) as MobilitySport[];
+const AREAS = Object.keys(MOBILITY_AREAS) as MobilityArea[];
+const KEYS = Object.keys(MOBILITY_MOVES) as MobilityKey[];
+
+/** Toutes les consignes qu'un programme peut montrer, tous niveaux permis. */
+function texts(sport: MobilitySport, area: MobilityArea): { key: string; text: string }[] {
+  return mobilityMoves(sport, area).flatMap((key) => {
+    const m: MobilityMove = MOBILITY_MOVES[key];
+    return [m.easy.how, m.how, m.hard.how]
+      .slice(0, levelCap(sport))
+      .map((how, i) => ({ key: `${key} niveau ${i + 1}`, text: how.join(' ') }));
+  });
+}
 
 describe('Défi mobilité : le contenu', () => {
-  it('chaque programme a deux séances de 6 mouvements différents', () => {
-    for (const s of Object.values(MOBILITY_SPORTS))
-      for (const list of Object.values(s.sessions)) expect(new Set(list).size).toBe(6);
+  it('chaque programme et chaque zone a 6 mouvements différents', () => {
+    for (const s of SPORTS)
+      for (const a of AREAS) {
+        const list = mobilityMoves(s, a);
+        expect(new Set(list).size, `${s} ${a}`).toBe(6);
+        for (const k of list) expect(MOBILITY_MOVES[k], `${s} ${a} ${k}`).toBeDefined();
+      }
   });
-  it('le programme doux ne demande jamais d’aller au sol', () => {
-    for (const k of Object.values(MOBILITY_SPORTS.douceur.sessions).flat())
-      expect(MOBILITY_MOVES[k].how.join(' '), k).not.toMatch(
-        /au sol sur|allongé|couché|à genoux|à quatre pattes|assis au sol|un genou au sol|mains au sol/i,
-      );
+  it('haut du corps : chaque niveau se fait assis, sans appui sur les jambes', () => {
+    for (const s of SPORTS)
+      for (const { key, text } of texts(s, 'haut')) {
+        expect(text, key).toMatch(/assis/i);
+        expect(text, key).not.toMatch(
+          /quatre pattes|genoux? (au sol|posé)|fente|une jambe|accroup|allongé/i,
+        );
+      }
   });
-  it('un défi lancé avec un nom de sport devient « sportif »', () => {
+  it('bas du corps : aucun appui sur les mains ni effort des bras', () => {
+    for (const s of SPORTS)
+      for (const { key, text } of texts(s, 'bas'))
+        expect(text, key).not.toMatch(
+          /quatre pattes|contre le mur|mains? (au sol|à plat|contre|sur une table)|attrapez|avec les deux mains|meuble|tenez le|serviette|bras vers/i,
+        );
+  });
+  it('le programme doux ne demande jamais d’aller au sol, à aucun niveau', () => {
+    for (const a of AREAS)
+      for (const { key, text } of texts('douceur', a))
+        expect(text, key).not.toMatch(
+          /au sol sur|allongé|couché|à genoux|quatre pattes|assis au sol|genou au sol(?! sans)|mains au sol/i,
+        );
+  });
+  it('un défi lancé avec un nom de sport devient « sportif », sans zone c’est tout le corps', () => {
     for (const v of ['course', 'general', undefined]) expect(mobilityProfileOf(v)).toBe('sportif');
     expect(mobilityProfileOf('douceur')).toBe('douceur');
+    expect(mobilityAreaOf(undefined)).toBe('corps');
+    expect(mobilityAreaOf('bas')).toBe('bas');
   });
-  it('chaque mouvement sert, est expliqué et photographié', () => {
-    const used = new Set(
-      Object.values(MOBILITY_SPORTS).flatMap((s) => Object.values(s.sessions).flat()),
-    );
-    for (const k of Object.keys(MOBILITY_MOVES) as MobilityKey[]) {
-      expect(used.has(k), k).toBe(true);
-      expect(MOBILITY_MOVES[k].how.length, k).toBeGreaterThanOrEqual(3);
-      for (const src of mobilityPhotos(k)) expect(existsSync('public' + src), src).toBe(true);
+  it('chaque mouvement est expliqué à 3 niveaux, avec ses repères, et ses photos existent', () => {
+    for (const k of KEYS) {
+      const m: MobilityMove = MOBILITY_MOVES[k];
+      for (const how of [m.how, m.easy.how, m.hard.how]) expect(how.length, k).toBeGreaterThan(1);
+      expect(m.goals.filter(Boolean), k).toHaveLength(2);
+      for (const n of [1, 2, 3] as const)
+        for (const src of mobilityPhotos(k, n)) expect(existsSync('public' + src), src).toBe(true);
     }
+  });
+  it('pas de photo à un niveau qu’elle ne montre pas', () => {
+    expect(mobilityPhotos('bridge', 2)).toEqual(['/mobility/bridge.jpg']);
+    expect(mobilityPhotos('bridge', 3)).toEqual([]);
+    expect(mobilityPhotos('seatedham', 2)).toEqual([]);
+    expect(mobilityPhotos('calf', 3)).toEqual(['/mobility/calf.jpg']);
+  });
+  it('départ au niveau 2 pour les sportifs, 1 en douceur, qui s’arrête à 2', () => {
+    expect(levelOf(undefined, 'sportif', 'calf')).toBe(2);
+    expect(levelOf(undefined, 'douceur', 'calf')).toBe(1);
+    expect(levelOf({ calf: 3 }, 'sportif', 'calf')).toBe(3);
+    expect(levelOf({ calf: 3 }, 'douceur', 'calf')).toBe(2);
   });
   it('les deux côtés passent au minuteur', () => {
     expect(mobilityPlan(false).map((p) => p.sec)).toEqual([10, 30]);
@@ -63,9 +104,52 @@ describe('Défi mobilité : le contenu', () => {
   });
 });
 
+const c = newChallenge('sportif', new Date(2026, 2, 16, 8));
+const SIX = mobilityMoves('sportif', 'corps');
+/** Ajoute des passages le `day`-ième jour, comme à l'enregistrement. */
+function pass(
+  logs: SessionLog[],
+  keys: MobilityKey[],
+  day = 0,
+  opt: { minutes?: number; id?: string; challenge?: MobilityChallenge; level?: 1 | 2 | 3 } = {},
+): SessionLog[] {
+  const start = new Date(2026, 2, 16 + day, 9);
+  const end = new Date(start.getTime() + (opt.minutes ?? 15) * 60_000);
+  const log = mobilityLog(
+    logs,
+    opt.challenge ?? c,
+    {
+      id: opt.id ?? crypto.randomUUID(),
+      start,
+      done: keys.map((key) => ({ key, level: opt.level ?? 2 })),
+    },
+    end,
+  );
+  return [...logs.filter((l) => l.id !== log.id), log];
+}
+const progress = (logs: SessionLog[], day = 6) =>
+  mobilityProgress(logs, c, new Date(2026, 2, 16 + day, 20));
+const minutes = (logs: SessionLog[]) => logs.reduce((a, l) => a + l.duration_min!, 0);
+
 describe('Défi mobilité : l’avancée', () => {
-  it('la semaine compte au plus 3 séances', () => {
-    expect(progress([0, 1, 2, 3], 3).done).toBe(MOBILITY_PER_WEEK);
+  it('18 passages, 3 par mouvement : un surplus ne remplace pas un autre mouvement', () => {
+    let logs: SessionLog[] = [];
+    for (let i = 0; i < 5; i++) logs = pass(logs, ['catcow']);
+    logs = pass(logs, ['squat']);
+    const p = progress(logs);
+    expect(p).toMatchObject({ done: 4, total: 18 });
+    expect(p.passes.catcow).toBe(3);
+    expect(p.remaining).toEqual(SIX.filter((k) => k !== 'catcow'));
+  });
+  it('un ancien bilan et un ancien défi se lisent : tout le corps, séances A ou B', () => {
+    const old = {
+      mobility: { sport: 'course', session: 'A', moves: ['catcow', 'glute'] },
+      ended_at: new Date(2026, 2, 17).toISOString(),
+    } as unknown as SessionLog;
+    const before = { sport: 'sportif', started_at: c.started_at } as MobilityChallenge;
+    const p = mobilityProgress([old], before, new Date(2026, 2, 18));
+    expect(p).toMatchObject({ done: 1, total: 18 });
+    expect(mobilityEvolution([old], 'catcow')).toEqual([]);
   });
   it('dure 7 jours, même au passage à l’heure d’été', () => {
     const summer = newChallenge('sportif', new Date(2026, 2, 27, 8));
@@ -74,31 +158,65 @@ describe('Défi mobilité : l’avancée', () => {
     expect(p(6)).toMatchObject({ daysLeft: 1, over: false });
     expect(p(7)).toMatchObject({ daysLeft: 0, over: true });
   });
-  it('les séances d’avant le défi ou d’après ne comptent pas', () => {
-    expect(progress([-1, 7], 6).done).toBe(0);
-  });
-  it('A puis B en alternance, d’une semaine à l’autre aussi', () => {
-    expect(progress([], 0).next).toBe('A');
-    expect(progress([0], 1).next).toBe('B');
-    expect(progress([0, 2], 3).next).toBe('A');
-    expect(progress([-5], 0).next).toBe('B');
-  });
-  it('le bilan ne porte aucune série et sa durée est bornée', () => {
-    const l = mobilityLog(
-      'sportif',
-      'B',
-      ['twist'],
-      new Date(2026, 2, 16, 9),
-      new Date(2026, 2, 16, 14),
-    );
-    expect(l).toMatchObject({ discipline: 'mobilite', exercises: [], duration_min: 15 });
+  it('les passages d’avant le défi ou d’après ne comptent pas', () => {
+    expect(progress(pass(pass([], ['squat'], -1), ['squat'], 7)).done).toBe(0);
   });
 });
 
-describe('Défi mobilité : recommencer le même jour', () => {
-  it('la séance faite avant le nouveau départ ne compte pas', () => {
+describe('Défi mobilité : un bilan par jour', () => {
+  it('les passages du même jour complètent le même bilan, sans aucune série', () => {
+    const logs = pass(pass([], ['catcow'], 0), ['squat'], 0);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({
+      discipline: 'mobilite',
+      exercises: [],
+      mobility: { moves: ['catcow', 'squat'], area: 'corps', levels: { catcow: 2, squat: 2 } },
+    });
+    expect(pass(logs, ['squat'], 1)).toHaveLength(2);
+  });
+  it('un envoi répété n’ajoute rien', () => {
+    const once = pass([], ['catcow'], 0, { id: 'r1' });
+    expect(pass(once, ['catcow'], 0, { id: 'r1' })[0]!.mobility!.moves).toEqual(['catcow']);
+  });
+  it('un nouveau défi le même jour ouvre un autre bilan', () => {
+    const logs = pass([], ['catcow'], 0);
     const again = newChallenge('sportif', new Date(2026, 2, 16, 12));
-    const p = mobilityProgress([at(0, 9)], again, new Date(2026, 2, 16, 13));
-    expect(p).toMatchObject({ done: 0, today: false, next: 'B' });
+    const end = new Date(2026, 2, 16, 13);
+    const log = mobilityLog(logs, again, { id: 'r2', start: end, done: [] }, end);
+    expect(log.id).toBe('r2');
+  });
+});
+
+describe('Défi mobilité : XP, jamais plus en découpant', () => {
+  it('une séance de 6 vaut au plus 8 minutes, un passage seul 1', () => {
+    expect(minutes(pass([], SIX, 0, { minutes: 300 }))).toBe(8);
+    expect(minutes(pass([], ['squat'], 0, { minutes: 300 }))).toBe(1);
+    expect(minutes(pass([], SIX, 0, { minutes: 3 }))).toBe(3);
+  });
+  it('quel que soit le découpage de la semaine, au plus 24 minutes', () => {
+    const all = [...SIX, ...SIX, ...SIX];
+    for (const size of [1, 2, 3, 4, 5, 6, 18])
+      for (const sameDay of [true, false]) {
+        let logs: SessionLog[] = [];
+        for (let i = 0; i < 18; i += size)
+          logs = pass(logs, all.slice(i, i + size), sameDay ? 0 : i % 7, { minutes: 300 });
+        expect(progress(logs).done, `par ${size}`).toBe(18);
+        expect(minutes(logs), `par ${size}`).toBeLessThanOrEqual(24);
+      }
+  });
+  it('au-delà des 3 passages, plus rien', () => {
+    let logs: SessionLog[] = [];
+    for (let i = 0; i < 3; i++) logs = pass(logs, ['squat']);
+    expect(minutes(logs)).toBe(3);
+    expect(minutes(pass(logs, ['squat']))).toBe(3);
+  });
+});
+
+describe('Défi mobilité : l’évolution', () => {
+  it('ne garde que les changements de niveau, dans l’ordre', () => {
+    let logs = pass([], ['squat'], 2, { level: 3 });
+    logs = pass(logs, ['squat'], 0, { level: 1 });
+    logs = pass(logs, ['squat'], 1, { level: 1 });
+    expect(mobilityEvolution(logs, 'squat').map((s) => s.level)).toEqual([1, 3]);
   });
 });

@@ -26,6 +26,12 @@ const MAP = {
   armcircle: ['Arm_Circles', [0]],
   lunge: ['Worlds_Greatest_Stretch', [0, 1]],
   twist: ['Torso_Rotation', [0, 1]],
+  bridge: ['Butt_Lift_Bridge', [1]],
+  toetouch: ['Standing_Toe_Touches', [1]],
+  hipcircle: ['Standing_Hip_Circles', [0, 1]],
+  anklecircle: ['Ankle_Circles', [1]],
+  hipfront: ['Standing_Hip_Flexors', [1]],
+  pelvis: ['Standing_Pelvic_Tilt', [0, 1]],
 };
 
 mkdirSync('public/mobility', { recursive: true });

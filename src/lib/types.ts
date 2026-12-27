@@ -79,8 +79,10 @@ export interface Profile {
     hills?: { length_m: number; grade_pct?: number; elevation_m?: number }[]; // côtes dispo (trail)
     /** « Rester fort » : accueil simplifié + programme de renforcement (maison ou jardin). */
     stay_strong?: { on: boolean; place: 'maison' | 'jardin' };
-    /** Défi mobilité en cours (4 semaines, 3 séances par semaine). */
-    mobility?: { sport: 'sportif' | 'douceur'; started_at: string };
+    /** Défi mobilité de la semaine ; `area` absent = tout le corps (jamais de raison enregistrée). */
+    mobility?: { sport: 'sportif' | 'douceur'; area?: 'corps' | 'haut' | 'bas'; started_at: string };
+    /** Niveau (1 à 3) choisi par mouvement de mobilité, gardé d'un défi à l'autre. */
+    mobility_levels?: Record<string, number>;
   };
 }
 
@@ -204,8 +206,17 @@ export interface SessionLog {
   // mobilité → comptent dans le Spécifique ; autre_sport → compte dans le GLOBAL/énergie).
   // Absent = musculation.
   discipline?: 'musculation' | 'prepa_physique' | 'crossfit' | 'hyrox' | 'mobilite' | 'autre_sport';
-  /** Séance d'un défi mobilité : les mouvements faits (aucune série, `exercises` vide). */
-  mobility?: { sport: string; session: 'A' | 'B'; moves: string[] };
+  /** Défi mobilité, un bilan par jour : un élément de `moves` par passage (aucune série,
+   *  `exercises` vide). `session` : anciens bilans seulement. `levels` : niveau fait par mouvement.
+   *  `run` : dernier envoi ajouté, pour ne pas le compter deux fois. */
+  mobility?: {
+    sport: string;
+    session?: 'A' | 'B';
+    area?: 'corps' | 'haut' | 'bas';
+    moves: string[];
+    levels?: Record<string, number>;
+    run?: string;
+  };
   exercises: LoggedExercise[];
 }
 
