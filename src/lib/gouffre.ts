@@ -88,9 +88,8 @@ export const GOUFFRE = {
  * Le réglage par niveau, bisecté pour qu'une équipe de RÉFÉRENCE (trois champions du niveau,
  * équipés) s'arrête en moyenne à l'étage 14, à tous les niveaux. `RIFT_RELIEF` ne suffit pas :
  * il est calé sur treize combats d'affilée AVEC regain de PV et vol de vie.
- * Mesuré (80 Gouffres par niveau, 1 à 100 ; étage médian) : seule 13 à 15 ; relayée par une
- * équipe à 90 % de son niveau 18 à 23 (15 au niveau 65, dont la 2ᵉ équipe perd un rang). Trois
- * équipes (100, 90, 80 %) touchent le fond 0 à 23 % du temps. Une équipe de référence s'arrête d'elle-même 1 999 fois sur 2 000, sans tomber.
+ * La profondeur atteinte dépend aussi de `GOUFFRE_GROW` (mesures là-bas). Calé avec 1,2 % par
+ * étage, une équipe de référence s'arrêtait d'elle-même 1 999 fois sur 2 000, sans tomber.
  */
 const GOUFFRE_RELIEF: [number, number][] = [
   [1, 0.7],
@@ -115,7 +114,11 @@ const GOUFFRE_RELIEF: [number, number][] = [
  *  valent la première (90 % du niveau 5, c'est encore 5), et trois équipes touchaient le fond
  *  neuf fois sur dix. À +4 %, jamais ; quatre équipes, 4 à 80 % du temps. Niveaux 9 à 30 durcis (v1.445.1, demandé) :
  *  avec 1,2 %, quatre équipes y touchaient le fond 15 à 73 % du temps ; désormais 0 à 10 %, et
- *  deux équipes vont à l’étage 16 à 19 (80 Gouffres sondés sur une île sans plafond). */
+ *  deux équipes vont à l’étage 16 à 19 (80 Gouffres sondés sur une île sans plafond).
+ *  Niveau 31 et plus durci à son tour (v1.447.0, demandé) : à 1,2 % partout, quatre équipes
+ *  touchaient le fond jusqu’à 48 % du temps (niveau 60) ; désormais 0 à 4 %. ⚠️ Les creux à
+ *  1,2 % (41-43, 61-75) sont voulus : la relève y perd un rang (90 % du niveau, c’est le rang
+ *  d’en dessous) et les équipes s’y arrêtent déjà plus tôt. */
 const GOUFFRE_GROW: [number, number][] = [
   [1, 1.04],
   [8, 1.04],
@@ -123,8 +126,21 @@ const GOUFFRE_GROW: [number, number][] = [
   [12, 1.018],
   [20, 1.022],
   [30, 1.022],
-  [31, 1.012],
-  [100, 1.012],
+  [31, 1.022],
+  [35, 1.022],
+  [40, 1.018],
+  [41, 1.012],
+  [43, 1.012],
+  [45, 1.018],
+  [50, 1.018],
+  [51, 1.022],
+  [60, 1.022],
+  [61, 1.012],
+  [70, 1.012],
+  [75, 1.012],
+  [80, 1.016],
+  [90, 1.018],
+  [100, 1.016],
 ];
 
 /** Un champion au Gouffre, en route (`at` > maintenant) ou arrivé. */
