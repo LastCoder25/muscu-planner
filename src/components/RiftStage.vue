@@ -168,8 +168,10 @@
     <!-- HUD : ce qu'on a abattu, et ce qu'il reste au groupe. -->
     <div class="hud">
       <div class="hud-l">
-        <span class="chip">🕳️ Faille niv {{ level }}</span>
-        <span class="chip">⚔️ {{ killCount }}/{{ monsterCount }}</span>
+        <span class="chip"
+          >🕳️ {{ floor ? `Gouffre · étage ${floor}` : `Faille niv ${level}` }}</span
+        >
+        <span v-if="!floor" class="chip">⚔️ {{ killCount }}/{{ monsterCount }}</span>
       </div>
       <q-btn flat dense no-caps class="skip" label="⏩ Passer" @click="skip" />
     </div>
@@ -221,9 +223,20 @@
       <div class="end-card">
         <div class="end-emo">{{ stage.cleared ? '🌀' : '💀' }}</div>
         <div class="end-title font-display">
-          {{ stage.cleared ? 'Faille refermée' : 'La faille tient' }}
+          {{
+            floor
+              ? stage.cleared
+                ? 'Gardien vaincu'
+                : 'Le gardien tient'
+              : stage.cleared
+                ? 'Faille refermée'
+                : 'La faille tient'
+          }}
         </div>
-        <div class="end-sub">
+        <div v-if="floor" class="end-sub">
+          {{ stage.cleared ? `L’étage ${floor} est franchi` : 'Ton équipe est tombée' }}
+        </div>
+        <div v-else class="end-sub">
           {{ killCount }} monstre{{ killCount > 1 ? 's' : '' }} abattu{{ killCount > 1 ? 's' : '' }}
           <template v-if="stage.doorOpens && !stage.cleared"> · le gardien a résisté</template>
           <template v-else-if="!stage.doorOpens"> · le gardien n’a jamais été atteint</template>
@@ -238,6 +251,7 @@
           @click="finish(false)"
         />
         <q-btn
+          v-if="!floor"
           flat
           no-caps
           class="end-cta end-report"
@@ -278,6 +292,8 @@ const props = defineProps<{
   cast: RiftCastMember[];
   /** ⏱️ Heure de la bataille quand le rejeu arrive en retard (`replayWhenLabel`). */
   when?: string | null;
+  /** 🕳️ L'étage d'un gardien du Gouffre : le plateau ne parle alors plus de faille. */
+  floor?: number;
 }>();
 const emit = defineEmits<{ done: [report: boolean] }>();
 
@@ -374,8 +390,9 @@ function dashTo(members: number[], foe: { x: number; y: number }, surround: bool
 /** Point de mire. ⚠️ Distinct de `heroX` : à l'ouverture de la porte on recule pour
  *  montrer la salle, sinon le gardien reste hors champ au moment précis où il se révèle. */
 const camX = ref(0.03);
-const pv = ref(props.stage.maxPv);
-const ghostPct = ref(100);
+// Les PV d'ENTRÉE : au Gouffre, le groupe n'arrive pas frais.
+const pv = ref(props.stage.beats[0]?.pvBefore ?? props.stage.maxPv);
+const ghostPct = ref((100 * pv.value) / Math.max(1, props.stage.maxPv));
 const partyHurt = ref(false);
 const hurtIdx = ref<number | null>(null);
 const shake = ref('');
@@ -566,7 +583,8 @@ function play(): void {
     const guard = props.stage.foes.find((f) => f.boss);
     heroX.value = guard ? standOff(guard) : props.stage.doorX - 0.2;
     camX.value = duelCam();
-    say('door', '🌀 La faille s’embrase', 'Son gardien se dresse devant elle');
+    if (props.floor) say('door', `🕳️ Étage ${props.floor}`, 'Un gardien barre la descente');
+    else say('door', '🌀 La faille s’embrase', 'Son gardien se dresse devant elle');
     cursor.value++;
     timer = setTimeout(play, reduce ? 0 : beatMs.value + SLOW_DOOR);
     return;
@@ -591,7 +609,12 @@ function play(): void {
   heroX.value = standOff(foe);
   camX.value = foe.boss ? duelCam() : heroX.value + 0.03;
   dashTo(strikers, foe, foe.boss, foe.boss ? 0.08 : DASH_GAP);
-  if (b.kind === 'boss') say('boss', `${foe.emoji} ${foe.name}`, 'Le gardien de la faille');
+  if (b.kind === 'boss')
+    say(
+      'boss',
+      `${foe.emoji} ${foe.name}`,
+      props.floor ? 'Le gardien de l’étage' : 'Le gardien de la faille',
+    );
 
   // Le coup : élan, arc de lame, puis l'issue de la rencontre.
   later(
@@ -768,7 +791,11 @@ function playBoss(b: (typeof beats.value)[number], foe: (typeof props.stage.foes
     later(() => (shake.value = ''), 420);
     foeBar.value = null;
     bossBar.value = { emoji: foe.emoji, name: foe.name };
-    say('boss', `${foe.emoji} ${foe.name}`, 'Le gardien de la faille');
+    say(
+      'boss',
+      `${foe.emoji} ${foe.name}`,
+      props.floor ? 'Le gardien de l’étage' : 'Le gardien de la faille',
+    );
   }, 1000);
 
   // 2. Les échanges. ⚠️ Un temps n'est pas forcément « chacun son tour » : il porte les
@@ -809,7 +836,9 @@ function playBoss(b: (typeof beats.value)[number], foe: (typeof props.stage.foes
     }, t + 460);
     later(() => (bossBar.value = null), t + 1100);
     // Son gardien tombé, la faille se surcharge puis explose — et le rapport suit.
-    explodeRift(t + 1250);
+    // 🕳️ Au Gouffre, rien n'explose : on lit le verdict et on referme.
+    if (props.floor) timer = setTimeout(skip, t + 1250);
+    else explodeRift(t + 1250);
     cursor.value++;
     return;
   } else {

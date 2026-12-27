@@ -3160,6 +3160,7 @@
 </template>
 
 <script setup lang="ts">
+import { gouffreForecast } from '@/lib/gouffre';
 import { controlDetectBoost, heldControls } from '@/lib/controlPoints';
 import {
   ref,
@@ -5953,6 +5954,7 @@ async function syncPush(force = false) {
           attackAt: p.control!.attackAt!,
           label: poiLabel(p),
         })),
+      gouffre: gouffreForecast(char.row.expedition_map),
       armies: armyForecast(char.row.expedition_map),
       condition: nextRareCondition(char.row.expedition_map, now),
       plunder: char.row.expedition_map
@@ -5974,6 +5976,12 @@ watch(
   () =>
     [char.row?.expedition, ...char.partyList]
       .map((v) => (v ? `${v.sentAt}:${v.returnAt}:${v.recalled ? 1 : 0}` : '-'))
+      // 🕳️ L'équipe du Gouffre aussi : une relève déplace l'heure de son arrêt.
+      .concat(
+        (char.row?.expedition_map?.archipel?.gouffre?.run?.team ?? []).map(
+          (t) => `${t.id}:${t.at}`,
+        ),
+      )
       .join('|'),
   () => void syncPush(true),
 );

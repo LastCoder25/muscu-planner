@@ -969,6 +969,7 @@
 // promotions. ⚠️ On n'affiche JAMAIS le niveau d'un aventurier — seulement son rang et
 // l'avancement vers l'étoile suivante. C'est la règle posée dès la conception (« un
 // aventurier de manga »), et c'est aussi ce qui rend la barre indispensable.
+import { isGouffreId } from '@/lib/gouffre';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { showAwakenInfo } from '@/composables/useAwakenInfo';
@@ -1523,7 +1524,7 @@ function stateOf(a: Adventurer): string {
     case 'hurt':
       return `🛏️ à l’infirmerie · ${leftOf(hurtOf(a))}`;
     case 'posted':
-      return '🏰 posté sur un point de contrôle';
+      return isGouffreId(a.posted) ? '🕳️ campe au Gouffre' : '🏰 posté sur un point de contrôle';
     default:
       return '✅ disponible';
   }

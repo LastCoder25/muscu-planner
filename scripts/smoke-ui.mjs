@@ -187,6 +187,16 @@ const ECRANS = [
       // 📍 Un lieu de la carte ouvre sa fiche.
       // 🎲 L'événement à choix du moment (avant tout autre panneau).
       { nom: 'evenement', clic: '[data-test="map-event"]', attendu: '.ev' },
+      // 🕳️ La fiche du Gouffre : le compte de test a trois champions, il s'ouvre à la première
+      // visite et dure dix jours. Facultatif : il est ensuite absent 3 à 5 jours (relancer le
+      // seed). ⚠️ On n'y envoie personne.
+      {
+        nom: 'gouffre',
+        facultatif: true,
+        clic: '[data-test="gouffre-btn"]',
+        attendu: '.gf .gf-lot',
+        escape: true,
+      },
       { nom: 'fiche', clic: '.poi:not(.dim)', attendu: '.poi-card', escape: true },
       // 🏠 La base, comme un lieu fixe : toucher la ville montre qui y est.
       { nom: 'base', clic: '.town', attendu: '.bgs', escape: true },

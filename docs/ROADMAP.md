@@ -132,19 +132,6 @@ case par case). Celui de la carte doit apporter autre chose, sinon c'est un doub
 - **Paliers payés une seule fois** : un coffre tous les 5 étages, un lot spécial au plus profond. Aucun
   étage refaisable.
 
-**Proposé, à valider puis à mesurer** (rien n'est calé)
-- Un seul donjon à la fois ; le suivant apparaît 3 à 5 jours après la disparition du précédent.
-- 30 étages. La force monte d'étage en étage : les premiers sous le niveau du héros, les derniers
-  hors d'atteinte sans relais. Objectif de calage : une bonne équipe seule atteint l'étage 10 à 15,
-  deux équipes relayées 20 à 25, le 30e reste rare.
-- Environ 1 étage par heure. La descente continue app fermée et se résout à l'ouverture, comme les
-  points de contrôle.
-- L'équipe garde ses PV d'un étage à l'autre ; elle s'arrête d'elle-même sous un seuil et attend
-  (rien n'est perdu), ou rentre à l'infirmerie si elle tombe.
-- Un gardien tous les 5 étages, rejouable à l'écran comme une faille.
-- Butin des coffres : runes, pièces d'équipement de champion, Sel de cendres. Pas d'or ni d'énergie
-  en quantité, pour ne pas concurrencer mines et récoltes.
-- Record de profondeur gardé et montré.
-
-**Risques** : avec peu de champions, pas de relais et on plafonne tôt (à dire sur la fiche) ; les
-champions campés manquent aux mines, failles et convois (voulu, c'est le choix à faire).
+**Appliqué en v1.445.0** : « le Gouffre ». Règles, calage mesuré, butin et XP dans
+`docs/domaines/carte-expeditions.md`. Pas de pièces d'équipement de champion dans ses coffres
+(invocation seulement), un peu d'XP par étage franchi.

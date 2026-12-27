@@ -23,6 +23,7 @@ import type { ObjectiveKind } from './dailyObjectives';
 import { labyKeyPriceAt } from '../data/labyrinths';
 import { islandSpan, islandVia, islandView, onIsland, LAND_MARGIN } from './islandShape';
 import { RETENTION } from './privacy';
+import type { GouffreState } from './gouffre';
 
 /** 🔱 Des sceaux d'ascension tombés quelque part : leur famille (champion / objet), leur
  *  RANG (index de `CHARACTER_RANKS`) et leur nombre. Défini ICI (le module de la carte)
@@ -640,6 +641,10 @@ export interface PartyResult {
     /** Le duel contre le gardien (`bossReplaySteps`). Absent si la porte ne s'est pas
      *  ouverte, ou d'un rapport d'avant la v0.998 : la scène retombe alors sur un seul coup. */
     boss?: RiftBossReplay;
+    /** 🕳️ Un gardien du GOUFFRE (`gouffreReplay`) : son étage, et les PV du groupe à l'entrée
+     *  (il n'arrive pas frais). Jamais dans un rapport de la boîte. */
+    floor?: number;
+    startPv?: number;
   };
   /**
    * ⚔️ Ce qu'il faut pour REJOUER une interception en bataille rangée (`warbandStage.ts`).
@@ -973,6 +978,9 @@ export interface ExpeditionMap {
     /** 🌀 Île 5, « puis sans fin » (`ENDLESS`) : la brèche maudite abattue `tier` fois, la
      *  dernière à `at` ; `paid` = coffres déjà déposés (`endlessReward`). */
     endless?: { tier: number; at?: number; paid?: number };
+    /** 🕳️ Le Gouffre des champions (`gouffre.ts`) : le donjon de passage, son équipe et le
+     *  record. Il suit le joueur d'une île à l'autre (`placeGouffre`). Absent = jamais apparu. */
+    gouffre?: GouffreState;
   };
   /** 🏯 Les citadelles MISES DE CÔTÉ pendant le mode archipel (`ensureControls`) : elles ne
    *  vont pas sur une île, mais leur palier, leur trêve et leurs destructions doivent revenir
@@ -2827,6 +2835,46 @@ export function enemyLevelFor(
   return level;
 }
 
+/** 📍 Une place LIBRE sur la carte : la terre ferme, et l'écart entre les lieux. Exportée pour
+ *  ce qui se pose hors de `pois` (le Gouffre), qui doit respecter les mêmes règles. */
+export function drawSite(
+  map: ExpeditionMap,
+  rng: () => number,
+  reach: number,
+  minFrac = 0,
+  band?: number,
+): { x: number; y: number; distNorm: number } {
+  // Espacement. ⚠️ Deux corrections d'un même défaut : la boucle abandonnait au bout de
+  // 6 essais ET reprenait le DERNIER tirage — donc un tirage qui venait justement d'être
+  // rejeté. Sur une carte dense, elle posait ainsi des POI les uns sur les autres
+  // (mesuré : 17 paires chevauchantes sur quelques jours de simulation). On tente plus
+  // longtemps, et surtout on GARDE LE MEILLEUR candidat : à défaut d'un emplacement
+  // parfait, on prend le moins mauvais au lieu du dernier venu.
+  // 🏝️ Sur une île : toute la terre ferme, et un écart plus large.
+  const land = landOf(map);
+  const minGap = land ? EXPE.islandMinDistPoi : EXPE.minDistPoi;
+  let pos = placePoi(rng, reach, minFrac, band, land);
+  // 🕯️ Un objectif éteint garde sa place : on le voit grisé sur la carte, rien ne s'y pose.
+  const taken = [
+    ...map.pois,
+    ...Object.values(map.archipel?.embers ?? {}).filter((e) => e.x !== undefined),
+    // 🕳️ Le Gouffre aussi : il ne vit pas dans `pois` (cf. `gouffre.ts`).
+    ...(map.archipel?.gouffre?.run ? [map.archipel.gouffre.run] : []),
+  ] as { x: number; y: number }[];
+  const clearance = (p: { x: number; y: number }) =>
+    taken.length ? Math.min(...taken.map((q) => dist(q.x, q.y, p.x, p.y))) : Infinity;
+  let best = clearance(pos);
+  for (let k = 0; k < 48 && best < minGap; k++) {
+    const cand = placePoi(rng, reach, minFrac, band, land);
+    const gap = clearance(cand);
+    if (gap > best) {
+      best = gap;
+      pos = cand;
+    }
+  }
+  return pos;
+}
+
 function placePoiOfType(
   map: ExpeditionMap,
   now: number,
@@ -2843,32 +2891,7 @@ function placePoiOfType(
   const minFrac = type === 'arena' ? 0.8 : 0;
   // La bande tourne avec le compteur de spawns → proche, moyen, lointain à tour de rôle.
   const band = map.spawnCount;
-  // Espacement. ⚠️ Deux corrections d'un même défaut : la boucle abandonnait au bout de
-  // 6 essais ET reprenait le DERNIER tirage — donc un tirage qui venait justement d'être
-  // rejeté. Sur une carte dense, elle posait ainsi des POI les uns sur les autres
-  // (mesuré : 17 paires chevauchantes sur quelques jours de simulation). On tente plus
-  // longtemps, et surtout on GARDE LE MEILLEUR candidat : à défaut d'un emplacement
-  // parfait, on prend le moins mauvais au lieu du dernier venu.
-  // 🏝️ Sur une île : toute la terre ferme, et un écart plus large.
-  const land = landOf(map);
-  const minGap = land ? EXPE.islandMinDistPoi : EXPE.minDistPoi;
-  let pos = placePoi(rng, reach, minFrac, band, land);
-  // 🕯️ Un objectif éteint garde sa place : on le voit grisé sur la carte, rien ne s'y pose.
-  const taken = [
-    ...map.pois,
-    ...Object.values(map.archipel?.embers ?? {}).filter((e) => e.x !== undefined),
-  ] as { x: number; y: number }[];
-  const clearance = (p: { x: number; y: number }) =>
-    taken.length ? Math.min(...taken.map((q) => dist(q.x, q.y, p.x, p.y))) : Infinity;
-  let best = clearance(pos);
-  for (let k = 0; k < 48 && best < minGap; k++) {
-    const cand = placePoi(rng, reach, minFrac, band, land);
-    const gap = clearance(cand);
-    if (gap > best) {
-      best = gap;
-      pos = cand;
-    }
-  }
+  const pos = drawSite(map, rng, reach, minFrac, band);
   // 🎲 LE NIVEAU EST TIRÉ AU HASARD dans la fenêtre, SANS RAPPORT avec la distance (v0.1013,
   // demandé par l'utilisateur). Il découlait de la distance depuis la v0.683 (« près = faible,
   // loin = fort ») : choisir un lieu revenait à lire une seule échelle. Désormais un repaire

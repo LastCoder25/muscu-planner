@@ -322,7 +322,13 @@ import {
   type GiveKind,
   type StockSkill,
 } from '@/lib/runeBank';
-import { caravanLegMin, partyAllies, type EscortKit, type PartyHero } from '@/lib/caravan';
+import {
+  caravanHurtMs,
+  caravanLegMin,
+  partyAllies,
+  type EscortKit,
+  type PartyHero,
+} from '@/lib/caravan';
 import {
   advGearRoles,
   canWearAdvGear,
@@ -415,6 +421,13 @@ import {
 } from '@/lib/supplies';
 import { craft, craftBlocker, RECIPES } from '@/lib/workshop';
 import { resolveEvent, type MapEvent } from '@/lib/mapEvents';
+import {
+  changeGouffreTeam,
+  gouffrePoi,
+  gouffreTeamBlocker,
+  tickGouffre,
+  withGouffre,
+} from '@/lib/gouffre';
 import { openTome } from '@/lib/xpTome';
 import { WARD_BLOCK_LABEL, placeWard, wardBlocker, type WardId } from '@/lib/controlWard';
 import {
@@ -2560,6 +2573,22 @@ export const useCharacterStore = defineStore('character', () => {
         return;
       }
     }
+    // 🕳️ LE GOUFFRE se règle AVANT le débarquement : ses étages datent de l'île où l'équipe
+    // campait. Carte, champions et coffres dans la MÊME écriture ; le tick suivant fait le reste.
+    if (cur.expedition_map) {
+      const g = tickGouffre(cur.expedition_map, level, escortKitOf(cur), gouffreCtx(cur, now));
+      if (g.map !== cur.expedition_map || g.advs !== advList.value) {
+        if (!tickMayWrite(cur)) return;
+        const back = gouffreBack(cur, g.advs);
+        await persist(userId, {
+          expedition_map: g.map,
+          ...back.patch,
+          ...(g.messages.length ? { messages: boxWith(cur, g.messages, MESSAGES_CAP) } : {}),
+        });
+        back.play();
+        return;
+      }
+    }
     const orig = cur.expedition_map;
     // ⏳ La traversée pas encore partie se recale sur le retour des troupes encore en route
     // (`postponeCrossing`) — avant le débarquement, qui sinon changerait la carte sous leurs pieds.
@@ -2717,6 +2746,88 @@ export const useCharacterStore = defineStore('character', () => {
         ...citadelDiscoveryFx(map, found),
         rarity: 'legendary',
       });
+  }
+  /** 🕳️ Ce que le règlement du Gouffre doit savoir du reste du jeu. */
+  function gouffreCtx(cur: CharacterRow, now: number) {
+    return {
+      now,
+      advs: advList.value,
+      pantheonLevel: pantheonLevel.value,
+      heroLevel: heroLevel.value,
+      hurtMs: Math.round(
+        caravanHurtMs([], defenseLevel(cur.base?.defenses ?? [], 'infirmary')) *
+          hospiceHealMult(cur.expedition_map),
+      ),
+    };
+  }
+  /** 🎓 Le vivier au retour du Gouffre : ses champions, leurs pièces portées, et les barres d'XP
+   *  à jouer APRÈS l'écriture. Rien à écrire si le vivier n'a pas bougé. */
+  function gouffreBack(cur: CharacterRow, advs: Adventurer[]) {
+    const before = advList.value;
+    if (advs === before) return { patch: {}, play: () => {} };
+    const gearPatch = gearTrainedPatch(cur, before, advs);
+    const tracks = gearAwareTracks(cur, before, advs, gearPatch);
+    return {
+      patch: { adventurers: advs, ...gearPatch },
+      play: () => {
+        if (tracks.length) useAdvXpFx().show(tracks, 'Retour du Gouffre');
+      },
+    };
+  }
+  /** 🥾 Le trajet de ces champions jusqu'au Gouffre, en minutes (écran et envoi). */
+  function gouffreLegMin(ids: readonly string[], now: number): number {
+    const cur = row.value;
+    const run = cur?.expedition_map?.archipel?.gouffre?.run;
+    const escort = advList.value.filter((a) => ids.includes(a.id));
+    if (!cur || !run || !escort.length) return 0;
+    return partyLegMin(gouffrePoi(run), escort, {
+      hero: false,
+      travelMult: travelTimeMult(cur.buildings) * controlTravelMult(cur.expedition_map, now),
+      gearSpeed: advGearRoles(escort, escortKitOf(cur).advGear).speed,
+    });
+  }
+  /**
+   * 🕳️ L'ÉQUIPE DU GOUFFRE : `out` rentre, `add` part (envoyer, relever, rappeler sont le même
+   * geste). ⚠️ On RÈGLE d'abord les étages écoulés, avec l'ancienne équipe. Rend la RAISON
+   * d'un refus, `null` si c'est fait.
+   */
+  async function gouffreTeam(
+    userId: string,
+    out: readonly string[],
+    add: readonly string[],
+    now: number,
+  ): Promise<string | null> {
+    await writesSettled();
+    const cur = row.value;
+    if (!cur?.expedition_map) return 'La carte n’est pas chargée.';
+    if (new Set(add).size !== add.length) return 'Un champion est choisi deux fois.';
+    const kit = escortKitOf(cur);
+    const ctx = gouffreCtx(cur, now);
+    const t = tickGouffre(cur.expedition_map, heroLevel.value, kit, ctx);
+    const run = t.map.archipel?.gouffre?.run;
+    const block = gouffreTeamBlocker(run, out, add, now);
+    if (block || !run) return block;
+    const joining = add
+      .map((id) => t.advs.find((a) => a.id === id))
+      .filter((a): a is Adventurer => !!a && advAvailable(a, now));
+    if (joining.length !== add.length) return 'Un champion choisi n’est plus disponible.';
+    const legMs = joining.length ? 60_000 * gouffreLegMin(add, now) : 0;
+    const next = changeGouffreTeam(
+      run,
+      t.advs,
+      out,
+      joining.map((adv) => ({ adv, legMs })),
+      kit,
+      ctx,
+    );
+    const back = gouffreBack(cur, next.advs);
+    await persist(userId, {
+      expedition_map: withGouffre(t.map, next.run),
+      ...back.patch,
+      ...(t.messages.length ? { messages: boxWith(cur, t.messages, MESSAGES_CAP) } : {}),
+    });
+    back.play();
+    return null;
   }
   /** ⏳ Quand les troupes qui marchent vers un lieu fixe ou en reviennent seront-elles toutes
    *  rentrées ? (0 s'il n'y en a pas). Leur arrivée se règle sur la carte ACTIVE : la traversée
@@ -5172,15 +5283,15 @@ export const useCharacterStore = defineStore('character', () => {
     userId: string,
     shown: Pick<MapEvent, 'slot' | 'kind' | 'target'>,
     choice: number,
-  ): Promise<string | null> {
+  ): Promise<{ refused: string } | { gained: SupplyStock }> {
     await writesSettled();
     const cur = row.value;
     const map = cur?.expedition_map;
-    if (!cur || !map) return 'la carte n’est pas chargée';
+    if (!cur || !map) return { refused: 'la carte n’est pas chargée' };
     const out = resolveEvent(map, cur.supplies, shown, choice, Date.now());
-    if (!out) return 'l’occasion est passée, ou il te manque des consommables';
+    if (!out) return { refused: 'l’occasion est passée, ou il te manque des consommables' };
     await persist(userId, { supplies: out.stock, expedition_map: out.map });
-    return null;
+    return { gained: out.gained };
   }
 
   /** 🧂 Sale un camp éteint. ⚠️ Carte et stock dans la MÊME écriture. */
@@ -7522,6 +7633,8 @@ export const useCharacterStore = defineStore('character', () => {
     craftSupply,
     saltCamp,
     playMapEvent,
+    gouffreTeam,
+    gouffreLegMin,
     partyList,
     attackList,
     heroEngaged,

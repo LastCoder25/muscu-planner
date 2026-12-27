@@ -208,6 +208,11 @@ export const RESOURCE_SOURCES: Record<ResourceId, ResourceInfo> = {
         fortress: true,
       },
       { emoji: '🌀', label: 'Brèche maudite', detail: 'à chaque victoire', islands: [5] },
+      {
+        emoji: '🕳️',
+        label: 'Coffres du Gouffre',
+        detail: 'un tous les 5 étages, une fois chacun',
+      },
     ],
   },
   tickets: {

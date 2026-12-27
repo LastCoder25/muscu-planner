@@ -13,6 +13,7 @@
         :hero="hero"
         :cast="cast"
         :when="when"
+        :floor="replay?.rift?.floor"
         @done="onDone"
       />
       <!-- ⚔️ Une interception : la bataille rangée. -->

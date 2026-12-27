@@ -28,6 +28,20 @@
       </template>
     </q-card>
   </q-dialog>
+  <!-- 🎁 Ce qui vient d'entrer en réserve : les tirages au hasard doivent se voir. -->
+  <q-dialog v-model="wonOpen">
+    <q-card class="ev ev-won" data-test="ev-won">
+      <h2 class="ev-t font-display">🎁 Tu as obtenu</h2>
+      <ul class="ev-loot">
+        <li v-for="g in won" :key="g.id">
+          <span class="ev-emo" aria-hidden="true">{{ g.emoji }}</span>
+          <span class="ev-name">{{ g.name }}</span>
+          <b>×{{ g.n }}</b>
+        </li>
+      </ul>
+      <button type="button" class="ev-ok" @click="wonOpen = false">Ranger au sac</button>
+    </q-card>
+  </q-dialog>
 </template>
 
 <script setup lang="ts">
@@ -35,6 +49,7 @@ import { computed, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { poiLabel } from '@/lib/expedition';
 import { eventBlocker, type MapEvent } from '@/lib/mapEvents';
+import { SUPPLIES, type SupplyId } from '@/lib/supplies';
 import { useAuthStore } from '@/stores/auth';
 import { useCharacterStore } from '@/stores/character';
 
@@ -44,6 +59,8 @@ const $q = useQuasar();
 const auth = useAuthStore();
 const char = useCharacterStore();
 const busy = ref(false);
+const wonOpen = ref(false);
+const won = ref<{ id: string; emoji: string; name: string; n: number }[]>([]);
 
 const hoursLeft = computed(() =>
   props.event ? Math.max(1, Math.ceil((props.event.endsAt - props.now) / 3600_000)) : 0,
@@ -61,11 +78,18 @@ async function choose(i: number) {
   if (!userId || !e || busy.value) return;
   busy.value = true;
   try {
-    const refused = await char.playMapEvent(userId, e, i);
-    if (refused) $q.notify({ type: 'negative', message: `Impossible : ${refused}.` });
+    const out = await char.playMapEvent(userId, e, i);
+    if ('refused' in out) $q.notify({ type: 'negative', message: `Impossible : ${out.refused}.` });
     else {
       emit('update:modelValue', false);
-      $q.notify({ type: 'positive', message: `${e.emoji} ${e.choices[i]!.gain}` });
+      won.value = (Object.entries(out.gained) as [SupplyId, number][]).map(([id, n]) => ({
+        id,
+        emoji: SUPPLIES[id].emoji,
+        name: SUPPLIES[id].name,
+        n,
+      }));
+      if (won.value.length) wonOpen.value = true;
+      else $q.notify({ type: 'positive', message: `${e.emoji} ${e.choices[i]!.gain}` });
     }
   } catch {
     $q.notify({ type: 'negative', message: 'Rien n’a été enregistré. Réessaie.' });
@@ -82,6 +106,47 @@ async function choose(i: number) {
   padding: 16px;
   background: var(--surface);
   color: var(--text);
+}
+.ev-won {
+  max-width: 340px;
+}
+.ev-loot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.ev-loot li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 120px;
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: center;
+  font-size: 13px;
+  b {
+    font-size: 16px;
+    color: var(--accent);
+  }
+}
+.ev-emo {
+  font-size: 30px;
+}
+.ev-ok {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #1a1408;
+  font-weight: 700;
+  cursor: pointer;
 }
 .ev-t {
   margin: 0 0 6px;

@@ -94,3 +94,23 @@ describe('🎲 les événements à choix', () => {
     expect(resolveEvent(map, { potion: 40 }, e, 0, at + EVENT.slotMs)).toBeNull();
   });
 });
+
+describe('🎁 les consommables gagnés sont rendus à l’écran', () => {
+  it('le gain annoncé est exactement ce qui entre en réserve, hors coût', () => {
+    for (const kind of ['deserteurs', 'marchand'] as const) {
+      const at = when(kind);
+      const e = currentEvent(map, at)!;
+      for (const choice of [0, 1]) {
+        const out = resolveEvent(map, { potion: 40 }, e, choice, at)!;
+        const paid = e.choices[choice]!.cost;
+        const expected: Record<string, number> = {};
+        for (const [id, n] of Object.entries(out.stock) as [string, number][]) {
+          const before = id === 'potion' ? 40 - paid : 0;
+          if (n > before) expected[id] = n - before;
+        }
+        expect(out.gained).toEqual(expected);
+        expect(Object.keys(out.gained).length).toBeGreaterThan(0);
+      }
+    }
+  });
+});
