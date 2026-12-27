@@ -63,6 +63,7 @@ import {
   type ObjectiveEmber,
   type Poi,
   type SortieClock,
+  voyageVanquished,
 } from './expedition';
 
 export const ISLAND_CONQUEST = {
@@ -1520,7 +1521,9 @@ export function boostHeroWalk(map: ExpeditionMap, gainMs: number, now: number): 
     const coming = { ...c, at: c.at - gainMs, from: c.from - gainMs };
     return {
       ...map,
-      pois: map.pois.map((q) => (q === p ? { ...q, control: { ...q.control!, heroComing: coming } } : q)),
+      pois: map.pois.map((q) =>
+        q === p ? { ...q, control: { ...q.control!, heroComing: coming } } : q,
+      ),
     };
   }
   const at = map.heroReturnAt;
@@ -1643,11 +1646,7 @@ function withoutHeroAway(p: Poi | undefined): Poi | undefined {
  * comme « en sortie » (`heroAway`, boules orange) — jamais comme posté. Rend la MÊME carte si
  * rien ne change (le tick bat chaque seconde, le store n'écrit pas à vide).
  */
-export function healHeroOut(
-  map: ExpeditionMap,
-  keepId: string | null,
-  at: number,
-): ExpeditionMap {
+export function healHeroOut(map: ExpeditionMap, keepId: string | null, at: number): ExpeditionMap {
   if (!keepId) return map;
   const post = heroPostOf(map);
   return post && post.id === keepId ? unpostHero(map, at, true) : map;
@@ -1838,7 +1837,7 @@ export function islandTargetLabel(
             : CURSE.islands.has(isl.id)
               ? ` · tant qu’il tient, les failles de l’île naissent corrompues (un jour plus vieilles par sanctuaire debout : elles débordent plus tôt) et ses invasions combinées frappent TOUS tes lieux tenus à la fois (toutes les ${SORTIE_EVENTS.invasion.min} à ${SORTIE_EVENTS.invasion.max} sorties sur la carte avec trois sanctuaires debout, plus rarement avec moins)`
               : WARLORD.islands.has(isl.id)
-                ? ` · tant qu’il est allumé, son armée mobile marche sur ton lieu tenu le MOINS défendu (toutes les ${SORTIE_EVENTS.warlord.min} à ${SORTIE_EVENTS.warlord.max} sorties sur la carte avec trois camps allumés, plus rarement avec moins) et ses convois de ravitaillement marchent sur la forteresse (toutes les ${SORTIE_EVENTS.convoy.min} à ${SORTIE_EVENTS.convoy.max} sorties ; chacun arrivé la renforce : intercepte-les) ; éteint, il n’envoie plus rien`
+                ? ` · tant qu’il est allumé, son armée mobile marche sur ton lieu tenu le MOINS défendu (toutes les ${SORTIE_EVENTS.warlord.min} à ${SORTIE_EVENTS.warlord.max} sorties sur la carte avec trois camps allumés, plus rarement avec moins) et ses convois de ravitaillement marchent sur la forteresse (toutes les ${SORTIE_EVENTS.convoy.min} à ${SORTIE_EVENTS.convoy.max} sorties ; chacun arrivé la renforce (4 au plus) ; en intercepter un lui retire un renfort) ; éteint, il n’envoie plus rien`
                 : ' · tant qu’il tient, il attaque tes lieux fixes') +
         (ember
           ? ` · ${Math.min(ISLAND_CONQUEST.unlockAfter, n)} éteints ouvrent la forteresse, tous l’affaiblissent au plus bas (rallumés, ils la reverrouillent).`
@@ -2052,12 +2051,17 @@ export function convoyBonus(map: Pick<ExpeditionMap, 'archipel'>): number {
   return Math.min(CONVOY.max, map.archipel?.delivered?.length ?? 0) * CONVOY.troop;
 }
 
-/** 🐫 Les convois qu'un voyage a BATTUS (l'issue est tirée au départ, la rencontre a lieu
- *  avant l'arrivée : `interceptLeg`). */
+/** 🐫 Les convois qu'un voyage a BATTUS. ⚠️ Seulement une fois le combat LIVRÉ (`midAt`) :
+ *  l'issue est tirée au départ, et un demi-tour ne doit rien retirer (ni la trahir). */
 export function convoyVanquished(
-  voyages: readonly { poi: Pick<Poi, 'id' | 'convoy'>; outcome?: { win?: boolean } }[],
+  voyages: readonly (Parameters<typeof voyageVanquished>[0] & {
+    poi: Pick<Poi, 'id' | 'convoy'>;
+  })[],
+  now: number,
 ): Set<string> {
-  return new Set(voyages.filter((v) => v.poi.convoy && v.outcome?.win).map((v) => v.poi.id));
+  return new Set(
+    voyages.filter((v) => v.poi.convoy && voyageVanquished(v, now)).map((v) => v.poi.id),
+  );
 }
 
 /** 🐫 Fait partir et arriver les convois jusqu'à `now`. Rend la MÊME carte si rien ne change. */
@@ -2078,8 +2082,10 @@ export function warlordConvoys(
   let pois = map.pois;
   let convoys = a.convoys ?? [];
   let delivered = a.delivered ?? [];
+  // La liste est BORNÉE au renfort maximal : sans quoi 12 convois arrivés demandaient 9
+  // interceptions avant que la forteresse ne s'affaiblisse.
   const deliver = (id: string) => {
-    if (!delivered.includes(id)) delivered = [...delivered, id];
+    if (!delivered.includes(id)) delivered = [...delivered, id].slice(-CONVOY.max);
   };
   // 1. Les arrivées. Avant l'échéance, un convoi disparu ou battu est INTERCEPTÉ ; à
   // l'échéance, encore là et jamais battu, il LIVRE.
@@ -2090,6 +2096,9 @@ export function warlordConvoys(
     convoys = convoys.filter((x) => x.id !== c.id);
     if (onMap) pois = pois.filter((p) => p.id !== c.id);
     if (!beaten && fortress) deliver(c.id);
+    // Intercepté : la forteresse perd un renfort déjà reçu.
+    else if (beaten && active && delivered.length)
+      delivered = delivered.slice(-CONVOY.max).slice(1);
   }
   // 2. Les départs, aux sorties (`SORTIE_EVENTS.convoy`). `convoyAt` : l'horloge d'avant la
   // v1.66.0, retirée.
@@ -2414,7 +2423,7 @@ export function islandRules(isl: Island): IslandRule[] {
       },
       {
         emoji: '🐫',
-        text: `Ses convois partent des camps allumés renforcer la forteresse (toutes les ${SORTIE_EVENTS.convoy.min} à ${SORTIE_EVENTS.convoy.max} sorties) : intercepte-les.`,
+        text: `Ses convois partent des camps allumés renforcer la forteresse (toutes les ${SORTIE_EVENTS.convoy.min} à ${SORTIE_EVENTS.convoy.max} sorties) : chacun arrivé la renforce, chacun intercepté lui retire un renfort.`,
       },
     );
   if (CURSE.islands.has(isl.id))

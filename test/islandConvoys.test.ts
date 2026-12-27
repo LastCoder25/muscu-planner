@@ -90,12 +90,12 @@ describe('🐫 l’île 4 : les convois de ravitaillement', () => {
 
   it('battu par un voyage, il ne livre rien même si la carte l’a encore', () => {
     const { m, c } = firstConvoy();
-    const won = convoyVanquished([{ poi: c, outcome: { win: true } }]);
+    const won = convoyVanquished([{ poi: c, midAt: NOW, outcome: { win: true } }], NOW);
     const out = warlordConvoys(m, c.expiresAt + 1, won);
     expect(out.archipel!.delivered ?? []).not.toContain(c.id);
     expect(out.pois.some((p) => p.id === c.id)).toBe(false);
     // Une défaite ne l’arrête pas.
-    const lost = convoyVanquished([{ poi: c, outcome: { win: false } }]);
+    const lost = convoyVanquished([{ poi: c, midAt: NOW, outcome: { win: false } }], NOW);
     expect(warlordConvoys(m, c.expiresAt + 1, lost).archipel!.delivered).toContain(c.id);
   });
 
@@ -134,6 +134,33 @@ describe('🐫 l’île 4 : les convois de ravitaillement', () => {
     );
     expect(m.archipel!.convoyAt).toBeUndefined();
     expect(convoysOf(m)).toHaveLength(0);
+  });
+});
+
+describe('🐫 une interception retire un renfort', () => {
+  const stock = (n: number) => {
+    const { m, c } = firstConvoy();
+    const delivered = Array.from({ length: n }, (_, i) => 'd' + i);
+    return { c, m: { ...m, archipel: { ...m.archipel!, delivered } } };
+  };
+  const beat = (c: Poi, midAt: number, extra = {}) =>
+    convoyVanquished([{ poi: c, midAt, outcome: { win: true }, ...extra }], NOW);
+
+  it('même avec 12 convois déjà reçus, le renfort descend à 3', () => {
+    const { m, c } = stock(12);
+    const out = warlordConvoys(m, c.spawnedAt + 1, beat(c, NOW));
+    expect(convoyBonus(out)).toBe(3);
+    // Une seule fois, même si le tick repasse.
+    expect(convoyBonus(warlordConvoys(out, c.spawnedAt + H, beat(c, NOW)))).toBe(3);
+  });
+  it('rien avant la rencontre, ni après un demi-tour', () => {
+    const { m, c } = stock(4);
+    for (const seen of [beat(c, NOW + H), beat(c, NOW, { turnBack: 0.5 })])
+      expect(convoyBonus(warlordConvoys(m, c.spawnedAt + 1, seen))).toBe(4);
+  });
+  it('rien à retirer : le renfort reste à 0', () => {
+    const { m, c } = stock(0);
+    expect(convoyBonus(warlordConvoys(m, c.spawnedAt + 1, beat(c, NOW)))).toBe(0);
   });
 });
 

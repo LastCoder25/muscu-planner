@@ -2591,8 +2591,8 @@ export const useCharacterStore = defineStore('character', () => {
       ),
       now,
       level,
-      // 🐫 Un convoi battu avant son arrivée ne renforce pas la forteresse.
-      convoyVanquished(partyList.value),
+      // 🐫 Un convoi battu avant son arrivée ne renforce pas la forteresse, il lui retire un renfort.
+      convoyVanquished([...partyList.value, ...(cur.expedition ? [cur.expedition] : [])], now),
       // ⚓ Un lieu d'où une équipe est partie garde sa place jusqu'à son retour.
       new Set([
         ...[...partyList.value, ...(cur.expedition ? [cur.expedition] : [])].flatMap((p) =>
