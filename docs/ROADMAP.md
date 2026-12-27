@@ -103,3 +103,14 @@ deux décors :
 - Mode simple : accueil réduit (séance du jour, « Commencer », avancement), gros texte et gros
   boutons, aucun jeu (aventure, énergie, champions), pas de jargon.
 - RGPD : l’âge sert alors aussi à l’affichage, à écrire sur la page Confidentialité.
+
+## 🔁 Protein : vérifier qu'on peut encore lire les données Strava (demandé le 2026-12-27)
+
+Concerne l'app Protein, pas muscu-planner.
+
+**À tester** : reconnecter un compte Strava, lancer la synchro d'un jour qui a une activité, et voir si
+les données reviennent. Noter ensuite comment ça fonctionne.
+
+**Ce que dit le code aujourd'hui** (lu, pas essayé) : connexion par autorisation Strava (lecture des
+activités), puis synchro à la demande, jour par jour. Durée = temps en mouvement ; calories données par
+Strava, sinon estimées avec le dernier poids.
