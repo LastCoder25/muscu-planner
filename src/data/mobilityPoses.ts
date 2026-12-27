@@ -815,7 +815,30 @@ function crossarm(l: MobilityLevel): MobilityPose {
         ? 'assis, un bras devant la poitrine, coude un peu plié'
         : 'assis, un bras tendu devant la poitrine',
     propLabel: 'La chaise',
-    views: [front([seated(lap), seated([across, help], [arrow([44, 26], [20, 34], [28, 24])])])],
+    views: [
+      front([seated(lap), seated([across, help], [arrow([44, 26], [20, 34], [28, 24])])]),
+      // Vu de dessus, on distingue le bras étiré (devant) de celui qui le ramène (crochet).
+      above([
+        top((at) => [line(at(-20, 0), at(-12, 18)), line(at(20, 0), at(12, 18))]),
+        top(
+          (at) => [
+            line(
+              at(20, 0),
+              at(
+                ...pick<Point>(l, [
+                  [0, 32],
+                  [14, 24],
+                  [16, 19],
+                ]),
+              ),
+              at(-36, 22 - l),
+            ),
+            line(at(-20, 0), at(-34, 8), at(-16, 27)),
+          ],
+          [arrow([38, 16], [38, 32])],
+        ),
+      ]),
+    ],
   };
 }
 function neck(l: MobilityLevel): MobilityPose {

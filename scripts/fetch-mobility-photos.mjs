@@ -37,7 +37,7 @@ const MAP = {
 // fichier → [nom du fichier sur Commons, recadrage éventuel]
 const COMMONS = {
   // La moitié gauche : la demi-descente devant la chaise, sans le titre.
-  'squat-n1': ['Exercise Chair Squat.png', [0, 0, 0.53, 0.89]],
+  'squat-n1': ['Exercise Chair Squat.png', [0, 0, 0.53, 0.915]],
   'anklecircle-n1': ['Exercise Ankle Rotation.png'],
   twist: ['6.Wirbelsäule drehen.png'],
   wallslide: ['1.Ausstrecken.png'],
