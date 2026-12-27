@@ -533,7 +533,7 @@
         <span class="h3-main">
           <span class="h3-t font-display">🤸 Défi mobilité</span>
           <span class="h3-name">{{
-            mobility ? mobility.label : '6 mouvements, 3 fois dans la semaine'
+            mobility ? mobility.label : '6 mouvements × 3 / semaine'
           }}</span>
           <span class="h3-chips">
             <span v-if="!mobility || mobility.over" class="h3-chip hot">

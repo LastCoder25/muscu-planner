@@ -716,3 +716,5 @@ entrée plus récente marquée « SOURCE DE VÉRITÉ ».
 - **🎲 CORRECTIF DES ÉVÉNEMENTS (v1.440.1)**. Le créneau joué vit dans `map.archipel.eventDone` : `advanceWorld` reconstruit la carte champ par champ et perdait `map.eventDone` (événement rejouable à l'infini). ⚠️ Tout champ de carte neuf va dans `archipel` ou dans la liste de `advanceWorld`, avec un test qui passe par un tick. Aussi : un camp affaibli ne fête plus, Sceau au lieu du Sel hors des îles à camps éteints, choix refusé si l'événement a changé. ⚠️ `attackTrips` toujours perdu au tick (à trancher) : une troupe affaiblie ne se reforme pas.
 
 - **🩸 LES TROUPES USÉES REPRENNENT ENFIN DES FORCES (v1.440.3, 2026-12-27 ; décidé par l'utilisateur)**. `advanceWorld` perdait `attackTrips` à chaque tick : l'usure ne guérissait jamais, contrairement à la règle du 2026-10-14 (+7 % par vague d'attaque). `test/mapTickKeeps.test.ts`. La guérison ne compte que les trajets à partir de maintenant.
+
+- **🎁 v1.444.1** : après un choix d’événement, une fenêtre montre les consommables gagnés (les tirages au hasard se voient). `resolveEvent` rend `gained`.

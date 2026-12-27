@@ -141,7 +141,7 @@ export function resolveEvent(
   shown: Pick<MapEvent, 'slot' | 'kind' | 'target'>,
   choice: number,
   now: number,
-): { map: ExpeditionMap; stock: SupplyStock } | null {
+): { map: ExpeditionMap; stock: SupplyStock; gained: SupplyStock } | null {
   const e = currentEvent(map, now);
   const c = e?.choices[choice];
   if (!e || !c || e.slot !== shown.slot || e.kind !== shown.kind || e.target !== shown.target)
@@ -149,7 +149,11 @@ export function resolveEvent(
   const slot = e.slot;
   const left = c.cost ? spare(stock, null, c.cost) : { ...stock };
   if (!left) return null;
-  const give = (id: SupplyId) => (left[id] = (left[id] ?? 0) + 1);
+  const gained: SupplyStock = {};
+  const give = (id: SupplyId) => {
+    left[id] = (left[id] ?? 0) + 1;
+    gained[id] = (gained[id] ?? 0) + 1;
+  };
   const r = mulberry32((seedOf(`${map.seed}:eventLoot:${slot}`) ^ 0xbb67ae85) >>> 0 || 1);
   let next: ExpeditionMap = { ...map, archipel: { ...map.archipel!, eventDone: slot } };
   switch (e.kind) {
@@ -187,5 +191,5 @@ export function resolveEvent(
       }
       break;
   }
-  return { map: next, stock: left };
+  return { map: next, stock: left, gained };
 }
