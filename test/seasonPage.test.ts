@@ -143,7 +143,7 @@ describe('🏅 la tuile de l’accueil', () => {
     d.innerHTML = html;
     const next = d.querySelector('[data-test="home-360"]')?.nextElementSibling;
     expect(next?.getAttribute('data-test')).toBe('home-mobility');
-    expect(text(html, 'home-mobility')).toContain('Lancer un défi');
+    expect(text(html, 'home-mobility')).toContain('Créer mon défi de la semaine');
   });
 
   it('câblage : la route existe, la tuile y mène, l’Agenda et la saison lisent la MÊME liste', () => {

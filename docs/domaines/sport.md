@@ -612,3 +612,5 @@ entrée plus récente marquée « SOURCE DE VÉRITÉ ».
 - **📷 « RESTER FORT » EN PHOTOS (v1.435.0 ; « on a l’impression qu’il est décapité »)**. 34 des 60 variantes (mouvement × lieu × étape) montrent une photo (`src/data/stayStrongPhotos.ts`, `public/rester-fort/`) ; les autres gardent le dessin, désormais avec un cou, parce qu’aucune photo ne montre le geste **avec son appui** (chaise, rampe, mur). ⚠️ Ne pas mettre une photo approchante : un aîné l’imiterait.
 
 - **v1.436.0 (2026-12-27)** : sur l’accueil, le Défi mobilité est une tuile sous celle du Défi 360 (anneau = séances de la semaine), à la place de la ligne en bas de page, trop cachée.
+
+- **v1.437.0 (2026-12-27)** : le Défi mobilité n’a plus 5 sports mais 2 programmes (demandé : générique) : « Pour sportifs » et « Bouger en douceur » (debout, sans aller au sol). Les anciens défis se lisent « sportif ». Le défi devient HEBDOMADAIRE (demandé, comme le 360) : 7 jours dès sa création, 3 séances d’environ 8 min, puis on en recrée un (les 4 semaines disparaissent).

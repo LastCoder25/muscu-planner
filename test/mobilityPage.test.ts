@@ -19,7 +19,7 @@ describe('Défi mobilité : l’écran', () => {
     setActivePinia(pinia);
     (useAuthStore() as unknown as { user: unknown }).user = { id: 'u1' };
     (useProfileStore() as unknown as { profile: unknown }).profile = {
-      preferences: { mobility: newChallenge('course', new Date()) },
+      preferences: { mobility: newChallenge('course' as never, new Date()) /* défi d’avant les 2 programmes */ },
     };
     const logs = useLogsStore();
     const saved: SessionLog[] = [];

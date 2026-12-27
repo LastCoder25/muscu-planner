@@ -1,19 +1,25 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
-import { MOBILITY_MOVES, MOBILITY_SPORTS, mobilityPhotos, type MobilityKey } from '@/data/mobility';
 import {
-  MOBILITY_GOAL,
+  MOBILITY_MOVES,
+  MOBILITY_SPORTS,
+  mobilityPhotos,
+  mobilityProfileOf,
+  type MobilityKey,
+} from '@/data/mobility';
+import {
+  MOBILITY_PER_WEEK,
   mobilityLog,
   mobilityPlan,
   mobilityProgress,
   newChallenge,
 } from '@/lib/mobility';
 
-const c = newChallenge('course', new Date(2026, 2, 16, 8));
+const c = newChallenge('sportif', new Date(2026, 2, 16, 8));
 /** Une séance le `day`-ième jour du défi (0 = le départ). */
 const at = (day: number, hour = 9) =>
   mobilityLog(
-    'course',
+    'sportif',
     'A',
     ['ankle'],
     new Date(2026, 2, 16 + day, hour),
@@ -27,9 +33,19 @@ const progress = (days: number[], now: number) =>
   );
 
 describe('Défi mobilité : le contenu', () => {
-  it('chaque sport a deux séances de 6 mouvements différents', () => {
+  it('chaque programme a deux séances de 6 mouvements différents', () => {
     for (const s of Object.values(MOBILITY_SPORTS))
       for (const list of Object.values(s.sessions)) expect(new Set(list).size).toBe(6);
+  });
+  it('le programme doux ne demande jamais d’aller au sol', () => {
+    for (const k of Object.values(MOBILITY_SPORTS.douceur.sessions).flat())
+      expect(MOBILITY_MOVES[k].how.join(' '), k).not.toMatch(
+        /au sol sur|allongé|couché|à genoux|à quatre pattes|assis au sol|un genou au sol|mains au sol/i,
+      );
+  });
+  it('un défi lancé avec un nom de sport devient « sportif »', () => {
+    for (const v of ['course', 'general', undefined]) expect(mobilityProfileOf(v)).toBe('sportif');
+    expect(mobilityProfileOf('douceur')).toBe('douceur');
   });
   it('chaque mouvement sert, est expliqué et photographié', () => {
     const used = new Set(
@@ -48,33 +64,28 @@ describe('Défi mobilité : le contenu', () => {
 });
 
 describe('Défi mobilité : l’avancée', () => {
-  it('une semaine compte au plus 3 séances', () => {
-    const p = progress([0, 1, 2, 3, 4], 5);
-    expect(p.done).toBe(3);
-    expect(p.weeks).toEqual([3, 0, 0, 0]);
+  it('la semaine compte au plus 3 séances', () => {
+    expect(progress([0, 1, 2, 3], 3).done).toBe(MOBILITY_PER_WEEK);
   });
-  it('la semaine change le 7e jour, même au passage à l’heure d’été', () => {
-    expect(progress([6, 7, 13, 14], 14).weeks).toEqual([1, 2, 1, 0]);
-    expect(progress([], 14).week).toBe(2);
+  it('dure 7 jours, même au passage à l’heure d’été', () => {
+    const summer = newChallenge('sportif', new Date(2026, 2, 27, 8));
+    const p = (d: number) => mobilityProgress([], summer, new Date(2026, 2, 27 + d, 20));
+    expect(p(0)).toMatchObject({ daysLeft: 7, over: false });
+    expect(p(6)).toMatchObject({ daysLeft: 1, over: false });
+    expect(p(7)).toMatchObject({ daysLeft: 0, over: true });
   });
   it('les séances d’avant le défi ou d’après ne comptent pas', () => {
-    expect(progress([-1, 28], 27).done).toBe(0);
+    expect(progress([-1, 7], 6).done).toBe(0);
   });
-  it('A puis B en alternance', () => {
+  it('A puis B en alternance, d’une semaine à l’autre aussi', () => {
     expect(progress([], 0).next).toBe('A');
     expect(progress([0], 1).next).toBe('B');
     expect(progress([0, 2], 3).next).toBe('A');
-  });
-  it('terminé à 12 séances ou après 28 jours', () => {
-    const all = [0, 1, 2, 7, 8, 9, 14, 15, 16, 21, 22, 23];
-    expect(progress(all, 23)).toMatchObject({ done: MOBILITY_GOAL, finished: true });
-    expect(progress(all.slice(1), 23).finished).toBe(false);
-    expect(progress([], 27).finished).toBe(false);
-    expect(progress([], 28).finished).toBe(true);
+    expect(progress([-5], 0).next).toBe('B');
   });
   it('le bilan ne porte aucune série et sa durée est bornée', () => {
     const l = mobilityLog(
-      'tennis',
+      'sportif',
       'B',
       ['twist'],
       new Date(2026, 2, 16, 9),
@@ -86,8 +97,8 @@ describe('Défi mobilité : l’avancée', () => {
 
 describe('Défi mobilité : recommencer le même jour', () => {
   it('la séance faite avant le nouveau départ ne compte pas', () => {
-    const again = newChallenge('course', new Date(2026, 2, 16, 12));
+    const again = newChallenge('sportif', new Date(2026, 2, 16, 12));
     const p = mobilityProgress([at(0, 9)], again, new Date(2026, 2, 16, 13));
-    expect(p).toMatchObject({ done: 0, today: false, next: 'A' });
+    expect(p).toMatchObject({ done: 0, today: false, next: 'B' });
   });
 });

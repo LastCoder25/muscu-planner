@@ -504,7 +504,7 @@
       <!-- 🤸 LE DÉFI MOBILITÉ, en tuile sous le 360 (demandé) : l'anneau dit la semaine en cours. -->
       <button
         class="home-360 home-mob"
-        :class="{ empty: !mobility }"
+        :class="{ empty: !mobility || mobility.over }"
         type="button"
         data-test="home-mobility"
         @click="router.push('/mobilite')"
@@ -513,32 +513,37 @@
           <svg viewBox="0 0 36 36">
             <circle class="h3-track" cx="18" cy="18" r="15.9155" />
             <circle
-              v-if="mobility && mobility.week > 0"
+              v-if="mobility && !mobility.over && mobility.done > 0"
               class="h3-arc"
               cx="18"
               cy="18"
               r="15.9155"
               transform="rotate(-90 18 18)"
-              :stroke-dasharray="`${(mobility.week / MOBILITY_PER_WEEK) * 100} 100`"
+              :stroke-dasharray="`${(mobility.done / MOBILITY_PER_WEEK) * 100} 100`"
             />
           </svg>
           <span class="h3-in font-display">
-            <template v-if="!mobility">＋</template>
-            <template v-else-if="mobility.finished">✓</template>
+            <template v-if="!mobility || mobility.over">＋</template>
+            <template v-else-if="mobility.done >= MOBILITY_PER_WEEK">✓</template>
             <template v-else
-              >{{ mobility.week }}<small>/{{ MOBILITY_PER_WEEK }}</small></template
+              >{{ mobility.done }}<small>/{{ MOBILITY_PER_WEEK }}</small></template
             >
           </span>
         </span>
         <span class="h3-main">
           <span class="h3-t font-display">🤸 Défi mobilité</span>
-          <span class="h3-name">{{ mobility ? mobility.sport : 'Assouplir en 8 minutes' }}</span>
+          <span class="h3-name">{{
+            mobility ? mobility.label : '3 séances de 8 minutes par semaine'
+          }}</span>
           <span class="h3-chips">
-            <span v-if="!mobility" class="h3-chip hot">Lancer un défi</span>
-            <span v-else-if="mobility.finished" class="h3-chip hot">Terminé : voir le bilan</span>
+            <span v-if="!mobility || mobility.over" class="h3-chip hot">
+              Créer mon défi de la semaine
+            </span>
             <template v-else>
               <span class="h3-chip hot">{{ mobility.status }}</span>
-              <span class="h3-chip">Semaine {{ mobility.number }}/{{ MOBILITY_WEEKS }}</span>
+              <span class="h3-chip">{{
+                mobility.daysLeft > 1 ? `${mobility.daysLeft} jours restants` : 'Dernier jour'
+              }}</span>
             </template>
           </span>
         </span>
@@ -833,8 +838,8 @@ import { ref, onMounted, computed, nextTick, watch } from 'vue';
 import { localDayIso } from '@/lib/localDay';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
-import { MOBILITY_PER_WEEK, MOBILITY_WEEKS, mobilityProgress } from '@/lib/mobility';
-import { MOBILITY_SPORTS } from '@/data/mobility';
+import { MOBILITY_PER_WEEK, mobilityProgress } from '@/lib/mobility';
+import { MOBILITY_SPORTS, mobilityProfileOf } from '@/data/mobility';
 import { useProfileStore } from '@/stores/profile';
 import { useSessionsStore } from '@/stores/sessions';
 import { useLogsStore } from '@/stores/logs';
@@ -898,13 +903,12 @@ const mobility = computed(() => {
     c,
     new Date(),
   );
-  const week = p.weeks[p.week] ?? 0;
-  const left = MOBILITY_PER_WEEK - week;
+  const left = MOBILITY_PER_WEEK - p.done;
   return {
-    sport: MOBILITY_SPORTS[c.sport].label,
-    finished: p.finished,
-    week,
-    number: p.week + 1,
+    label: MOBILITY_SPORTS[mobilityProfileOf(c.sport)].label,
+    done: p.done,
+    over: p.over,
+    daysLeft: p.daysLeft,
     status: left <= 0 ? 'Semaine réussie' : `${left} séance${left > 1 ? 's' : ''} à faire`,
   };
 });

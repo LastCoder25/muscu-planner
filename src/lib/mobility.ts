@@ -1,13 +1,12 @@
-// Le défi mobilité : 4 semaines à 3 séances. Une semaine ne compte jamais plus de 3 séances,
-// pour qu'un rattrapage en masse ne boucle pas le défi.
+// Le défi mobilité de la semaine : 7 jours à partir de sa création, 3 séances d'environ 8 minutes.
+// On en crée un nouveau chaque semaine, comme un Défi 360.
 import { MOBILITY_MOVES, MOBILITY_SPORTS, type MobilityKey } from '@/data/mobility';
 import type { MobilitySession, MobilitySport } from '@/data/mobility';
 import { SCHEMA_VERSION, type SessionLog } from './types';
 import type { TimerPart } from './stayStrong';
 
-export const MOBILITY_WEEKS = 4;
+export const MOBILITY_DAYS = 7;
 export const MOBILITY_PER_WEEK = 3;
-export const MOBILITY_GOAL = MOBILITY_WEEKS * MOBILITY_PER_WEEK;
 
 export interface MobilityChallenge {
   sport: MobilitySport;
@@ -27,13 +26,14 @@ function dayOf(c: MobilityChallenge, at: Date): number {
 }
 
 export interface MobilityProgress {
-  /** Séances comptées, au plus 3 par semaine. */
+  /** Séances comptées, au plus 3. */
   done: number;
-  weeks: number[];
-  /** Semaine en cours, de 0 à 3. */
-  week: number;
   today: boolean;
-  finished: boolean;
+  /** Jours qui restent, celui-ci compris ; 0 une fois la semaine passée. */
+  daysLeft: number;
+  /** La semaine est passée : il est temps de créer le suivant. */
+  over: boolean;
+  /** A et B alternent d'une semaine à l'autre aussi. */
   next: MobilitySession;
 }
 
@@ -42,28 +42,24 @@ export function mobilityProgress(
   c: MobilityChallenge,
   now: Date,
 ): MobilityProgress {
-  const weeks = Array<number>(MOBILITY_WEEKS).fill(0);
-  let total = 0;
+  let done = 0;
+  let ever = 0;
   let today = false;
+  const day = dayOf(c, now);
   for (const l of logs) {
     if (!l.mobility || !l.ended_at) continue;
-    const at = new Date(l.ended_at);
-    const day = dayOf(c, at);
-    if (l.ended_at < c.started_at || day >= MOBILITY_WEEKS * 7) continue;
-    total++;
-    const w = Math.floor(day / 7);
-    weeks[w] = Math.min(MOBILITY_PER_WEEK, weeks[w]! + 1);
-    if (day === dayOf(c, now)) today = true;
+    ever++;
+    const d = dayOf(c, new Date(l.ended_at));
+    if (l.ended_at < c.started_at || d >= MOBILITY_DAYS) continue;
+    done++;
+    if (d === day) today = true;
   }
-  const done = weeks.reduce((s, n) => s + n, 0);
-  const day = dayOf(c, now);
   return {
-    done,
-    weeks,
-    week: Math.min(MOBILITY_WEEKS - 1, Math.max(0, Math.floor(day / 7))),
+    done: Math.min(MOBILITY_PER_WEEK, done),
     today,
-    finished: done >= MOBILITY_GOAL || day >= MOBILITY_WEEKS * 7,
-    next: total % 2 ? 'B' : 'A',
+    daysLeft: Math.max(0, MOBILITY_DAYS - day),
+    over: day >= MOBILITY_DAYS,
+    next: ever % 2 ? 'B' : 'A',
   };
 }
 

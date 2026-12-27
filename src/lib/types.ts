@@ -80,7 +80,7 @@ export interface Profile {
     /** « Rester fort » : accueil simplifié + programme de renforcement (maison ou jardin). */
     stay_strong?: { on: boolean; place: 'maison' | 'jardin' };
     /** Défi mobilité en cours (4 semaines, 3 séances par semaine). */
-    mobility?: { sport: 'course' | 'muscu' | 'tennis' | 'marche' | 'general'; started_at: string };
+    mobility?: { sport: 'sportif' | 'douceur'; started_at: string };
   };
 }
 

@@ -317,7 +317,7 @@ vers l'IA.
 - **Pont avec la maquette** : l'objet `state.sets` de l'écran live = un exo de `session` à l'aller, un bloc `exercises[].performed` au retour. Mapping direct.
 
 ## Défi mobilité (extension additive)
-- `profile.preferences.mobility?` : `{ sport: 'course'|'muscu'|'tennis'|'marche'|'general', started_at }` — le défi en cours (4 semaines, 3 séances par semaine).
+- `profile.preferences.mobility?` : `{ sport: 'sportif'|'douceur', started_at }` — le défi de la semaine (7 jours, 3 séances). Une ancienne valeur (nom de sport) se lit « sportif ».
 - `session_log.mobility?` : `{ sport, session: 'A' | 'B', moves: string[] }`, avec `discipline: 'mobilite'` et `exercises: []` (aucune série de musculation).
 
 ## « Rester fort » (extension additive)

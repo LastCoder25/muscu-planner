@@ -17,7 +17,6 @@ const MAP = {
   squat: ['Bodyweight_Squat', [1]],
   catcow: ['Cat_Stretch', [0, 1]],
   openbook: ['Dancers_Stretch', [0]],
-  child: ['Childs_Pose', [0]],
   wallslide: ['Overhead_Stretch', [1]],
   doorway: ['Dynamic_Chest_Stretch', [0, 1]],
   crossarm: ['Shoulder_Stretch', [1]],

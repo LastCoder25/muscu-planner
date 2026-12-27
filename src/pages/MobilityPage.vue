@@ -115,28 +115,30 @@
         <section class="mob-card">
           <h2 class="mob-h">
             {{
-              state.finished
-                ? `Défi terminé : ${state.done} séances sur ${MOBILITY_GOAL}`
-                : `Semaine ${state.week + 1} sur ${MOBILITY_WEEKS}`
+              state.over
+                ? `Semaine passée : ${state.done} séances sur ${MOBILITY_PER_WEEK}`
+                : state.done >= MOBILITY_PER_WEEK
+                  ? 'Semaine réussie, bravo !'
+                  : `Cette semaine : ${state.done} séance${state.done > 1 ? 's' : ''} sur ${MOBILITY_PER_WEEK}`
             }}
           </h2>
           <ul class="mob-weeks">
-            <li
-              v-for="(n, w) in state.weeks"
-              :key="w"
-              :class="{ full: n >= MOBILITY_PER_WEEK, now: !state.finished && w === state.week }"
-            >
-              <span>S{{ w + 1 }}</span>
-              <b>{{ n }}/{{ MOBILITY_PER_WEEK }}</b>
+            <li v-for="n in MOBILITY_PER_WEEK" :key="n" :class="{ full: n <= state.done }">
+              <span>Séance {{ n }}</span>
+              <b>{{ n <= state.done ? '✓' : '8 min' }}</b>
             </li>
           </ul>
+          <p v-if="!state.over" class="mob-note">
+            {{ state.daysLeft > 1 ? `Il reste ${state.daysLeft} jours.` : 'Dernier jour.' }}
+          </p>
         </section>
 
-        <p v-if="state.today && !state.finished" class="mob-note">
+        <p v-if="!state.over" class="mob-note">{{ DOSE }}</p>
+        <p v-if="state.today && !state.over" class="mob-note">
           Séance du jour faite. Vous pouvez en refaire une.
         </p>
         <button
-          v-if="!state.finished"
+          v-if="!state.over"
           class="mob-go"
           type="button"
           data-test="mob-begin"
@@ -152,26 +154,27 @@
           :disabled="saving"
           @click="choose(challenge.sport)"
         >
-          Recommencer un défi
+          Créer mon défi de la semaine
         </button>
 
-        <p v-if="!state.finished" class="mob-note">Au programme : {{ preview.join(' · ') }}</p>
+        <p v-if="!state.over" class="mob-note">Au programme : {{ preview.join(' · ') }}</p>
         <button class="mob-btn" type="button" data-test="mob-quit" @click="quit">
-          {{ state.finished ? 'Choisir un autre sport' : 'Arrêter ce défi' }}
+          {{ state.over ? 'Changer de programme' : 'Arrêter ce défi' }}
         </button>
       </template>
 
-      <!-- ── Choisir son sport ── -->
+      <!-- ── Créer le défi de la semaine ── -->
       <template v-else>
         <h1 class="mob-title font-display">Défi mobilité</h1>
         <p class="mob-lead">
-          4 semaines, 3 séances d’environ 8 minutes par semaine, pour bouger plus librement.
+          Chaque semaine, 3 séances d’environ 8 minutes, un jour sur deux, pour bouger plus
+          librement.
         </p>
         <p class="mob-note">
           Opération, blessure ou douleur en cours : demandez d’abord l’avis d’un médecin ou d’un
           kiné.
         </p>
-        <h2 class="mob-h">Pour quel sport ?</h2>
+        <h2 class="mob-h">Quel programme ?</h2>
         <div class="mob-tiles">
           <button
             v-for="(s, id) in MOBILITY_SPORTS"
@@ -215,14 +218,13 @@ import { useQuasar } from 'quasar';
 import {
   MOBILITY_MOVES,
   MOBILITY_SPORTS,
+  mobilityProfileOf,
   mobilityPhotos,
   type MobilityMove,
 } from '@/data/mobility';
 import { useCountdown } from '@/composables/useCountdown';
 import {
-  MOBILITY_GOAL,
   MOBILITY_PER_WEEK,
-  MOBILITY_WEEKS,
   mobilityLog,
   mobilityMoves,
   mobilityPlan,
@@ -237,6 +239,8 @@ defineProps<{ embedded?: boolean }>();
 
 const EMERGENCY =
   'Douleur dans la poitrine, malaise ou essoufflement inhabituel : arrêtez tout et appelez le 15.';
+const DOSE =
+  '3 séances par semaine, un jour sur deux, c’est le bon rythme pour s’assouplir. Une petite séance de plus les autres jours ne peut que faire du bien.';
 
 const $q = useQuasar();
 const auth = useAuthStore();
@@ -244,8 +248,12 @@ const profileStore = useProfileStore();
 const logsStore = useLogsStore();
 const { clock, runTimer, stopTimer } = useCountdown();
 
-const challenge = computed(() => profileStore.profile?.preferences?.mobility);
-const sport = computed(() => MOBILITY_SPORTS[challenge.value?.sport ?? 'general']);
+// Un défi lancé avec un ancien nom de sport continue, sur le programme « sportif ».
+const challenge = computed(() => {
+  const c = profileStore.profile?.preferences?.mobility;
+  return c && { ...c, sport: mobilityProfileOf(c.sport) };
+});
+const sport = computed(() => MOBILITY_SPORTS[challenge.value?.sport ?? 'sportif']);
 const state = computed(() =>
   challenge.value
     ? mobilityProgress(

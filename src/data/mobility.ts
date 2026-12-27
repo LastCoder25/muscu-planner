@@ -1,7 +1,8 @@
-// Défi mobilité : 4 semaines, 3 séances d'environ 8 minutes par semaine, choisies selon le sport.
+// Défi mobilité de la semaine : 3 séances d'environ 8 minutes, un programme pour les sportifs,
+// un autre, debout, pour ceux qui bougent peu.
 // Chaque mouvement se tient ou se répète en douceur pendant 30 secondes (par côté s'il y en a un).
 
-export type MobilitySport = 'course' | 'muscu' | 'tennis' | 'marche' | 'general';
+export type MobilitySport = 'sportif' | 'douceur';
 
 export interface MobilityMove {
   name: string;
@@ -135,17 +136,6 @@ export const MOBILITY_MOVES = {
     easier: 'Faites-le assis sur une chaise, en tenant le dossier.',
     side: true,
   },
-  child: {
-    name: 'Fesses vers les talons, bras devant',
-    zone: 'le dos et les épaules',
-    why: 'Un moment pour relâcher le dos et respirer.',
-    how: [
-      'À genoux, reculez les fesses vers les talons.',
-      'Allongez les bras devant vous, front vers le sol.',
-      'Respirez lentement.',
-    ],
-    easier: 'Posez le front sur un coussin, fesses plus hautes.',
-  },
   wallslide: {
     name: 'Bras vers le ciel, mains croisées',
     zone: 'les épaules et les côtés',
@@ -262,52 +252,30 @@ export const MOBILITY_SPORTS: Record<
   MobilitySport,
   { label: string; icon: string; goal: string; sessions: Record<MobilitySession, MobilityKey[]> }
 > = {
-  course: {
-    label: 'Course',
+  sportif: {
+    label: 'Pour sportifs',
     icon: 'directions_run',
-    goal: 'Chevilles, hanches et cuisses pour une foulée plus libre',
+    goal: 'Quel que soit votre sport : hanches, dos, épaules et jambes',
     sessions: {
-      A: ['legswing', 'ankle', 'calf', 'hipflexor', 'hamstring', 'glute'],
-      B: ['lunge', 'calf', 'quad', 'hips', 'twist', 'hamstring'],
+      A: ['catcow', 'squat', 'hipflexor', 'hamstring', 'glute', 'doorway'],
+      B: ['lunge', 'quad', 'calf', 'hips', 'openbook', 'wrist'],
     },
   },
-  muscu: {
-    label: 'Musculation',
-    icon: 'fitness_center',
-    goal: 'Épaules, hanches et chevilles pour mieux bouger sous la charge',
-    sessions: {
-      A: ['catcow', 'squat', 'ankle', 'wallslide', 'doorway', 'hipflexor'],
-      B: ['armcircle', 'openbook', 'wrist', 'crossarm', 'hips', 'child'],
-    },
-  },
-  tennis: {
-    label: 'Tennis',
-    icon: 'sports_tennis',
-    goal: 'Rotation du dos, épaules et appuis',
-    sessions: {
-      A: ['armcircle', 'openbook', 'crossarm', 'doorway', 'hips', 'ankle'],
-      B: ['twist', 'lunge', 'wrist', 'wallslide', 'glute', 'calf'],
-    },
-  },
-  marche: {
-    label: 'Marche',
-    icon: 'hiking',
-    goal: 'Mollets, hanches et dos pour marcher longtemps à l’aise',
-    sessions: {
-      A: ['ankle', 'calf', 'quad', 'hipflexor', 'twist', 'neck'],
-      B: ['legswing', 'hamstring', 'calf', 'glute', 'catcow', 'doorway'],
-    },
-  },
-  general: {
-    label: 'Tout le corps',
+  douceur: {
+    label: 'Bouger en douceur',
     icon: 'self_improvement',
-    goal: 'Un peu de tout, pour se sentir moins raide',
+    goal: 'Vous bougez peu : tout se fait sans vous mettre au sol',
     sessions: {
-      A: ['catcow', 'child', 'hipflexor', 'hamstring', 'doorway', 'neck'],
-      B: ['squat', 'openbook', 'wallslide', 'glute', 'calf', 'twist'],
+      A: ['neck', 'armcircle', 'doorway', 'twist', 'ankle', 'calf'],
+      B: ['wallslide', 'crossarm', 'legswing', 'twist', 'calf', 'neck'],
     },
   },
 };
+
+/** Les défis lancés avant les deux programmes portent un nom de sport : ils sont « sportifs ». */
+export function mobilityProfileOf(value: string | undefined): MobilitySport {
+  return value === 'douceur' ? 'douceur' : 'sportif';
+}
 
 /** Les photos d'un mouvement (`public/mobility/`, cf. scripts/fetch-mobility-photos.mjs). */
 export function mobilityPhotos(key: MobilityKey): string[] {
