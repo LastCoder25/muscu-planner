@@ -24,7 +24,9 @@ export function isIgnorableError(message: string): boolean {
     /ResizeObserver loop/i.test(message) ||
     /dynamically imported module|importing a module script failed/i.test(message) ||
     /^Script error\.?$/i.test(message.trim()) ||
-    /Failed to fetch|NetworkError|Load failed|AbortError/i.test(message)
+    /Failed to fetch|NetworkError|Load failed|AbortError/i.test(message) ||
+    // 🔒 Refus normal entre deux appareils, déjà annoncé à l'écran : rien n'a planté.
+    /\bStaleRowError\b/.test(message)
   );
 }
 

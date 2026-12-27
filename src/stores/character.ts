@@ -639,6 +639,8 @@ export const useCharacterStore = defineStore('character', () => {
   let version: string | null = null;
   let writeTail: Promise<unknown> = Promise.resolve();
   let writesStarted = 0;
+  /** La fiche à relire l'est à cause d'un REFUS (et non d'une connexion perdue). */
+  let conflicted = false;
   function noteVersion(data: unknown) {
     const rec = (Array.isArray(data) ? data[0] : data) as { updated_at?: unknown } | null;
     if (typeof rec?.updated_at === 'string') version = rec.updated_at;
@@ -653,8 +655,18 @@ export const useCharacterStore = defineStore('character', () => {
     writeTail = job.catch(() => undefined);
     return job;
   }
-  const versioned = <Q extends { eq(column: string, value: string): Q }>(q: Q): Q =>
-    version ? q.eq('updated_at', version) : q;
+  /** ⏱️ Une écriture qui ne répond pas bloquerait toute la file (et la lecture, qui l'attend).
+   *  On l'ABANDONNE, on ne cesse pas seulement d'attendre : elle atterrirait après coup. Si le
+   *  serveur l'a tout de même écrite, l'écriture suivante est refusée et la fiche relue. */
+  const WRITE_TIMEOUT_MS = 30_000;
+  const versioned = <
+    Q extends { eq(column: string, value: string): Q; abortSignal(signal: AbortSignal): Q },
+  >(
+    q: Q,
+  ): Q => {
+    const limited = q.abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+    return version ? limited.eq('updated_at', version) : limited;
+  };
 
   /** ⚠️ Le refus se VOIT : sans un mot, le geste semblerait simplement s'être perdu. */
   function warnStaleRow() {
@@ -680,6 +692,7 @@ export const useCharacterStore = defineStore('character', () => {
       if (Array.isArray(res.data) && !res.data.length) {
         // Posé ICI, avant que l'écriture suivante de la file ne parte.
         reloadNeeded = true;
+        conflicted = true;
         claimedLocally.clear();
         warnStaleRow();
         throw new StaleRowError();
@@ -770,6 +783,9 @@ export const useCharacterStore = defineStore('character', () => {
     } while (seen !== writesStarted && ++tries < 3);
     const { data, error } = res;
     if (error) throw error;
+    // ⚠️ Une série a pu s'ouvrir PENDANT la lecture : poser cette version ferait accepter
+    // son envoi, calculé sur l'ancienne fiche (un butin déjà pris redeviendrait à prendre).
+    if (deferDepth > 0 && row.value) return row.value;
     version = null;
     noteVersion(data);
     // ⚠️ La fusion du Panthéon se mesure sur la ligne BRUTE, avant que `normalizeRow` ne
@@ -787,6 +803,7 @@ export const useCharacterStore = defineStore('character', () => {
     reloadNeeded = false;
     loadedAt = Date.now();
     loadedUid = uid;
+    conflicted = false;
     // 🪬 La bascule d'abord : tant qu'elle n'est pas écrite, toute écriture du vivier seul
     // effacerait les compétences sans les rembourser.
     if (row.value && rawRuneComp < RUNE_BANK_VERSION) await settleRuneBascule(uid);
@@ -1498,6 +1515,8 @@ export const useCharacterStore = defineStore('character', () => {
     if (reloadNeeded) {
       // Le patch vient d'une fiche en avance sur la base : refusé, et on relit pour la suite.
       void fetchMine().catch(() => undefined);
+      // Au milieu d'une série refusée, la vraie raison n'est pas une connexion perdue.
+      if (conflicted) throw new StaleRowError();
       throw new Error('ta fiche n’est pas à jour (connexion perdue) : réessaie dans un instant');
     }
     const echo = writtenEcho({ ...patch, updated_at: new Date().toISOString() });

@@ -34,6 +34,9 @@ function fakeBase() {
   const patches: Row[] = [];
   /** Une écriture d'ailleurs qui tombe juste après la prochaine lecture. */
   let afterRead = false;
+  /** La prochaine lecture / écriture attend qu'on la libère (ou l'abandon de son signal). */
+  let holdRead: Promise<void> | null = null;
+  let hangWrite = false;
   globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     const method = init?.method ?? 'GET';
@@ -52,7 +55,18 @@ function fakeBase() {
         afterRead = false;
         db.updated_at = nextStamp();
       }
-      return reply([seen]);
+      const held = holdRead;
+      holdRead = null;
+      return held ? held.then(() => reply([seen])) : reply([seen]);
+    }
+    if (hangWrite) {
+      hangWrite = false;
+      return new Promise<Response>((_, reject) => {
+        const signal = init?.signal;
+        const abort = () => reject(new DOMException('aborted', 'AbortError'));
+        if (signal?.aborted) abort();
+        else signal?.addEventListener('abort', abort);
+      });
     }
     const expected = url.searchParams.get('updated_at');
     if (expected && expected !== `eq.${String(db.updated_at)}`) return reply([]);
@@ -61,7 +75,17 @@ function fakeBase() {
     Object.assign(db, body, { updated_at: nextStamp() });
     return reply([structuredClone(db)]);
   }) as typeof fetch;
-  return { db, patches, writeElsewhereAfterRead: () => (afterRead = true) };
+  return {
+    db,
+    patches,
+    writeElsewhereAfterRead: () => (afterRead = true),
+    hangNextWrite: () => (hangWrite = true),
+    holdNextRead: () => {
+      let release = () => {};
+      holdRead = new Promise<void>((r) => (release = r));
+      return () => release();
+    },
+  };
 }
 
 /** Un « appareil » : son propre store, chargé depuis la base commune. */
@@ -155,8 +179,50 @@ describe('deux appareils', { timeout: 60000 }, () => {
     writeElsewhereAfterRead();
     const a = await device();
     expect(a.row).not.toBeNull();
-    // La relecture suivante refait la conversion, sur la ligne fraîche.
-    await a.fetchMine();
+    // Le chargement s'est relu tout seul et a refait la conversion sur la ligne fraîche.
     expect(db.scrap).toBe(0);
   }, 15000);
+
+  it('une lecture qui aboutit pendant une série ne fait pas accepter son envoi', async () => {
+    const { db, holdNextRead } = fakeBase();
+    const a = await device();
+    const b = await device();
+    await a.expeClaim('u1', 'm1', Date.now());
+    const release = holdNextRead();
+    const read = b.fetchMine();
+    await expect(
+      b.groupedWrites(async () => {
+        await b.expeMarkRead('u1');
+        release();
+        await read;
+      }),
+    ).rejects.toThrow(/autre appareil/);
+    expect(claimed(db, 'm1')).toBe(true);
+  }, 15000);
+
+  it('une écriture sans réponse est abandonnée et ne bloque pas la fiche', async () => {
+    const { db, hangNextWrite } = fakeBase();
+    const a = await device();
+    const spy = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const c = new AbortController();
+      setTimeout(() => c.abort(), 50);
+      return c.signal;
+    });
+    try {
+      hangNextWrite();
+      await expect(a.toggleLock('u1', 'i1')).rejects.toBeTruthy();
+      await a.fetchMine();
+      await a.expeMarkRead('u1');
+      expect((db.messages as { read: boolean }[]).every((m) => m.read)).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  }, 15000);
+
+  it('un refus n’ouvre pas le panneau de plantage', async () => {
+    const { isIgnorableError, describeCrash } = await import('@/lib/crashReport');
+    const { StaleRowError } = await import('@/stores/character');
+    expect(isIgnorableError(describeCrash(new StaleRowError(), 'vue').message)).toBe(true);
+    expect(isIgnorableError('TypeError: x is undefined')).toBe(false);
+  });
 });
