@@ -1041,6 +1041,8 @@ export type ObjectiveEmber = {
   need: number;
   charge: number;
   ready?: number;
+  /** 🧂 Salé : le plancher s’allonge de `EMBER.saltMs`, une fois. */
+  salted?: true;
   x?: number;
   y?: number;
 };

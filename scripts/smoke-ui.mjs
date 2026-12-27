@@ -192,6 +192,8 @@ const ECRANS = [
       { nom: 'rappel', clic: '.bgs-recall', attendu: '.rh' },
       // 🏝️ L'île actuelle, en haut à droite : toucher la pastille déplie les cinq îles.
       { nom: 'archipel', clic: '.arch-cur', attendu: '.arch-pop', escape: true },
+      // ⚒️ L'atelier de campagne, depuis le panneau de l'archipel.
+      { nom: 'atelier', clic: '[data-test="open-workshop"]', attendu: '.ws' },
       // ⏱️ Les prochains à rentrer, en bas à gauche : le bloc ouvre les Voyages, et les referme
       // (pas de touche Échap sur la carte : sinon les gestes suivants trouveraient l'affichage
       // ouvert). Facultatif : il faut un voyage en cours.

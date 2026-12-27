@@ -26,6 +26,7 @@
     >
       <ArchipelPanel v-bind="archBind" v-on="archOn" />
     </RemoteIslandMap>
+    <WorkshopSheet v-model="workshopOpen" :energy="character.energy" :now="now" />
     <!-- ⛵ Qui embarque ? (option A) : avec ou sans le héros, les champions au choix. -->
     <CrossingSheet
       v-model="crossOpen"
@@ -501,12 +502,7 @@
            expéditions et un pour les places fortes ; toucher une tuile ferme l'affichage et
            centre la carte sur son tracé ou son lieu). Les expéditions ne s'affichent plus que là
            (demandé) ; sous la carte ne restent que les places fortes. -->
-      <div
-        v-if="overlay && !viewed"
-        class="map-overlay"
-        role="dialog"
-        :aria-label="overlayTitle"
-      >
+      <div v-if="overlay && !viewed" class="map-overlay" role="dialog" :aria-label="overlayTitle">
         <div class="mo-head" :class="{ bare: overlay === 'ctl' }">
           <span v-if="overlay !== 'ctl'" class="mo-title">{{ overlayTitle }}</span>
           <button type="button" class="mo-x" aria-label="Fermer" @click="overlay = null">✕</button>
@@ -514,7 +510,12 @@
         <template v-if="overlay === 'trips'">
           <div v-if="!trips.length && !attacks.length" class="map-tab-empty">
             <p>Aucune expédition en cours ni armée en marche.</p>
-            <button type="button" class="map-tab-go" data-test="trips-plan" @click="overlay = 'plan'">
+            <button
+              type="button"
+              class="map-tab-go"
+              data-test="trips-plan"
+              @click="overlay = 'plan'"
+            >
               🪄 Planifier des expéditions
             </button>
           </div>
@@ -1696,6 +1697,7 @@ import {
 } from '@/lib/islandConquest';
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import WardPanel, { type WardOption } from '@/components/WardPanel.vue';
+import WorkshopSheet from '@/components/WorkshopSheet.vue';
 import {
   WARD,
   WARD_BLOCK_LABEL,
@@ -2311,7 +2313,9 @@ const archOn = {
   fetch: fetchFrom,
   militia: moveMilitia,
   ship: shipMilitiaFrom,
+  workshop: () => (workshopOpen.value = true),
 };
+const workshopOpen = ref(false);
 /** ⛵🏰 Les lieux des autres îles où envoyer la milice d'un lieu de l'île `from`. */
 function seaTargetsFrom(from: number) {
   return seaDestinations(char.row?.expedition_map, char.row?.base?.militia, from);
@@ -5408,8 +5412,8 @@ function boostTrip(key: string, id: BoostId) {
           : t.kind === 'hwalk'
             ? { kind: 'hwalk', at: t.at, back: t.back }
             : 'pointId' in t
-            ? { kind: t.kind, pointId: t.pointId, members: t.members, at: t.at }
-            : { kind: t.kind, id: t.id },
+              ? { kind: t.kind, pointId: t.pointId, members: t.members, at: t.at }
+              : { kind: t.kind, id: t.id },
         id,
         Date.now(),
       );

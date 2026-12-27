@@ -200,6 +200,8 @@ export const EMBER = {
   cemetery: { min: 6, max: 10 },
   keystone: { min: 10, max: 15 },
   floorMs: 24 * 3600_000,
+  /** 🧂 Le Sel de cendres : plancher allongé d’autant. */
+  saltMs: 48 * 3600_000,
 } as const;
 
 /** L'id de l'objectif-clé (la citadelle des morts), `null` si l'île n'en a pas. */
@@ -248,8 +250,36 @@ function newEmber(
 }
 
 /** 🕯️ L'instant où une braise prête se rallume (le plancher compris), `Infinity` sinon. */
+const emberFloor = (e: ObjectiveEmber): number =>
+  e.at + EMBER.floorMs + (e.salted ? EMBER.saltMs : 0);
 const emberDue = (e: ObjectiveEmber): number =>
-  e.ready === undefined ? Infinity : Math.max(e.ready, e.at + EMBER.floorMs);
+  e.ready === undefined ? Infinity : Math.max(e.ready, emberFloor(e));
+
+/** 🧂 Pourquoi ce camp ne peut pas être salé ; `null` s'il peut. ⚠️ Jamais tous les camps à la
+ *  fois : sans camp allumé, ni armée ni convoi, l'île serait vide. */
+export function saltBlocker(
+  map: Pick<ExpeditionMap, 'archipel'> | null | undefined,
+  id: string,
+): string | null {
+  const isl = activeIsland(map);
+  const embers = map?.archipel?.embers;
+  const e = embers?.[id];
+  if (!isl || !embers || !e || !EMBER.islands.has(isl.id)) return 'ce camp n’est pas éteint';
+  if (e.salted) return 'déjà salé';
+  if (Object.values(embers).filter((x) => x.salted).length >= isl.objectives - 1)
+    return `${isl.objectives - 1} camps salés au plus`;
+  return null;
+}
+
+/** 🧂 Sale un camp éteint. Rend `null` si `saltBlocker` s'y oppose. */
+export function saltEmber(map: ExpeditionMap, id: string): ExpeditionMap | null {
+  if (saltBlocker(map, id)) return null;
+  const a = map.archipel!;
+  return {
+    ...map,
+    archipel: { ...a, embers: { ...a.embers, [id]: { ...a.embers![id]!, salted: true } } },
+  };
+}
 
 /**
  * 🕯️ LE RALLUMAGE (`EMBER`) : chaque sortie arrivée depuis la dernière lue (`emberFrom`)
@@ -318,6 +348,9 @@ export interface EmberStatus {
   frozen: boolean;
   /** Prêt mais retenu par le plancher : il se rallume à cet instant. */
   dueAt: number | null;
+  salted: boolean;
+  /** Jamais avant cet instant (le plancher, salé ou non). */
+  floorAt: number;
 }
 
 /** 🕯️ Les objectifs éteints de l'île active (la citadelle d'abord), vide hors île à braises. */
@@ -340,6 +373,8 @@ export function emberStatus(
         left: Math.max(0, e.need - e.charge),
         frozen,
         dueAt: !frozen && Number.isFinite(due) ? due : null,
+        salted: !!e.salted,
+        floorAt: emberFloor(e),
       };
     })
     .sort((x, y) => (x.id === key ? -1 : y.id === key ? 1 : x.id.localeCompare(y.id)));
@@ -348,6 +383,8 @@ export function emberStatus(
 /** 🕯️ « se rallume dans ~7 sorties » / « gelé tant que la citadelle est éteinte ». */
 export function emberText(s: EmberStatus, now: number): string {
   if (s.frozen) return 'gelé tant que la citadelle est éteinte';
+  if (s.salted && s.floorAt > now)
+    return `🧂 pas avant ${Math.ceil((s.floorAt - now) / 3600_000)} h`;
   if (s.left > 0) return `se rallume dans ${s.left} sortie${s.left > 1 ? 's' : ''}`;
   if (s.dueAt !== null && s.dueAt > now) {
     const h = Math.max(1, Math.ceil((s.dueAt - now) / 3600_000));

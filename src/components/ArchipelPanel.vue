@@ -161,6 +161,14 @@
               >{{ e.emoji }} {{ e.name }} · 🕯️ {{ emberText(e, now) }}</span
             >
             <span v-if="conquest.pacified" class="at-pill done">🕊️ île pacifiée</span>
+            <button
+              type="button"
+              class="at-workshop"
+              data-test="open-workshop"
+              @click="emit('workshop')"
+            >
+              ⚒️ Atelier
+            </button>
           </div>
           <!-- 🏅 Les jalons de l'île (livraison 1 « rival + jalons ») : 4 tuiles, le prochain en
                avant. Toucher une tuile déplie son texte. -->
@@ -491,6 +499,8 @@ const emit = defineEmits<{
   fetch: [from: number];
   militia: [{ island: number; pointId: string; delta: number }];
   ship: [{ island: number; n: number }];
+  /** ⚒️ Ouvrir l’atelier de campagne. */
+  workshop: [];
 }>();
 
 /** Heure d'horloge (« 14:00 »). */
@@ -571,6 +581,16 @@ const islandCapRank = computed(() =>
 </script>
 
 <style scoped lang="scss">
+.at-workshop {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
 /* 📍 En haut à droite de la carte, par-dessus elle (le parent est en `position: relative`). */
 .arch {
   position: absolute;

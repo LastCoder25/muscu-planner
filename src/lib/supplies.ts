@@ -34,6 +34,7 @@ export type SupplyId =
   | 'sceau'
   | 'palissade'
   | 'bastion'
+  | 'sel'
   | 'boost5'
   | 'boost10'
   | 'boost15'
@@ -67,6 +68,7 @@ export const SUPPLY_IDS: readonly SupplyId[] = [
   'sceau',
   'palissade',
   'bastion',
+  'sel',
   'boost5',
   'boost10',
   'boost15',
@@ -129,6 +131,7 @@ export const SUPPLY_WEIGHT: Record<SupplyId, number> = {
   // 🪵 La plus forte est deux fois plus rare (même échelle que les boosts).
   palissade: 1,
   bastion: 0.5,
+  sel: 0.5,
   boost5: 1,
   boost10: 0.7,
   boost15: 0.5,
@@ -270,6 +273,12 @@ export const SUPPLIES: Record<SupplyId, SupplyDef> = {
   },
   palissade: wardDef('🪵', 'Palissade', WARD_CUT.palissade),
   bastion: wardDef('🛡️', 'Bastion de fortune', WARD_CUT.bastion),
+  sel: {
+    emoji: '🧂',
+    name: 'Sel de cendres',
+    what: 'Sur un camp ennemi éteint, depuis l’atelier : il ne se rallume pas avant 72 h au lieu de 24',
+    voyage: false,
+  },
   boost5: boostDef(5),
   boost10: boostDef(10),
   boost15: boostDef(15),
@@ -482,6 +491,8 @@ export function supplyUselessWhy(id: SupplyId, t: SupplyTarget): string | null {
     case 'palissade':
     case 'bastion':
       return 'se pose sur un lieu fixe tenu, depuis sa fiche';
+    case 'sel':
+      return 's’utilise à l’atelier, sur un camp éteint';
     case 'boost5':
     case 'boost10':
     case 'boost15':

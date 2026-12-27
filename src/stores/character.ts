@@ -191,6 +191,8 @@ import {
   recallPostedHero,
   unpostHero,
   boardFromFortress,
+  saltBlocker,
+  saltEmber,
 } from '@/lib/islandConquest';
 import {
   buildingType,
@@ -411,6 +413,7 @@ import {
   type SupplyStock,
   type TomeId,
 } from '@/lib/supplies';
+import { craft, craftBlocker, RECIPES } from '@/lib/workshop';
 import { openTome } from '@/lib/xpTome';
 import { WARD_BLOCK_LABEL, placeWard, wardBlocker, type WardId } from '@/lib/controlWard';
 import {
@@ -5150,6 +5153,33 @@ export const useCharacterStore = defineStore('character', () => {
     return null;
   }
 
+  /** ⚒️ Fabrique un consommable à l'atelier (`workshop.ts`). `energy` = l'énergie disponible,
+   *  calculée par l'écran (elle vient du sport). Rend la raison d'un refus, `null` si c'est fait. */
+  async function craftSupply(userId: string, id: SupplyId, energy: number): Promise<string | null> {
+    await writesSettled();
+    const cur = row.value;
+    const recipe = RECIPES.find((r) => r.id === id);
+    if (!cur || !recipe) return 'recette inconnue';
+    const stock = craft(recipe, cur.supplies, energy);
+    if (!stock) return craftBlocker(recipe, cur.supplies, energy);
+    await persist(userId, { supplies: stock, energy_spent: cur.energy_spent + recipe.energy });
+    return null;
+  }
+
+  /** 🧂 Sale un camp éteint. ⚠️ Carte et stock dans la MÊME écriture. */
+  async function saltCamp(userId: string, emberId: string): Promise<string | null> {
+    await writesSettled();
+    const cur = row.value;
+    const map = cur?.expedition_map;
+    if (!cur || !map) return 'la carte n’est pas chargée';
+    const stock = takeSupplies(cur.supplies, ['sel']);
+    if (!stock) return 'aucun Sel de cendres en stock';
+    const salted = saltEmber(map, emberId);
+    if (!salted) return saltBlocker(map, emberId);
+    await persist(userId, { supplies: stock, expedition_map: salted });
+    return null;
+  }
+
   /** 🪵 Pose une palissade sur un lieu fixe tenu (`placeWard`) : la troupe qui l'attaque
    *  rétrécit pendant 24 h. Rend la RAISON d'un refus, `null` si c'est fait. ⚠️ Carte et stock
    *  dans la MÊME écriture : un objet dépensé sans palissade posée serait perdu.
@@ -7472,6 +7502,8 @@ export const useCharacterStore = defineStore('character', () => {
     comptoirLevel,
     sealRiftPoi,
     placeControlWard,
+    craftSupply,
+    saltCamp,
     partyList,
     attackList,
     heroEngaged,
