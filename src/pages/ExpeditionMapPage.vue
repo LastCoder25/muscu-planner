@@ -4290,7 +4290,7 @@ const gouffreWalkOnMap = computed(() => {
       poi,
       members: w.members,
       origin: undefined as { x: number; y: number } | undefined,
-      at: drawnAt(v as Parameters<typeof travelPosition>[0]),
+      at: drawnAt(v),
       arriveAt: w.arriveAt,
     };
   });
