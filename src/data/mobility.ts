@@ -37,16 +37,19 @@ export const MOBILITY_MOVES = {
     zone: 'les chevilles',
     why: 'Une cheville qui plie bien aide à s’accroupir et à dérouler le pied.',
     how: [
-      'Debout, un pied devant l’autre, près d’un appui.',
+      'Debout près d’un appui, la main posée, un pied devant l’autre.',
       'Pliez les deux genoux en gardant le talon arrière au sol.',
       'Tenez dès que ça tire au bas du mollet.',
     ],
     easy: {
-      how: ['Debout, un pied devant l’autre.', 'Pliez à peine les genoux, talons au sol.'],
+      how: [
+        'Debout près d’un appui, la main posée, un pied devant l’autre.',
+        'Pliez à peine les genoux, talons au sol.',
+      ],
     },
     hard: {
       how: [
-        'Placez le pied arrière presque à côté de celui de devant.',
+        'Debout près d’un appui, la main posée, le pied arrière presque à côté de celui de devant.',
         'Pliez le genou arrière le plus loin possible, talon collé au sol.',
       ],
     },
@@ -193,27 +196,28 @@ export const MOBILITY_MOVES = {
     zone: 'les hanches et le bas du dos',
     why: 'Des hanches qui tournent bien protègent les genoux dans les changements d’appui.',
     how: [
-      'Allongé sur le dos, bras en croix.',
+      'Allongé sur le dos, les bras posés où c’est confortable.',
       'Pliez un genou et laissez-le passer de l’autre côté du corps.',
-      'Gardez les épaules au sol, regardez à l’opposé.',
+      'Laissez le dos suivre autant que c’est agréable, et respirez.',
     ],
     easy: {
       how: [
-        'Allongé sur le dos, bras en croix, un coussin à côté de la hanche.',
+        'Allongé sur le dos, les bras posés où c’est confortable. Un coussin à côté de la hanche.',
         'Laissez le genou plié descendre jusqu’au coussin, pas plus bas.',
       ],
     },
     hard: {
       how: [
-        'Allongé sur le dos, bras en croix.',
-        'Passez la jambe tendue de l’autre côté du corps, épaules au sol.',
+        'Allongé sur le dos, les bras posés où c’est confortable.',
+        'Passez la jambe tendue de l’autre côté du corps, sans forcer.',
       ],
     },
     goals: [
-      'Le genou va jusqu’au sol, les deux épaules restent posées.',
+      'Le genou va jusqu’au sol sans gêne.',
       'Vous tenez 30 secondes le genou au sol sans forcer.',
     ],
     side: true,
+    photos: 0,
   },
   squat: {
     name: 'S’accroupir et rester en bas',
@@ -299,7 +303,7 @@ export const MOBILITY_MOVES = {
     zone: 'les hanches',
     why: 'Pour réveiller la hanche dans tous les sens.',
     how: [
-      'Debout sur une jambe, une main posée sur un appui pour l’équilibre.',
+      'Debout sur une jambe, une main sur un appui pour l’équilibre.',
       'Levez l’autre genou et dessinez de grands ronds lents.',
       'Changez de sens à mi-temps.',
     ],
@@ -325,7 +329,7 @@ export const MOBILITY_MOVES = {
     zone: 'les chevilles',
     why: 'Pour garder des chevilles mobiles et sûres à la marche.',
     how: [
-      'Assis, ou debout près d’un appui, un pied décollé du sol.',
+      'Assis, ou debout près d’un appui, la main posée, un pied décollé du sol.',
       'Dessinez des ronds lents avec la pointe du pied.',
       'Changez de sens à mi-temps.',
     ],
@@ -334,7 +338,7 @@ export const MOBILITY_MOVES = {
     },
     hard: {
       how: [
-        'Debout sur une jambe, l’autre pied devant.',
+        'Debout sur une jambe, une main sur un appui, l’autre pied devant.',
         'Dessinez les plus grands ronds possibles, jambe immobile.',
       ],
     },
@@ -350,21 +354,24 @@ export const MOBILITY_MOVES = {
     zone: 'l’avant des hanches',
     why: 'Rester assis raccourcit l’avant de la hanche.',
     how: [
-      'Debout, un grand pas en avant.',
+      'Debout près d’un appui, la main posée, faites un pas en avant.',
       'Pliez la jambe de devant, serrez la fesse arrière et avancez le bassin.',
       'Buste droit, respirez.',
     ],
     easy: {
-      how: ['Debout, un petit pas en avant.', 'Pliez à peine, serrez la fesse arrière.'],
+      how: [
+        'Debout près d’un appui, la main posée, faites un petit pas en avant.',
+        'Pliez à peine, serrez la fesse arrière.',
+      ],
     },
     hard: {
       how: [
-        'Debout, un grand pas en avant.',
+        'Debout près d’un appui, la main posée, faites un grand pas en avant.',
         'Descendez le genou arrière vers le sol sans le toucher, buste droit.',
       ],
     },
     goals: [
-      'Vous faites un grand pas et tenez 30 secondes droit.',
+      'Vous tenez 30 secondes droit, sans chercher votre équilibre.',
       'La jambe de devant se plie à angle droit sans déséquilibre.',
     ],
     side: true,
@@ -479,16 +486,16 @@ export const MOBILITY_MOVES = {
     zone: 'les épaules et les côtés',
     why: 'Pour lever les bras sans cambrer.',
     how: [
-      'Assis sur une chaise, ou debout, mains croisées.',
+      'Assis sur une chaise, mains croisées.',
       'Montez les bras au-dessus de la tête, paumes vers le ciel.',
       'Grandissez-vous sans cambrer, et tenez.',
     ],
     easy: {
-      how: ['Assis ou debout, mains croisées.', 'Ne montez que jusqu’à hauteur du front.'],
+      how: ['Assis sur une chaise, mains croisées.', 'Ne montez que jusqu’à hauteur du front.'],
     },
     hard: {
       how: [
-        'Assis bien droit, ou debout, mains croisées, bras montés au-dessus de la tête.',
+        'Assis sur une chaise, bien droit, mains croisées, bras montés au-dessus de la tête.',
         'Amenez les bras derrière les oreilles, sans cambrer.',
       ],
     },
@@ -502,19 +509,19 @@ export const MOBILITY_MOVES = {
     zone: 'la poitrine et l’avant des épaules',
     why: 'Pour ne pas finir les épaules enroulées vers l’avant.',
     how: [
-      'Assis au bord d’une chaise, ou debout, mains jointes devant vous, à hauteur d’épaules.',
+      'Assis sur une chaise, au bord, mains jointes devant vous, à hauteur d’épaules.',
       'Ouvrez les bras en grand sur les côtés.',
       'Revenez, puis recommencez lentement.',
     ],
     easy: {
       how: [
-        'Assis ou debout, mains devant vous, un peu plus bas.',
+        'Assis sur une chaise, mains devant vous, un peu plus bas.',
         'Ouvrez moins loin, lentement.',
       ],
     },
     hard: {
       how: [
-        'Assis au bord d’une chaise, ou debout, bras ouverts à hauteur d’épaules.',
+        'Assis sur une chaise, au bord, bras ouverts à hauteur d’épaules.',
         'Serrez les omoplates et tenez les bras ouverts 3 secondes à chaque fois.',
       ],
     },
@@ -530,16 +537,19 @@ export const MOBILITY_MOVES = {
     zone: 'l’arrière des épaules',
     why: 'L’arrière de l’épaule se raidit avec les frappes et les tirages.',
     how: [
-      'Assis ou debout, passez un bras tendu devant la poitrine.',
+      'Assis sur une chaise, passez un bras tendu devant la poitrine.',
       'Avec l’autre bras, ramenez-le doucement vers vous.',
       'Épaules basses.',
     ],
     easy: {
-      how: ['Assis ou debout, un bras devant la poitrine, coude un peu plié.', 'Ramenez à peine.'],
+      how: [
+        'Assis sur une chaise, un bras devant la poitrine, coude un peu plié.',
+        'Ramenez à peine.',
+      ],
     },
     hard: {
       how: [
-        'Assis bien droit, ou debout, bras tendu devant la poitrine.',
+        'Assis sur une chaise, bien droit, bras tendu devant la poitrine.',
         'Rapprochez-le, épaule basse, sans tourner le buste.',
       ],
     },
@@ -579,16 +589,16 @@ export const MOBILITY_MOVES = {
     zone: 'la nuque',
     why: 'Pour relâcher une nuque crispée.',
     how: [
-      'Assis ou debout, épaules basses.',
+      'Assis sur une chaise, épaules basses.',
       'Penchez l’oreille vers une épaule, sans tourner la tête.',
       'La main posée sur la tête, sans tirer.',
     ],
     easy: {
-      how: ['Assis ou debout, épaules basses.', 'Penchez à peine la tête, sans la main.'],
+      how: ['Assis sur une chaise, épaules basses.', 'Penchez à peine la tête, sans la main.'],
     },
     hard: {
       how: [
-        'Assis, épaules basses, tenez le bord de l’assise avec la main opposée.',
+        'Assis sur une chaise, épaules basses, tenez le bord de l’assise avec la main opposée.',
         'Penchez l’oreille vers l’épaule, l’autre main posée sans tirer.',
       ],
     },
@@ -629,16 +639,14 @@ export const MOBILITY_MOVES = {
     zone: 'les épaules',
     why: 'Pour réveiller les épaules.',
     how: [
-      'Assis sur une chaise, ou debout, bras tendus sur les côtés.',
+      'Assis sur une chaise, bras tendus sur les côtés.',
       'Faites des cercles, petits puis grands.',
       'Changez de sens à mi-temps.',
     ],
-    easy: {
-      how: ['Assis ou debout, bras sur les côtés.', 'Gardez des cercles petits.'],
-    },
+    easy: { how: ['Assis sur une chaise, bras sur les côtés.', 'Gardez des cercles petits.'] },
     hard: {
       how: [
-        'Assis bien droit, ou debout, bras tendus.',
+        'Assis sur une chaise, bien droit, bras tendus.',
         'Faites les plus grands cercles possibles, lentement, dans les deux sens.',
       ],
     },
@@ -681,16 +689,19 @@ export const MOBILITY_MOVES = {
     zone: 'le dos',
     why: 'La rotation sert à chaque frappe et à chaque foulée.',
     how: [
-      'Assis sur une chaise, ou debout, bras tendus devant vous, mains jointes.',
+      'Assis sur une chaise, bras tendus devant vous, mains jointes.',
       'Tournez le buste d’un côté, puis de l’autre (le ballon de la photo est facultatif).',
       'Le bassin reste presque face à vous.',
     ],
     easy: {
-      how: ['Assis ou debout, mains croisées sur la poitrine.', 'Tournez moins loin, lentement.'],
+      how: [
+        'Assis sur une chaise, mains croisées sur la poitrine.',
+        'Tournez moins loin, lentement.',
+      ],
     },
     hard: {
       how: [
-        'Assis au bord d’une chaise, ou debout, bras tendus, mains jointes.',
+        'Assis sur une chaise, au bord, bras tendus, mains jointes.',
         'Tournez plus loin et tenez 3 secondes de chaque côté, sans à-coup.',
       ],
     },
@@ -705,10 +716,22 @@ export const MOBILITY_MOVES = {
 
 export type MobilityKey = keyof typeof MOBILITY_MOVES;
 
-export const MOBILITY_AREAS: Record<MobilityArea, { label: string; icon: string }> = {
+export const MOBILITY_AREAS: Record<
+  MobilityArea,
+  /** `note` : la règle de la zone, rappelée à chaque mouvement. */
+  { label: string; icon: string; note?: string }
+> = {
   corps: { label: 'Tout le corps', icon: 'accessibility_new' },
-  haut: { label: 'Haut du corps', icon: 'front_hand' },
-  bas: { label: 'Bas du corps', icon: 'directions_walk' },
+  haut: {
+    label: 'Haut du corps',
+    icon: 'front_hand',
+    note: 'Haut du corps : restez assis, sans appui sur les jambes.',
+  },
+  bas: {
+    label: 'Bas du corps',
+    icon: 'directions_walk',
+    note: 'Bas du corps : une main posée pour l’équilibre seulement, sans vous y appuyer. Bras ou épaule blessés : tenez l’appui avec le côté sain ou passez.',
+  },
 };
 
 // Le haut est le même pour les deux programmes : seul le niveau de départ change.

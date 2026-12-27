@@ -109,6 +109,23 @@ describe('Défi mobilité : l’écran', () => {
     expect(find('mob-history')!.textContent).toContain('accroupir');
   });
 
+  it('haut et bas : le bandeau de la zone accompagne chaque mouvement', async () => {
+    for (const [area, move, words] of [
+      ['haut', 'neck', 'restez assis'],
+      ['bas', 'ankle', 'sans vous y appuyer'],
+    ] as const) {
+      const { tap, find } = await mount({
+        mobility: newChallenge('douceur', new Date(), area),
+      });
+      await tap(`mob-move-${move}`);
+      expect(find('mob-area-note')!.textContent).toContain(words);
+      // La séance est fermée : elle serait gardée pour l'écran suivant.
+      await tap('mob-pain');
+      await tap('mob-pain-next');
+      await tap('mob-save');
+    }
+  });
+
   it('créer : la zone choisie est gardée avec le défi', async () => {
     const { tap, host, profile } = await mount({});
     expect(host.textContent).toContain('demandez à un professionnel');

@@ -52,6 +52,7 @@ describe('Défi mobilité : le contenu', () => {
     for (const s of SPORTS)
       for (const { key, text } of texts(s, 'haut')) {
         expect(text, key).toMatch(/assis/i);
+        expect(text, key).not.toMatch(/debout/i);
         expect(text, key).not.toMatch(
           /quatre pattes|genoux? (au sol|posé)|fente|une jambe|accroup|allongé/i,
         );
@@ -63,6 +64,34 @@ describe('Défi mobilité : le contenu', () => {
         expect(text, key).not.toMatch(
           /quatre pattes|contre le mur|mains? (au sol|à plat|contre|sur une table)|attrapez|avec les deux mains|meuble|tenez le|serviette|bras vers/i,
         );
+  });
+  it('bas du corps : ni bras en croix ni épaules plaquées, repères compris', () => {
+    for (const s of SPORTS) {
+      for (const { key, text } of texts(s, 'bas'))
+        expect(text, key).not.toMatch(/bras en croix|épaules au sol/i);
+      for (const k of mobilityMoves(s, 'bas'))
+        expect(MOBILITY_MOVES[k].goals.join(' '), k).not.toMatch(/épaules (au sol|restent)/i);
+    }
+  });
+  it('bas du corps : une main sur un appui va avec le bandeau qui la limite à l’équilibre', () => {
+    const leaning = SPORTS.flatMap((s) => texts(s, 'bas')).filter((t) => /appui/i.test(t.text));
+    expect(leaning.length).toBeGreaterThan(0);
+    expect(MOBILITY_AREAS.bas.note).toMatch(/équilibre seulement, sans vous y appuyer/);
+    expect(MOBILITY_AREAS.bas.note).toMatch(/côté sain ou passez/);
+    expect(MOBILITY_AREAS.haut.note).toMatch(/assis/);
+    expect(MOBILITY_AREAS.haut.note).not.toMatch(/allongé|debout/);
+  });
+  it('en douceur, debout sur une jambe ou en fente : un appui à chaque niveau', () => {
+    let seen = 0;
+    for (const a of AREAS)
+      for (const { key, text } of texts('douceur', a)) {
+        const oneLeg = /un pied|une jambe|jambe arrière|pied arrière|pas en avant/i.test(text);
+        if (!oneLeg || (/assis/i.test(text) && !/debout/i.test(text))) continue;
+        seen++;
+        expect(text, key).toMatch(/appui, la main posée|main sur un appui|mains contre le mur/i);
+        expect(text, key).not.toMatch(/grand pas|sans appui/i);
+      }
+    expect(seen).toBeGreaterThan(5);
   });
   it('le programme doux ne demande jamais d’aller au sol, à aucun niveau', () => {
     for (const a of AREAS)

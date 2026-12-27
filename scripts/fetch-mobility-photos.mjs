@@ -13,7 +13,6 @@ const MAP = {
   hamstring: ['90_90_Hamstring', [1]],
   quad: ['On_Your_Side_Quad_Stretch', [1]],
   glute: ['Ankle_On_The_Knee', [1]],
-  hips: ['Knee_Across_The_Body', [1]],
   squat: ['Bodyweight_Squat', [1]],
   catcow: ['Cat_Stretch', [0, 1]],
   openbook: ['Dancers_Stretch', [0]],

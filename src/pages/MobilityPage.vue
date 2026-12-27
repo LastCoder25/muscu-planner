@@ -42,8 +42,8 @@
           <p class="mob-lead">
             30 secondes<template v-if="move.side"> de chaque côté</template> · {{ move.zone }}
           </p>
-          <p v-if="run.area === 'haut'" class="mob-warn" data-test="mob-area-note">
-            Haut du corps : restez assis ou allongé, sans appui sur les jambes.
+          <p v-if="MOBILITY_AREAS[run.area].note" class="mob-warn" data-test="mob-area-note">
+            {{ MOBILITY_AREAS[run.area].note }}
           </p>
           <div class="mob-levels" role="group" aria-label="Niveau du mouvement">
             <button
@@ -342,8 +342,7 @@ defineProps<{ embedded?: boolean }>();
 
 const EMERGENCY =
   'Douleur dans la poitrine, malaise ou essoufflement inhabituel : arrêtez tout et appelez le 15.';
-const DOSE =
-  'Le mieux : répartir les 3 passages sur 3 jours différents. Un passage de plus ne peut que faire du bien.';
+const DOSE = 'Le mieux : répartir les 3 passages sur 3 jours différents.';
 const PAIN_RULE =
   'Si un mouvement fait mal, passez-le ; en cas de blessure, demandez à un professionnel.';
 
