@@ -8,22 +8,39 @@
     <!-- Pas encore activé : ce que ça apporte, puis on choisit. -->
     <template v-if="!on">
       <h1 class="rf-title font-display">Restez fort, longtemps</h1>
-      <p class="rf-lead">{{ WHY[0] }}</p>
-      <p class="rf-lead">2 séances par semaine, environ 20 minutes, chez vous.</p>
+      <ul class="rf-pills">
+        <li><q-icon name="event_repeat" aria-hidden="true" />2 séances par semaine</li>
+        <li><q-icon name="schedule" aria-hidden="true" />20 min environ</li>
+        <li><q-icon name="home" aria-hidden="true" />chez vous</li>
+      </ul>
+      <div class="rf-safety">
+        <q-icon name="health_and_safety" aria-hidden="true" />
+        <p>
+          {{ SAFETY }}<br /><b>{{ EMERGENCY }}</b>
+        </p>
+      </div>
+      <p>{{ WHY[0] }}</p>
       <ul class="rf-gains">
         <li v-for="g in GAINS" :key="g.label">
-          <q-icon :name="g.icon" size="36px" color="primary" aria-hidden="true" />
+          <q-icon :name="g.icon" aria-hidden="true" />
           {{ g.label }}
         </li>
       </ul>
-      <p class="rf-safety rf-before">{{ SAFETY }} {{ EMERGENCY }}</p>
-      <button class="rf-go" type="button" :disabled="saving" data-test="rf-on" @click="setOn(true)">
-        Je commence
-      </button>
       <p class="rf-note">
         La marche et le jardin continuent. Vous pourrez revenir à l’application complète à tout
         moment, sans rien perdre.
       </p>
+      <div class="rf-dock">
+        <button
+          class="rf-go"
+          type="button"
+          :disabled="saving"
+          data-test="rf-on"
+          @click="setOn(true)"
+        >
+          Je commence
+        </button>
+      </div>
     </template>
 
     <!-- Séance en cours : un mouvement à la fois, une série à la fois. -->
@@ -31,7 +48,7 @@
       <!-- Arrêter : « Continuer » est le gros bouton, rien ne se perd par erreur. -->
       <template v-if="phase === 'stop'">
         <h1 class="rf-title font-display">Arrêter la séance ?</h1>
-        <button class="rf-go rf-gap" type="button" @click="toWork">Continuer la séance</button>
+        <button class="rf-go" type="button" @click="toWork">Continuer la séance</button>
         <button
           v-if="run.results.length || set > 1"
           class="rf-btn2"
@@ -41,27 +58,29 @@
         >
           Enregistrer et arrêter
         </button>
-        <button class="rf-btn2 rf-stop" type="button" @click="drop">
-          Arrêter sans enregistrer
-        </button>
+        <button class="rf-btn2" type="button" @click="drop">Arrêter sans enregistrer</button>
       </template>
 
       <template v-else-if="current && phase === 'pain'">
         <h1 class="rf-title font-display">Arrêtez cet exercice</h1>
-        <p class="rf-lead">
-          Si la douleur est forte ou ne passe pas, parlez-en à votre médecin ou à votre kiné.
-        </p>
-        <p class="rf-safety">{{ EMERGENCY }}</p>
-        <p class="rf-lead">
-          Voulez-vous qu’on s’en souvienne, pour vous le rappeler la prochaine fois ?
-        </p>
-        <button class="rf-go rf-gap" type="button" data-test="rf-pain-next" @click="passPain">
+        <p>Si la douleur est forte ou ne passe pas, parlez-en à votre médecin ou à votre kiné.</p>
+        <div class="rf-safety rf-red">
+          <q-icon name="emergency" aria-hidden="true" />
+          <p>
+            <b>{{ EMERGENCY }}</b>
+          </p>
+        </div>
+        <p>Voulez-vous qu’on s’en souvienne, pour vous le rappeler la prochaine fois ?</p>
+        <button class="rf-go" type="button" data-test="rf-pain-next" @click="passPain">
           Oui, et passer à la suite
         </button>
         <button class="rf-btn2" type="button" data-test="rf-pain-forget" @click="answer(null)">
           Passer sans le noter
         </button>
-        <button class="rf-btn2" type="button" @click="goStop">Arrêter la séance</button>
+        <button class="rf-btn2" type="button" data-test="rf-pain-back" @click="toWork">
+          <q-icon name="arrow_back" aria-hidden="true" />Je n’ai pas mal : revenir
+        </button>
+        <button class="rf-link" type="button" @click="goStop">Arrêter la séance</button>
       </template>
 
       <!-- Le ressenti, sur son propre écran : rien ne passe à la suite par erreur. -->
@@ -76,80 +95,136 @@
           :data-test="'rf-feel-' + f.id"
           @click="answer(f.id)"
         >
-          <b>{{ f.label }}</b>
-          <span>{{ f.help }}</span>
+          <q-icon :name="f.icon" aria-hidden="true" />
+          <span>
+            <b class="font-display">{{ f.label }}</b>
+            {{ f.help }}
+          </span>
         </button>
-        <button class="rf-btn2" type="button" data-test="rf-back" @click="toWork">
+        <button class="rf-link" type="button" data-test="rf-back" @click="toWork">
           Revenir à l’exercice
         </button>
       </template>
 
       <template v-else-if="current && phase === 'rest'">
-        <h1 class="rf-title font-display">Repos</h1>
-        <p class="rf-lead">Série {{ set - 1 }} faite. Soufflez.</p>
-        <p v-if="clock?.left" class="rf-count" role="timer">{{ clock.left }}</p>
-        <p v-else class="rf-h" role="status">C’est reparti !</p>
-        <button class="rf-go" type="button" data-test="rf-next-set" @click="toWork">
-          Commencer la série {{ set }}
-        </button>
-      </template>
-
-      <template v-else-if="current">
         <div class="rf-step">Exercice {{ run.index + 1 }} sur {{ run.moves.length }}</div>
         <div class="rf-segs" aria-hidden="true">
           <span v-for="(m, i) in run.moves" :key="m.key" :class="{ on: i <= run.index }" />
         </div>
-        <h1 class="rf-title font-display" data-test="rf-move">{{ current.label }}</h1>
-        <p class="rf-set">Série {{ set }} sur {{ current.sets }}</p>
-        <p class="rf-amount">
-          <b>{{ current.amount }}</b> {{ current.unit }}
-        </p>
-        <p v-if="set === 1 && current.move.unit !== 'sec'" class="rf-note">
-          Une série : le mouvement 8 à 12 fois d’affilée.
-        </p>
-        <p v-if="current.side" class="rf-lead">
-          {{
-            current.move.unit === 'sec'
-              ? 'D’un côté, puis de l’autre : le minuteur vous prévient.'
-              : 'À droite, puis à gauche. Touchez le bouton après les deux côtés.'
-          }}
-        </p>
-        <p v-if="current.hurt" class="rf-safety" data-test="rf-hurt">
-          La dernière fois, vous avez eu mal sur cet exercice. Vous pouvez le passer.
-        </p>
-        <p v-else-if="current.hard" class="rf-safety" data-test="rf-hard">
-          La dernière fois, c’était trop dur. Essayez plutôt : {{ current.easier }}
-        </p>
-        <div v-if="current.move.joint" class="rf-safety rf-joint">
-          Hanche ou genou opéré ou douloureux : demandez à votre médecin ou à votre kiné avant de
-          faire cet exercice. En cas de doute, passez-le.
-          <template v-if="current.move.key === 'bridge'">
-            Si vous mettre au sol ou vous relever est difficile, passez-le.
-          </template>
-          <button
-            class="rf-btn2 rf-gap"
-            type="button"
-            data-test="rf-skip-top"
-            @click="answer(null)"
-          >
-            Passer celui-ci
+        <h1 class="rf-title rf-center font-display">Repos</h1>
+        <p class="rf-center">Série {{ set - 1 }} faite. Soufflez.</p>
+        <StayStrongRing v-if="clock?.left" :left="clock.left" :total="clock.total" />
+        <p v-else class="rf-h rf-center" role="status">C’est reparti !</p>
+        <section class="rf-card rf-next">
+          <div>
+            <p class="rf-kicker">Ensuite : série {{ set }} sur {{ current.sets }}</p>
+            <h2 class="rf-h">{{ current.label }}</h2>
+          </div>
+          <div class="rf-thumb">
+            <StayStrongFigure
+              :move-key="current.move.key"
+              :place="place"
+              :step="current.step"
+              mini
+            />
+          </div>
+        </section>
+        <div class="rf-dock">
+          <button class="rf-go" type="button" data-test="rf-next-set" @click="toWork">
+            <q-icon name="play_arrow" aria-hidden="true" />Commencer la série {{ set }}
           </button>
         </div>
+      </template>
 
-        <p class="rf-works" data-test="rf-works">
-          Ça fait travailler <b>{{ current.guide.muscles }}</b
-          >.
-        </p>
+      <!-- Une tenue : le minuteur prend l'écran. -->
+      <template v-else-if="current && holding && clock">
+        <div class="rf-step">
+          Exercice {{ run.index + 1 }} sur {{ run.moves.length }} · série {{ set }} sur
+          {{ current.sets }}
+        </div>
+        <div class="rf-segs" aria-hidden="true">
+          <span v-for="(m, i) in run.moves" :key="m.key" :class="{ on: i <= run.index }" />
+        </div>
+        <h1 class="rf-title rf-center font-display" role="status">{{ clock.label }}</h1>
+        <StayStrongRing :left="clock.left" :total="clock.total" />
         <button
-          class="rf-btn2"
+          v-if="clock.left"
+          class="rf-link"
           type="button"
-          data-test="rf-why"
-          :aria-expanded="moveWhy"
-          @click="moveWhy = !moveWhy"
+          data-test="rf-timer-back"
+          @click="leaveTimer"
         >
-          Pourquoi cet exercice ? {{ moveWhy ? '▾' : '▸' }}
+          Revenir à l’exercice
         </button>
-        <p v-if="moveWhy" class="rf-panel" data-test="rf-why-text">{{ current.guide.goal }}</p>
+        <div class="rf-dock rf-stack">
+          <button
+            :class="clock.left ? 'rf-btn2' : 'rf-go'"
+            type="button"
+            data-test="rf-done"
+            @click="setDone"
+          >
+            J’ai fini la série {{ set }}
+          </button>
+          <button class="rf-btn2 rf-pain" type="button" data-test="rf-pain" @click="goPain">
+            <q-icon name="healing" aria-hidden="true" />J’ai eu mal
+          </button>
+        </div>
+      </template>
+
+      <template v-else-if="current">
+        <div class="rf-exo">
+          <div class="rf-step">Exercice {{ run.index + 1 }} sur {{ run.moves.length }}</div>
+          <div class="rf-segs" aria-hidden="true">
+            <span v-for="(m, i) in run.moves" :key="m.key" :class="{ on: i <= run.index }" />
+          </div>
+          <h1 class="rf-title font-display" data-test="rf-move">{{ current.label }}</h1>
+          <div class="rf-grid">
+            <div class="rf-stat">
+              <span>Série</span>
+              <b class="font-display">{{ set }} sur {{ current.sets }}</b>
+            </div>
+            <div class="rf-stat">
+              <span>{{ current.move.unit === 'sec' ? 'Secondes' : 'Mouvements' }}</span>
+              <b class="font-display">{{ current.amount }}</b>
+            </div>
+          </div>
+          <!-- L’avertissement d’abord, les phrases d’aide après : à 344 × 700 il tient avec son
+               bouton au-dessus de la barre, même quand le titre prend trois lignes. -->
+          <div v-if="current.move.joint" class="rf-safety rf-joint">
+            <p>
+              <q-icon name="warning" aria-hidden="true" />
+              Hanche ou genou opéré ou douloureux : demandez à votre médecin ou à votre kiné avant
+              de faire cet exercice. En cas de doute, passez-le.
+              <template v-if="current.move.key === 'bridge'">
+                Si vous mettre au sol ou vous relever est difficile, passez-le.
+              </template>
+            </p>
+            <button class="rf-btn2" type="button" data-test="rf-skip-top" @click="answer(null)">
+              <q-icon name="skip_next" aria-hidden="true" />Passer celui-ci
+            </button>
+          </div>
+          <div v-if="current.hurt" class="rf-safety rf-red" data-test="rf-hurt">
+            <q-icon name="healing" aria-hidden="true" />
+            <p>La dernière fois, vous avez eu mal sur cet exercice. Vous pouvez le passer.</p>
+          </div>
+          <div v-else-if="current.hard" class="rf-safety" data-test="rf-hard">
+            <q-icon name="info" aria-hidden="true" />
+            <p>La dernière fois, c’était trop dur. Essayez plutôt : {{ current.easier }}</p>
+          </div>
+          <p v-if="set === 1 && current.move.unit !== 'sec'" class="rf-note">
+            Une série : le mouvement 8 à 12 fois d’affilée.
+          </p>
+          <p v-else-if="current.move.unit === 'sec'" class="rf-note">
+            Il démarre seulement quand vous touchez, et il sonne à la fin.
+          </p>
+          <p v-if="current.side" class="rf-note">
+            {{
+              current.move.unit === 'sec'
+                ? 'D’un côté, puis de l’autre : le minuteur vous prévient.'
+                : 'À droite, puis à gauche. Touchez le bouton après les deux côtés.'
+            }}
+          </p>
+        </div>
 
         <button
           v-if="set > 1"
@@ -159,135 +234,166 @@
           :aria-expanded="again"
           @click="again = !again"
         >
-          Revoir comment faire {{ again ? '▾' : '▸' }}
+          Revoir comment faire
+          <q-icon :name="again ? 'expand_less' : 'expand_more'" aria-hidden="true" />
         </button>
         <template v-if="set === 1 || again">
-          <p v-if="current.support" class="rf-panel" data-test="rf-support">
-            <b>Votre appui :</b> {{ current.support }}
-          </p>
           <StayStrongFigure :move-key="current.move.key" :place="place" :step="current.step" />
+          <div v-if="current.support" class="rf-card rf-info" data-test="rf-support">
+            <q-icon name="chair" aria-hidden="true" />
+            <p><b>Votre appui :</b> {{ current.support }}</p>
+          </div>
+          <p v-if="current.note" data-test="rf-note"><b>À cette étape :</b> {{ current.note }}</p>
           <h2 class="rf-h">Comment faire</h2>
-          <p v-if="current.note" class="rf-lead" data-test="rf-note">
-            <b>À cette étape :</b> {{ current.note }}
-          </p>
           <ol class="rf-how" data-test="rf-how">
             <li v-for="h in current.gesture.steps" :key="h">{{ h }}</li>
           </ol>
-          <p class="rf-lead"><b>Respiration :</b> {{ current.gesture.breathe }}</p>
-          <p class="rf-lead"><b>À éviter :</b> {{ current.gesture.avoid }}</p>
+          <div class="rf-card rf-info">
+            <q-icon name="air" aria-hidden="true" />
+            <p><b>Respiration :</b> {{ current.gesture.breathe }}</p>
+          </div>
+          <div class="rf-card rf-info">
+            <q-icon name="do_not_disturb_on" aria-hidden="true" />
+            <p><b>À éviter :</b> {{ current.gesture.avoid }}</p>
+          </div>
         </template>
 
-        <button
-          class="rf-btn2"
-          type="button"
-          data-test="rf-other"
-          :aria-expanded="moveOther"
-          @click="moveOther = !moveOther"
-        >
-          Autres façons de le faire {{ moveOther ? '▾' : '▸' }}
-        </button>
-        <div v-if="moveOther" class="rf-panel" data-test="rf-other-text">
+        <p data-test="rf-works">
+          Ça fait travailler <b>{{ current.guide.muscles }}</b
+          >.
+        </p>
+        <div class="rf-grid">
+          <button
+            class="rf-tile"
+            :class="{ on: moveWhy }"
+            type="button"
+            data-test="rf-why"
+            :aria-expanded="moveWhy"
+            @click="moveWhy = !moveWhy"
+          >
+            <q-icon name="help_outline" aria-hidden="true" />Pourquoi cet exercice ?
+          </button>
+          <button
+            class="rf-tile"
+            :class="{ on: moveOther }"
+            type="button"
+            data-test="rf-other"
+            :aria-expanded="moveOther"
+            @click="moveOther = !moveOther"
+          >
+            <q-icon name="swap_horiz" aria-hidden="true" />Autres façons de le faire
+          </button>
+        </div>
+        <p v-if="moveWhy" class="rf-card" data-test="rf-why-text">{{ current.guide.goal }}</p>
+        <div v-if="moveOther" class="rf-card" data-test="rf-other-text">
           <p><b>Vous pouvez aussi :</b></p>
-          <ul>
+          <ul class="rf-list">
             <li v-for="o in current.others" :key="o">{{ o }}</li>
           </ul>
           <p><b>Trop difficile aujourd’hui ?</b> {{ current.easier }}</p>
         </div>
 
-        <template v-if="current.move.unit === 'sec'">
-          <button
-            v-if="!clock"
-            class="rf-go rf-gap"
-            type="button"
-            data-test="rf-timer"
-            @click="startHold"
-          >
-            <q-icon name="play_arrow" size="32px" aria-hidden="true" /> Démarrer les 30 secondes
+        <div class="rf-nav" :class="{ two: run.index === 0 }">
+          <button v-if="run.index > 0" class="rf-btn2" type="button" @click="back">
+            <q-icon name="arrow_back" aria-hidden="true" />Précédent
           </button>
-          <div v-else class="rf-timer" role="timer">
-            <span>{{ clock.label }}</span>
-            <b>{{ clock.left }}</b>
-          </div>
-          <p v-if="!clock" class="rf-note">
-            Il démarre seulement quand vous touchez, et il sonne à la fin.
-          </p>
-        </template>
+          <button class="rf-btn2" type="button" data-test="rf-skip" @click="answer(null)">
+            <q-icon name="skip_next" aria-hidden="true" />Passer
+          </button>
+          <button class="rf-btn2" type="button" data-test="rf-stop" @click="goStop">
+            <q-icon name="stop_circle" aria-hidden="true" />Arrêter
+          </button>
+        </div>
 
-        <div :class="['rf-done', { 'rf-bar': set > 1 }]">
+        <!-- Une tenue : on démarre le minuteur ; sinon « J'ai fini » est sous le pouce. -->
+        <div v-if="current.move.unit === 'sec'" class="rf-dock rf-stack">
+          <button class="rf-go" type="button" data-test="rf-timer" @click="startHold">
+            <q-icon name="play_arrow" aria-hidden="true" />Démarrer les 30 secondes
+          </button>
+          <div class="rf-pair">
+            <button class="rf-btn2 rf-pain" type="button" data-test="rf-pain" @click="goPain">
+              <q-icon name="healing" aria-hidden="true" />J’ai eu mal
+            </button>
+            <button class="rf-btn2" type="button" data-test="rf-done" @click="setDone">
+              J’ai fini la série {{ set }}
+            </button>
+          </div>
+        </div>
+        <div v-else class="rf-dock">
+          <button class="rf-btn2 rf-pain rf-side" type="button" data-test="rf-pain" @click="goPain">
+            <q-icon name="healing" aria-hidden="true" />J’ai eu mal
+          </button>
           <button class="rf-go" type="button" data-test="rf-done" @click="setDone">
             J’ai fini la série {{ set }}
           </button>
         </div>
-        <button class="rf-btn2 rf-pain" type="button" data-test="rf-pain" @click="goPain">
-          J’ai eu mal
-        </button>
-        <button v-if="run.index > 0" class="rf-btn2" type="button" @click="back">
-          Exercice précédent
-        </button>
-        <button class="rf-btn2" type="button" data-test="rf-skip" @click="answer(null)">
-          Passer celui-ci
-        </button>
-        <button class="rf-btn2 rf-stop" type="button" data-test="rf-stop" @click="goStop">
-          Arrêter la séance
-        </button>
       </template>
 
       <template v-else>
         <h1 class="rf-title font-display">
           {{ rated.length ? 'Bravo, c’est fait !' : 'Séance arrêtée' }}
         </h1>
-        <ul class="rf-recap">
+        <ul v-if="rated.length" class="rf-recap">
           <li v-for="r in rated" :key="r.move.key">
-            <q-icon name="check_circle" size="28px" aria-hidden="true" />
+            <q-icon name="check_circle" aria-hidden="true" />
             {{ r.move.steps[place][r.step] }}
           </li>
         </ul>
-        <div v-for="o in offers" :key="o.move.key" class="rf-panel" data-test="rf-offer">
-          <p>
-            Deux fois « Facile ». Voulez-vous essayer plus dur ?
-            <b>{{ o.move.steps[place][o.step + 1] }}</b>
-          </p>
+        <section v-for="o in offers" :key="o.move.key" class="rf-card rf-hero" data-test="rf-offer">
+          <p class="rf-kicker">Deux fois « Facile ». Voulez-vous essayer plus dur ?</p>
+          <h2 class="rf-h">{{ o.move.steps[place][o.step + 1] }}</h2>
           <button
             class="rf-btn2"
+            :class="{ chosen: o.up }"
             type="button"
             :aria-pressed="!!o.up"
             data-test="rf-up"
             @click="o.up = !o.up"
           >
-            {{ o.up ? '✓ Oui, la prochaine fois' : 'Oui, essayer' }}
+            <q-icon :name="o.up ? 'check' : 'trending_up'" aria-hidden="true" />
+            {{ o.up ? 'Oui, la prochaine fois' : 'Oui, essayer' }}
           </button>
           <p class="rf-note">Sans réponse, on reste comme ça.</p>
-        </div>
+        </section>
         <template v-if="rated.length">
-          <p v-for="c in changes" :key="c.key + c.step" class="rf-lead">
+          <p v-for="c in changes" :key="c.key + c.step">
             {{ c.text }} <b>{{ c.label }}</b>
           </p>
-          <p v-if="!changes.length && !offers.some((o) => o.up)" class="rf-lead">
-            On garde le même niveau.
-          </p>
-          <p class="rf-lead">
-            Prochaine séance à partir de {{ nextDayName(run.start) }}. La marche et le jardin
-            restent bienvenus.
-          </p>
+          <p v-if="!changes.length && !offers.some((o) => o.up)">On garde le même niveau.</p>
+          <div class="rf-card rf-info">
+            <q-icon name="event" aria-hidden="true" />
+            <p>
+              Prochaine séance à partir de <b>{{ nextDayName(run.start) }}</b
+              >. La marche et le jardin restent bienvenus.
+            </p>
+          </div>
         </template>
-        <p v-if="error" class="rf-safety" role="alert">{{ error }}</p>
-        <button class="rf-go" type="button" :disabled="saving" data-test="rf-save" @click="saveRun">
-          {{
-            rated.length
-              ? 'Enregistrer ma séance'
-              : run.results.length
-                ? 'Retenir la douleur et revenir'
-                : 'Revenir à l’accueil'
-          }}
-        </button>
+        <div class="rf-dock rf-stack">
+          <p v-if="error" class="rf-safety rf-red" role="alert">{{ error }}</p>
+          <button
+            class="rf-go"
+            type="button"
+            :disabled="saving"
+            data-test="rf-save"
+            @click="saveRun"
+          >
+            {{
+              rated.length
+                ? 'Enregistrer ma séance'
+                : run.results.length
+                  ? 'Retenir la douleur et revenir'
+                  : 'Revenir à l’accueil'
+            }}
+          </button>
+        </div>
       </template>
     </template>
 
     <!-- Quitter l'accueil simple : « Rester » est le gros bouton. -->
     <template v-else-if="leaving">
       <h1 class="rf-title font-display">Quitter l’accueil simple ?</h1>
-      <p class="rf-lead">Vos séances sont gardées.</p>
-      <button class="rf-go rf-gap" type="button" @click="stay">Rester ici</button>
+      <p>Vos séances sont gardées.</p>
+      <button class="rf-go" type="button" @click="stay">Rester ici</button>
       <button
         class="rf-btn2"
         type="button"
@@ -303,114 +409,145 @@
     <template v-else>
       <h1 class="rf-title font-display">Bonjour {{ name }}</h1>
 
-      <section v-if="bravo" class="rf-card rf-bravo" data-test="rf-bravo" role="status">
-        <q-icon name="emoji_events" size="56px" color="primary" aria-hidden="true" />
+      <section v-if="bravo" class="rf-card rf-hero rf-center" data-test="rf-bravo" role="status">
+        <q-icon class="rf-trophy" name="emoji_events" color="primary" aria-hidden="true" />
         <h2 class="rf-h">Bravo, c’est enregistré !</h2>
-        <p class="rf-lead">Vous venez d’entraîner :</p>
-        <ul class="rf-pills">
+        <p>Vous venez d’entraîner :</p>
+        <ul class="rf-wins">
           <li v-for="g in bravo" :key="g">{{ g }}</li>
         </ul>
-        <p class="rf-lead">
-          {{ total }} {{ total > 1 ? 'séances' : 'séance' }} depuis le début<template v-if="weeks">
-            · {{ weeks }} {{ weeks > 1 ? 'semaines réussies' : 'semaine réussie' }}</template
-          >.
-        </p>
+        <div class="rf-grid">
+          <p class="rf-stat">
+            <b class="font-display">{{ total }}</b>
+            <span>{{ total > 1 ? 'séances' : 'séance' }} depuis le début</span>
+          </p>
+          <p v-if="weeks" class="rf-stat">
+            <b class="font-display">{{ weeks }}</b>
+            <span>{{ weeks > 1 ? 'semaines réussies' : 'semaine réussie' }}</span>
+          </p>
+        </div>
       </section>
-      <p v-else-if="total" class="rf-note" data-test="rf-total">
-        Depuis le début : {{ total }} {{ total > 1 ? 'séances' : 'séance'
-        }}<template v-if="weeks"
-          >, {{ weeks }} {{ weeks > 1 ? 'semaines réussies' : 'semaine réussie' }}</template
-        >.
-      </p>
 
-      <section v-if="saved" class="rf-card" data-test="rf-resume">
+      <section v-if="saved" class="rf-card rf-hero" data-test="rf-resume">
         <h2 class="rf-h">Votre séance n’est pas finie</h2>
         <button class="rf-go" type="button" data-test="rf-resume-yes" @click="resume">
           Reprendre ma séance
         </button>
-        <button class="rf-btn2 rf-gap" type="button" @click="forget">L’abandonner</button>
+        <button class="rf-btn2" type="button" @click="forget">L’abandonner</button>
       </section>
 
-      <section class="rf-card">
-        <h2 class="rf-h">{{ weekTitle }}</h2>
-        <div class="rf-week" data-test="rf-week">
-          <div v-for="i in WEEK_GOAL" :key="i" class="rf-slot" :class="{ on: i <= done }">
-            <q-icon :name="i <= done ? 'check_circle' : 'radio_button_unchecked'" size="34px" />
-            <span>{{ i === 1 ? '1re' : i + 'e' }} {{ i <= done ? 'faite' : 'à faire' }}</span>
+      <section class="rf-card rf-hero">
+        <div class="rf-next">
+          <div>
+            <p class="rf-kicker">Votre séance du jour</p>
+            <h2 class="rf-name font-display">{{ STAY_STRONG_SESSIONS[next].name }}</h2>
+          </div>
+          <div class="rf-thumb">
+            <StayStrongFigure
+              :move-key="firstMove.key"
+              :place="place"
+              :step="firstMove.step"
+              mini
+            />
           </div>
         </div>
-      </section>
-
-      <section class="rf-card">
-        <h2 class="rf-h">Où êtes-vous ?</h2>
-        <p class="rf-note rf-places-help">
-          Mêmes mouvements. Maison : chaise, table, sacs. Jardin : banc, muret, seaux.
-        </p>
-        <div class="rf-places" role="group" aria-label="Où faire la séance">
-          <button
-            v-for="p in PLACES"
-            :key="p.id"
-            class="rf-place"
-            :class="{ on: place === p.id }"
-            :aria-pressed="place === p.id"
-            type="button"
-            :data-test="'rf-place-' + p.id"
-            @click="setPlace(p.id)"
-          >
-            <q-icon :name="p.icon" size="34px" aria-hidden="true" />
-            {{ p.label }}
-          </button>
-        </div>
-        <p v-if="rest" class="rf-lead">
+        <ul class="rf-pills">
+          <li>
+            <q-icon name="fitness_center" aria-hidden="true" />
+            {{ STAY_STRONG_SESSIONS[next].moves.length }} exercices
+          </li>
+          <li><q-icon name="schedule" aria-hidden="true" />20 min environ</li>
+        </ul>
+        <p v-if="rest" class="rf-rest">
+          <q-icon name="bedtime" aria-hidden="true" />
           {{
             rest === 'today'
               ? 'Séance du jour faite. Reposez-vous.'
               : 'Séance faite hier : mieux vaut attendre demain.'
           }}
         </p>
+        <!-- Un seul bouton jaune : la reprise passe devant, et un jour de repos n'en a pas. -->
         <button
-          :class="rest ? 'rf-btn2' : 'rf-go'"
+          :class="rest || saved ? 'rf-btn2' : 'rf-go'"
           type="button"
           data-test="rf-start"
           @click="start"
         >
           {{ rest ? 'Faire une séance quand même' : 'Commencer ma séance' }}
         </button>
-        <p class="rf-note">
-          Deux séances différentes, en alternance. La prochaine :
-          {{ STAY_STRONG_SESSIONS[next].moves.length }} exercices, environ 20 minutes.
-        </p>
+      </section>
+
+      <h2 class="rf-h">{{ weekTitle }}</h2>
+      <div class="rf-grid" data-test="rf-week">
+        <div v-for="i in WEEK_GOAL" :key="i" class="rf-slot" :class="{ on: i <= done }">
+          <q-icon
+            :name="i <= done ? 'check_circle' : 'radio_button_unchecked'"
+            aria-hidden="true"
+          />
+          <span>{{ i === 1 ? '1re' : i + 'e' }} {{ i <= done ? 'faite' : 'à faire' }}</span>
+        </div>
+      </div>
+      <p v-if="!bravo && total" class="rf-note" data-test="rf-total">
+        Depuis le début : {{ total }} {{ total > 1 ? 'séances' : 'séance'
+        }}<template v-if="weeks"
+          >, {{ weeks }} {{ weeks > 1 ? 'semaines réussies' : 'semaine réussie' }}</template
+        >.
+      </p>
+
+      <h2 class="rf-h">Où êtes-vous ?</h2>
+      <div class="rf-grid" role="group" aria-label="Où faire la séance">
         <button
-          class="rf-btn2"
+          v-for="p in PLACES"
+          :key="p.id"
+          class="rf-tile rf-line"
+          :class="{ on: place === p.id }"
+          :aria-pressed="place === p.id"
           type="button"
+          :data-test="'rf-place-' + p.id"
+          @click="setPlace(p.id)"
+        >
+          <q-icon :name="p.icon" aria-hidden="true" />{{ p.label }}
+        </button>
+      </div>
+      <p class="rf-note">
+        Mêmes mouvements. Maison : chaise, table, sacs. Jardin : banc, muret, seaux.
+      </p>
+
+      <div class="rf-grid">
+        <button
+          class="rf-tile"
+          :class="{ on: listOpen }"
+          type="button"
+          data-test="rf-list"
           :aria-expanded="listOpen"
           @click="listOpen = !listOpen"
         >
-          {{ listOpen ? 'Cacher les exercices' : 'Voir les exercices et le matériel' }}
+          <q-icon name="checklist" aria-hidden="true" />Exercices et matériel
         </button>
-        <template v-if="listOpen">
-          <ol class="rf-list">
-            <li v-for="m in STAY_STRONG_SESSIONS[next].moves" :key="m.key">
-              {{ m.steps[place][stepFor(logs, m.key)] }}
-              <span class="rf-goal">{{ STAY_STRONG_GUIDE[m.key]!.goal }}</span>
-            </li>
-          </ol>
-          <p class="rf-lead"><b>Préparez :</b> {{ needs }}.</p>
-          <p v-if="place === 'maison'" class="rf-note">{{ LOAD_TIP }}</p>
-        </template>
-        <p class="rf-safety">{{ SAFETY }} {{ EMERGENCY }}</p>
+        <button
+          class="rf-tile"
+          :class="{ on: whyOpen }"
+          type="button"
+          data-test="rf-program"
+          :aria-expanded="whyOpen"
+          @click="whyOpen = !whyOpen"
+        >
+          <q-icon name="lightbulb" aria-hidden="true" />Pourquoi ces exercices ?
+        </button>
+      </div>
+      <section v-if="listOpen" class="rf-card">
+        <p>Deux séances différentes, en alternance. La prochaine :</p>
+        <ol class="rf-list">
+          <li v-for="m in STAY_STRONG_SESSIONS[next].moves" :key="m.key">
+            {{ m.steps[place][stepFor(logs, m.key)] }}
+            <span class="rf-goal">{{ STAY_STRONG_GUIDE[m.key]!.goal }}</span>
+          </li>
+        </ol>
+        <p><b>Préparez :</b> {{ needs }}.</p>
+        <p v-if="place === 'maison'" class="rf-note">{{ LOAD_TIP }}</p>
       </section>
-
-      <section class="rf-card">
-        <h2 class="rf-h">Le rappel du jour</h2>
-        <p class="rf-lead">{{ tip }}</p>
-      </section>
-
-      <button class="rf-btn2" type="button" :aria-expanded="whyOpen" @click="whyOpen = !whyOpen">
-        Pourquoi ces exercices ? {{ whyOpen ? '▾' : '▸' }}
-      </button>
       <section v-if="whyOpen" class="rf-card">
-        <p v-for="t in WHY" :key="t" class="rf-lead">{{ t }}</p>
+        <p v-for="t in WHY" :key="t">{{ t }}</p>
         <button
           class="rf-btn2"
           type="button"
@@ -432,7 +569,22 @@
         </template>
       </section>
 
-      <button class="rf-btn2 rf-leave" type="button" data-test="rf-off" @click="goLeave">
+      <section class="rf-card rf-info">
+        <q-icon name="tips_and_updates" aria-hidden="true" />
+        <div>
+          <h2 class="rf-h">Le rappel du jour</h2>
+          <p>{{ tip }}</p>
+        </div>
+      </section>
+
+      <div class="rf-safety">
+        <q-icon name="health_and_safety" aria-hidden="true" />
+        <p>
+          {{ SAFETY }}<br /><b>{{ EMERGENCY }}</b>
+        </p>
+      </div>
+
+      <button class="rf-link" type="button" data-test="rf-off" @click="goLeave">
         Revenir à l’application complète
       </button>
     </template>
@@ -456,6 +608,7 @@ import { STAY_STRONG_GUIDE, gestureFor, supportFor } from '@/data/stayStrongGuid
 import { RESUME_PREFIX, packRun, unpackRun, type SavedRun } from '@/lib/stayStrongResume';
 import { useCountdown } from '@/composables/useCountdown';
 import StayStrongFigure from '@/components/StayStrongFigure.vue';
+import StayStrongRing from '@/components/StayStrongRing.vue';
 import {
   WEEK_GOAL,
   bothSides,
@@ -491,10 +644,25 @@ const PLACES: { id: Place; label: string; icon: string }[] = [
   { id: 'maison', label: 'Maison', icon: 'home' },
   { id: 'jardin', label: 'Jardin', icon: 'yard' },
 ];
-const FEELS: { id: Feel; label: string; help: string }[] = [
-  { id: 'facile', label: 'Facile', help: 'J’aurais pu en faire beaucoup plus' },
-  { id: 'bien', label: 'Bien', help: 'Un peu dur à la fin, c’est parfait' },
-  { id: 'dur', label: 'Trop dur', help: 'La prochaine fois, ce sera plus doux' },
+const FEELS: { id: Feel; label: string; help: string; icon: string }[] = [
+  {
+    id: 'facile',
+    label: 'Facile',
+    help: 'J’aurais pu en faire beaucoup plus',
+    icon: 'sentiment_very_satisfied',
+  },
+  {
+    id: 'bien',
+    label: 'Bien',
+    help: 'Un peu dur à la fin, c’est parfait',
+    icon: 'sentiment_satisfied',
+  },
+  {
+    id: 'dur',
+    label: 'Trop dur',
+    help: 'La prochaine fois, ce sera plus doux',
+    icon: 'sentiment_dissatisfied',
+  },
 ];
 const GAINS = [
   { icon: 'fitness_center', label: 'Des muscles et des os entretenus' },
@@ -700,8 +868,23 @@ function start() {
 }
 // Le minuteur : repos entre les séries et tenues de 30 secondes.
 const { clock, runTimer, stopTimer } = useCountdown();
+/** Une tenue en cours ou finie : le minuteur prend tout l'écran. */
+const holding = computed(
+  () => phase.value === 'work' && current.value?.move.unit === 'sec' && !!clock.value,
+);
+/** Le premier mouvement de la prochaine séance, dessiné sur l'accueil. */
+const firstMove = computed(() => {
+  const m = STAY_STRONG_SESSIONS[next.value].moves[0]!;
+  return { key: m.key, step: stepFor(logs.value, m.key) };
+});
 function startHold() {
+  // D'abord le minuteur : le son n'est permis que pendant le toucher.
   runTimer(holdPlan(!!current.value?.side));
+  void toTop();
+}
+async function leaveTimer() {
+  stopTimer();
+  await toTop();
 }
 
 /** Quand l'écran a changé pour la dernière fois. */
@@ -710,6 +893,14 @@ const TAP_GRACE_MS = 500;
 function guard(e: Event) {
   if (performance.now() - shownAt < TAP_GRACE_MS) e.stopPropagation();
 }
+
+// À la fin du décompte, les boutons changent sous le doigt : même garde qu'un changement d'écran.
+watch(
+  () => clock.value?.left === 0,
+  (over) => {
+    if (over) shownAt = performance.now();
+  },
+);
 
 /** Écran suivant : le texte est grand, on repart toujours du haut. */
 async function toTop() {
@@ -827,112 +1018,145 @@ async function saveRun() {
 .rf-page {
   --rf-soft: color-mix(in srgb, var(--text) 82%, var(--surface));
   --rf-edge: color-mix(in srgb, var(--text) 45%, var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   padding: 16px;
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1.45;
+  * {
+    min-width: 0;
+  }
+  p,
+  ul,
+  ol {
+    margin: 0;
+  }
+  .q-icon {
+    font-size: 28px;
+    flex: none;
+  }
+}
+/* Avec une barre en bas, c'est elle qui ferme la page. */
+.rf-page:has(.rf-dock) {
+  padding-bottom: 0;
 }
 .rf-page.embedded {
-  min-height: 0;
+  min-height: 100%;
 }
 .rf-title {
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.15;
-  margin: 0 0 16px;
+  margin: 0;
 }
 .rf-h {
-  font-size: 23px;
+  font-size: 21px;
   font-weight: 700;
   letter-spacing: 0;
-  line-height: 1.25;
-  margin: 0 0 12px;
+  line-height: 1.3;
+  margin: 0;
 }
-.rf-lead {
-  margin: 0 0 14px;
+.rf-center {
+  text-align: center;
 }
-.rf-note {
-  font-size: 18px;
+.rf-note,
+.rf-kicker {
   color: var(--rf-soft);
-  margin: 12px 0;
-}
-.rf-safety {
   font-size: 18px;
-  border: 2px solid var(--rf-edge);
-  border-radius: 14px;
-  padding: 12px;
-  margin: 14px 0 0;
+}
+.rf-kicker {
+  font-weight: 600;
 }
 .rf-card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 20px;
   padding: 16px;
-  margin-bottom: 16px;
-}
-.rf-gains,
-.rf-recap {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 18px;
-  li {
-    background: var(--surface);
-    border-radius: 14px;
-    padding: 14px;
-    margin-bottom: 10px;
-  }
-}
-.rf-gains li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 72px;
-}
-.rf-week,
-.rf-places {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.rf-slot,
-.rf-place {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+.rf-hero {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--accent) 10%, var(--surface)),
+    var(--surface) 60%
+  );
+}
+.rf-info {
+  flex-direction: row;
+  align-items: flex-start;
+  .q-icon {
+    color: var(--accent);
+  }
+}
+.rf-next {
+  display: flex;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 92px;
-  border-radius: 14px;
-  font-weight: 700;
-}
-.rf-slot {
-  border: 2px dashed var(--rf-edge);
-  &.on {
-    border: 2px solid var(--d1);
-    background: color-mix(in srgb, var(--d1) 16%, transparent);
+  gap: 12px;
+  > div:first-child {
+    flex: 1;
   }
 }
-.rf-places {
-  margin-bottom: 14px;
+.rf-name {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.15;
+  margin: 0;
 }
-.rf-place {
-  border: 3px solid var(--rf-edge);
+.rf-thumb {
+  width: 104px;
+  flex: none;
+  padding: 4px;
+  border-radius: 16px;
   background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  &.on {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  :deep(.rff-frame) {
+    background: transparent;
   }
+}
+.rf-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    padding: 6px 14px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .q-icon {
+    font-size: 22px;
+  }
+}
+.rf-rest {
+  display: flex;
+  gap: 10px;
 }
 .rf-go,
-.rf-btn2 {
+.rf-btn2,
+.rf-link {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
-  border-radius: 16px;
+  padding: 8px 12px;
   font: inherit;
   font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
   cursor: pointer;
   &:disabled {
     opacity: 0.6;
@@ -941,62 +1165,131 @@ async function saveRun() {
 .rf-go {
   min-height: 76px;
   border: 0;
+  border-radius: 18px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 23px;
+  font-size: 22px;
 }
 .rf-btn2 {
-  display: block;
   min-height: 64px;
   border: 2px solid var(--rf-edge);
+  border-radius: 18px;
   background: var(--surface);
   color: var(--text);
-  margin-bottom: 12px;
+  font-size: 20px;
+  &.chosen {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  }
 }
-.rf-stop {
-  margin-top: 32px;
+.rf-link {
+  min-height: 56px;
+  border: 0;
+  background: none;
+  color: var(--rf-soft);
+  font-size: 18px;
+  text-decoration: underline;
 }
-.rf-leave {
-  margin-top: 32px;
+.rf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
-.rf-feel {
-  --rf-c: var(--accent);
+.rf-tile {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
   min-height: 104px;
-  padding: 12px 16px;
-  margin-bottom: 14px;
-  border: 3px solid var(--rf-c);
-  border-radius: 16px;
+  padding: 14px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
+  font-weight: 700;
+  line-height: 1.25;
   text-align: left;
   cursor: pointer;
-  b {
-    font-size: 26px;
+  .q-icon {
+    color: var(--accent);
+    font-size: 32px;
   }
-  span {
-    font-size: 18px;
-    color: var(--rf-soft);
+  &.rf-line {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-height: 64px;
+    .q-icon {
+      color: var(--text);
+    }
   }
-  &.f-facile {
-    --rf-c: var(--d1);
+  &.on {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, var(--bg));
   }
-  &.f-dur {
-    --rf-c: var(--d3);
+}
+.rf-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 60px;
+  border: 2px dashed var(--rf-edge);
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 700;
+  &.on {
+    border: 2px solid var(--d1);
+    background: color-mix(in srgb, var(--d1) 16%, transparent);
+    .q-icon {
+      color: var(--d1);
+    }
+  }
+}
+.rf-safety {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-left: 6px solid var(--d3);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 14px;
+  font-size: 18px;
+  > .q-icon {
+    color: var(--d3);
+  }
+  &.rf-red {
+    border-left-color: var(--d4);
+    > .q-icon {
+      color: var(--d4);
+    }
+  }
+}
+/* L'icône flotte : le texte prend toute la largeur dessous, et le bouton reste à l'écran. */
+.rf-joint {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 12px;
+  p .q-icon {
+    float: left;
+    margin: 0 8px 0 0;
+    color: var(--d3);
+  }
+  .rf-btn2 {
+    min-height: 56px;
   }
 }
 .rf-step {
-  font-size: 18px;
   color: var(--rf-soft);
+  font-size: 18px;
+  font-weight: 600;
 }
 .rf-segs {
   display: flex;
   gap: 6px;
-  margin: 8px 0 14px;
   span {
     flex: 1;
     height: 10px;
@@ -1007,130 +1300,245 @@ async function saveRun() {
     }
   }
 }
+/* Le haut d'un exercice est serré : l'avertissement et « Passer » tiennent au premier écran. */
+.rf-exo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rf-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 18px;
+  background: var(--surface);
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  b {
+    color: var(--accent);
+    font-size: 32px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.rf-hero .rf-stat {
+  background: none;
+  /* Une seule carte (pas encore de semaine réussie) : au milieu. */
+  &:only-child {
+    grid-column: 1 / -1;
+  }
+}
+.rf-hero.rf-center .rf-h {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+}
+.rf-how {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: rf;
+  li {
+    display: flex;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--surface);
+    counter-increment: rf;
+    &::before {
+      content: counter(rf);
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font: 700 20px/32px var(--font-display);
+      text-align: center;
+    }
+  }
+}
+.rf-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  &.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rf-btn2 {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 72px;
+    padding: 8px 2px;
+    font-size: 18px;
+  }
+}
+.rf-pain {
+  border-color: var(--d4);
+}
+.rf-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+  margin: auto -16px 0;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  .rf-go {
+    flex: 1;
+    min-height: 72px;
+    text-wrap: balance;
+  }
+  .rf-side {
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    width: 104px;
+    padding: 4px;
+    font-size: 18px;
+  }
+  &.rf-stack {
+    flex-direction: column;
+    .rf-go {
+      flex: none;
+    }
+  }
+}
+.rf-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 10px;
+  .rf-btn2 {
+    gap: 4px;
+    padding: 6px;
+    font-size: 18px;
+  }
+}
+.rf-feel {
+  --rf-c: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 120px;
+  padding: 14px 16px;
+  border: 3px solid var(--rf-c);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--rf-c) 12%, var(--surface));
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  .q-icon {
+    color: var(--rf-c);
+    font-size: 48px;
+  }
+  b {
+    display: block;
+    font-size: 30px;
+    font-weight: 600;
+  }
+  &.f-facile {
+    --rf-c: var(--d1);
+  }
+  &.f-dur {
+    --rf-c: var(--d3);
+  }
+}
+.rf-recap {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  list-style: none;
+  font-size: 18px;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 6px 0;
+  }
+  .q-icon {
+    color: var(--d1);
+  }
+}
+.rf-page .q-icon.rf-trophy {
+  align-self: center;
+  font-size: 64px;
+}
+.rf-wins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+}
+.rf-gains {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 14px;
+    border: 2px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+  }
+  .q-icon {
+    color: var(--accent);
+  }
+}
 .rf-list {
   padding-left: 24px;
   li {
     margin-bottom: 8px;
   }
 }
+.rf-goal {
+  display: block;
+  color: var(--rf-soft);
+  font-size: 18px;
+}
 .rf-source {
   display: flex;
   align-items: center;
   min-height: 56px;
-  font-size: 18px;
   color: var(--accent);
-}
-.rf-set {
-  font-size: 26px;
-  font-weight: 700;
-  margin: 0 0 8px;
-}
-.rf-amount {
-  margin: 0 0 12px;
-  font-size: 22px;
-  b {
-    font: 700 46px var(--font-display);
-    color: var(--accent);
-  }
-}
-.rf-works {
-  margin: 0 0 12px;
-}
-.rf-panel {
-  background: var(--surface);
-  border: 2px solid var(--rf-edge);
-  border-radius: 14px;
-  padding: 14px;
-  margin: 0 0 14px;
-  ul {
-    padding-left: 22px;
-  }
-  p:last-child {
-    margin-bottom: 0;
-  }
-}
-.rf-goal {
-  display: block;
   font-size: 18px;
-  color: var(--rf-soft);
 }
-/* « J'ai fini » reste sous le pouce, quelle que soit la longueur des consignes. */
-.rf-done {
-  margin: 0 0 12px;
-}
-.rf-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  padding: 10px 0;
-  margin: 12px 0;
-  background: var(--bg);
-}
-.rf-bravo {
-  text-align: center;
-  border: 2px solid var(--accent);
-}
-.rf-pills {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  list-style: none;
-  padding: 0;
-  margin: 0 0 14px;
-  li {
-    border: 2px solid var(--rf-edge);
-    border-radius: 999px;
-    padding: 6px 14px;
-    font-size: 18px;
-  }
-}
-.rf-how {
-  padding-left: 0;
-  list-style: decimal inside;
-  margin: 0 0 14px;
-  li {
-    background: var(--surface);
-    border-radius: 14px;
-    padding: 12px 14px;
-    margin-bottom: 8px;
-  }
-}
-.rf-count,
-.rf-timer b {
-  display: block;
-  text-align: center;
-  font: 700 88px var(--font-display);
-  line-height: 1.1;
-  color: var(--accent);
-  margin: 0 0 16px;
-}
-.rf-timer {
-  text-align: center;
-  font-size: 24px;
-  font-weight: 700;
-  span {
-    display: block;
-  }
-}
-.rf-gap {
-  margin: 8px 0 14px;
-}
-.rf-before {
-  margin: 0 0 16px;
-}
-.rf-joint {
-  margin: 0 0 14px;
-  .rf-btn2 {
-    margin: 10px 0 0;
-  }
-}
-.rf-pain {
-  border-color: var(--d4);
-}
-.rf-recap li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+/* Les légendes des dessins, lisibles (le composant sert aussi à la Mobilité, inchangée). */
+.rf-page :deep(.rff-legend),
+.rf-page :deep(.rff-title),
+.rf-page :deep(figcaption) {
+  font-size: 18px;
 }
 </style>

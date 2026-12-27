@@ -4,7 +4,8 @@ import { onBeforeUnmount, ref } from 'vue';
 import { timerAt, type TimerPart } from '@/lib/stayStrong';
 
 export function useCountdown() {
-  const clock = ref<{ label: string; left: number } | null>(null);
+  /** `total` : la durée de l’étape en cours, pour dessiner ce qu’il reste. */
+  const clock = ref<{ label: string; left: number; total: number } | null>(null);
   let timer: ReturnType<typeof setInterval> | undefined;
   let audio: AudioContext | undefined;
   let lock: { release(): Promise<void> } | undefined;
@@ -41,12 +42,13 @@ export function useCountdown() {
       if (!at) {
         clearInterval(timer);
         beep();
-        clock.value = { label: 'C’est fini !', left: 0 };
+        clock.value = { label: 'C’est fini !', left: 0, total: plan.at(-1)!.sec };
         return;
       }
       if (at.index !== index) beep();
       index = at.index;
-      clock.value = { label: plan[index]!.label, left: at.left };
+      const part = plan[index]!;
+      clock.value = { label: part.label, left: at.left, total: part.sec };
     };
     tick();
     timer = setInterval(tick, 250);

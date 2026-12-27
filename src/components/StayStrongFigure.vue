@@ -6,7 +6,8 @@
     :label="pose.label"
     load-label="La charge"
     prefix="rf"
-    data-test="rf-figure"
+    :mini="mini"
+    :data-test="mini ? 'rf-thumb' : 'rf-figure'"
   />
 </template>
 
@@ -16,7 +17,7 @@ import PoseFigure from '@/components/PoseFigure.vue';
 import { stayStrongPose } from '@/data/stayStrongPoses';
 import type { Place } from '@/data/stayStrong';
 
-const props = defineProps<{ moveKey: string; place: Place; step: number }>();
+const props = defineProps<{ moveKey: string; place: Place; step: number; mini?: boolean }>();
 const pose = computed(() => stayStrongPose(props.moveKey, props.place, props.step));
 const views = computed(() => {
   const p = pose.value;

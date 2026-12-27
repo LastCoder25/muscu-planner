@@ -63,4 +63,73 @@ describe('Rester fort : l’écran', () => {
     expect(localStorage.getItem(key)).toBeNull();
     page.close();
   });
+
+  it('un seul bouton jaune : la reprise passe devant « Commencer »', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'Date', 'setInterval', 'clearInterval'] });
+    localStorage.clear();
+    const first = await open();
+    await first.tap('rf-start');
+    await first.tap('rf-done');
+    first.close();
+    const page = await open();
+    expect(page.host.querySelectorAll('.rf-go')).toHaveLength(1);
+    expect(page.host.querySelector('.rf-go')!.getAttribute('data-test')).toBe('rf-resume-yes');
+    page.close();
+    vi.useRealTimers();
+  });
+  it('dès la série 1 : la barre est là, et « Passer celui-ci » reste avant le dessin', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'Date', 'setInterval', 'clearInterval'] });
+    localStorage.clear();
+    const page = await open();
+    await page.tap('rf-start');
+    const dock = page.host.querySelector('.rf-dock')!;
+    expect(dock.querySelector('[data-test="rf-done"]')).not.toBeNull();
+    expect(dock.querySelector('[data-test="rf-pain"]')).not.toBeNull();
+    const skip = page.host.querySelector('[data-test="rf-skip-top"]')!;
+    const figure = page.host.querySelector('[data-test="rf-figure"]')!;
+    expect(skip.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    page.close();
+    vi.useRealTimers();
+  });
+  it('au repos, l’anneau montre ce qu’il reste', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'Date', 'setInterval', 'clearInterval'] });
+    localStorage.clear();
+    const page = await open();
+    await page.tap('rf-start');
+    await page.tap('rf-done');
+    vi.advanceTimersByTime(30_000);
+    await nextTick();
+    const arc = page.host.querySelector('.rfr-left')!;
+    const length = Number(arc.getAttribute('stroke-dasharray'));
+    expect(Number(arc.getAttribute('stroke-dashoffset'))).toBeCloseTo(length / 2, 0);
+    page.close();
+    vi.useRealTimers();
+  });
+  it('une tenue prend l’écran, on peut revenir, et un double toucher à la fin ne valide rien', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'Date', 'setInterval', 'clearInterval'] });
+    localStorage.clear();
+    const page = await open();
+    const q = (id: string) => page.host.querySelector<HTMLElement>(`[data-test="${id}"]`);
+    await page.tap('rf-start');
+    for (let i = 0; i < 4; i++) await page.tap('rf-skip');
+    await page.tap('rf-timer');
+    expect(q('rf-how')).toBeNull();
+    expect(q('rf-done')!.className).toContain('rf-btn2');
+    await page.tap('rf-timer-back');
+    expect(q('rf-how')).not.toBeNull();
+    await page.tap('rf-timer');
+    vi.advanceTimersByTime(100_000);
+    await nextTick();
+    expect(page.host.textContent).toContain('C’est fini !');
+    expect(q('rf-done')!.className).toContain('rf-go');
+    expect(q('rf-timer-back')).toBeNull();
+    // Le toucher qui tombe juste à la fin est ignoré.
+    q('rf-done')!.click();
+    await nextTick();
+    expect(page.host.textContent).toContain('C’est fini !');
+    await page.tap('rf-done');
+    expect(page.host.textContent).toContain('Repos');
+    page.close();
+    vi.useRealTimers();
+  });
 });
