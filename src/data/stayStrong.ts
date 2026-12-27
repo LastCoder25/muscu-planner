@@ -268,7 +268,9 @@ export const STAY_STRONG_SESSIONS: Record<SessionKey, { name: string; moves: rea
 
 /** Les rappels, un par jour. Chaque affirmation chiffrée a sa source dans `SOURCES`. */
 export const TIPS: readonly string[] = [
-  'La marche entretient le souffle et l’endurance. Pour garder sa force, il faut en plus soulever, pousser et tirer.',
+  'Vous marchez : c’est très bien pour le cœur. Le renforcement ajoute la force, et les deux ensemble font plus que chacun seul.',
+  'La force revient vite au début : les premiers progrès se sentent souvent en quelques semaines.',
+  'Les muscles utilisent le sucre du sang : les entretenir est bon pour la santé sur le long terme.',
   'L’Organisation mondiale de la santé recommande du renforcement au moins 2 jours par semaine.',
   'Après 65 ans, l’OMS conseille aussi de travailler souvent l’équilibre : quelques minutes sur un pied les autres jours.',
   'Les deux dernières répétitions doivent être un peu difficiles. Trop facile : ajoutez de l’eau dans le seau.',
@@ -305,9 +307,9 @@ export const SOURCES: readonly { label: string; url: string }[] = [
 export const LOAD_TIP =
   'Pour les sacs, commencez avec 2 bouteilles d’un litre (environ 2 kg). Ajoutez-en une quand c’est facile.';
 
-/** « Pourquoi », en trois phrases. */
+/** « Pourquoi » : ce qu'on y gagne, à long terme. */
 export const WHY: readonly string[] = [
-  'La marche entretient le souffle. Pour garder sa force, il faut aussi soulever, pousser et tirer.',
-  'L’Organisation mondiale de la santé recommande du renforcement au moins 2 jours par semaine.',
-  'Laissez au moins un jour de repos entre deux séances.',
+  'Se renforcer, c’est gagner en force et la garder : des muscles et des os entretenus, pour profiter longtemps de ce que vous aimez faire.',
+  'Avec la régularité, l’activité physique aide aussi la tension, le taux de sucre, le sommeil et le moral.',
+  'La marche travaille le souffle, ces exercices travaillent la force : les deux se complètent. L’OMS recommande du renforcement au moins 2 jours par semaine.',
 ];

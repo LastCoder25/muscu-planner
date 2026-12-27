@@ -51,7 +51,7 @@
         <button class="data-tile" @click="router.push('/rester-fort')">
           <q-icon name="accessibility_new" size="22px" />
           <span class="dt-label">Rester fort</span>
-          <span class="dt-sub">Programme simple pour garder son muscle avec l’âge</span>
+          <span class="dt-sub">Programme simple pour gagner en force et la garder</span>
         </button>
       </div>
     </section>

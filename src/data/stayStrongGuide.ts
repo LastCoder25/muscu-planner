@@ -106,9 +106,9 @@ const headTurn: Gesture = {
 
 export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
   squat: {
-    gain: 'Se lever d’un fauteuil',
+    gain: 'Des cuisses plus fortes',
     muscles: 'vos cuisses et vos fesses',
-    goal: 'Ce sont les muscles qui vous lèvent d’un fauteuil, des toilettes ou du sol du jardin. La marche les fait peu travailler à fond.',
+    goal: 'Cuisses et fesses sont vos plus gros muscles. Les renforcer entretient la masse musculaire, soutient les genoux et aide le corps à bien utiliser le sucre. Au fil des mois, marcher et monter demandent moins d’effort.',
     steps: [
       'Debout devant le siège, pieds écartés comme vos épaules, pointes un peu vers l’extérieur.',
       'Poussez les fesses en arrière et descendez lentement, comme pour vous asseoir, le dos droit.',
@@ -127,6 +127,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     others: {
       maison: [
         [
+          'Dos à un mur, à un petit pas : descendez jusqu’à le toucher avec les fesses',
           'Devant le bord du lit',
           'Devant une chaise avec un coussin dessus (plus haut, plus facile)',
         ],
@@ -135,18 +136,19 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
       ],
       jardin: [
         [
+          'Dos à un mur, à un petit pas : descendez jusqu’à le toucher avec les fesses',
           'Devant une chaise de jardin stable, calée contre un mur',
           'Devant un muret à hauteur de chaise',
         ],
         ['En tenant une bûche contre vous', 'En tenant un sac de terreau à deux bras'],
-        ['En comptant 3 en descendant', 'En marquant un arrêt d’une seconde en bas'],
+        ['En comptant 3 en descendant', 'Dos à un mur : touchez-le avec les fesses en bas'],
       ],
     },
   },
   stepup: {
-    gain: 'Monter les escaliers',
+    gain: 'Des jambes solides',
     muscles: 'vos cuisses et vos fesses, une jambe à la fois',
-    goal: 'Monter un escalier, un trottoir ou un chemin en pente, c’est porter tout son poids sur une seule jambe.',
+    goal: 'Travailler une jambe à la fois rééquilibre les deux côtés. Vous gagnez en puissance et en stabilité, au profit de vos longues marches.',
     steps: [
       'Face à la marche, une main sur la rampe ou un appui.',
       'Posez tout le pied sur la marche, puis montez en poussant dans ce pied.',
@@ -184,9 +186,9 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   push: {
-    gain: 'Se rattraper',
+    gain: 'Un haut du corps tonique',
     muscles: 'votre poitrine, vos épaules et l’arrière de vos bras',
-    goal: 'Pousser une porte lourde ou une brouette, se rattraper quand on trébuche, se relever après être tombé.',
+    goal: 'La marche sollicite peu la poitrine, les épaules et les bras. Les renforcer complète votre activité et stimule aussi les os des bras et des poignets.',
     steps: [
       'Posez les mains sur l’appui, un peu plus écartées que les épaules, puis reculez les pieds.',
       'Pliez les coudes pour approcher la poitrine de l’appui, le corps droit comme une planche.',
@@ -221,9 +223,9 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   row: {
-    gain: 'Tirer et se tenir droit',
+    gain: 'Un dos plus fort',
     muscles: 'votre dos et le devant de vos bras',
-    goal: 'Tirer et porter près du corps, et se tenir droit plus longtemps.',
+    goal: 'Tirer renforce les muscles qui vous tiennent droit et équilibre le travail de la poitrine. Avec le temps, la posture y gagne.',
     steps: [
       'Une main posée sur l’appui, penchez-vous en gardant le dos plat, genoux un peu pliés.',
       'De l’autre main, prenez la charge et ramenez le coude vers la hanche.',
@@ -253,9 +255,9 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   hinge: {
-    gain: 'Ramasser sans mal',
+    gain: 'Un dos bien soutenu',
     muscles: 'l’arrière de vos cuisses, vos fesses et le bas du dos',
-    goal: 'Apprendre à ramasser avec les jambes et les hanches, pour épargner le dos.',
+    goal: 'Ce geste renforce tout l’arrière du corps. À la longue, des hanches et un dos plus forts encaissent mieux les efforts, du jardinage au bricolage.',
     steps: [
       'Tenez-vous près de la charge, pieds écartés comme vos hanches.',
       'Pliez un peu les genoux, poussez les fesses en arrière, dos plat, et saisissez la charge.',
@@ -278,9 +280,9 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   press: {
-    gain: 'Ranger en hauteur',
+    gain: 'Des épaules solides',
     muscles: 'vos épaules et l’arrière de vos bras',
-    goal: 'Attraper et ranger en hauteur, mettre une valise dans un coffre, sans que les bras lâchent.',
+    goal: 'Des épaules renforcées en douceur restent stables et mobiles. Vous entretenez votre liberté de mouvement au-dessus de la tête.',
     steps: [
       'Debout ou assis bien droit, une charge dans chaque main, à hauteur des épaules.',
       'Montez les deux mains vers le plafond, sans cambrer.',
@@ -304,9 +306,9 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   carry: {
-    gain: 'Porter les courses',
+    gain: 'Poigne et gainage',
     muscles: 'vos mains, vos épaules, votre ventre et vos jambes',
-    goal: 'Porter les courses ou les seaux sans se tordre ni lâcher. La force de la poigne sert partout.',
+    goal: 'Porter en marchant fait travailler tout le corps à la fois : mains, ventre, dos et jambes. Vous gagnez en endurance de force.',
     steps: [
       'Pliez les genoux pour prendre les charges, puis redressez-vous.',
       'Marchez à petits pas, épaules basses, regard devant.',
@@ -337,9 +339,9 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   bridge: {
-    gain: 'Marcher en côte',
+    gain: 'Des fessiers forts',
     muscles: 'vos fesses et l’arrière de vos cuisses',
-    goal: 'Des fesses solides soulagent le bas du dos et aident à monter une côte.',
+    goal: 'Des fesses solides stabilisent le bassin et soulagent le bas du dos. Elles sont aussi un moteur de la marche en côte.',
     steps: [
       'Allongez-vous sur le dos, genoux pliés, pieds à plat près des fesses.',
       'Serrez les fesses et montez le bassin jusqu’à aligner genoux, hanches et épaules.',
@@ -370,9 +372,9 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   calf: {
-    gain: 'Marcher d’un pas sûr',
+    gain: 'Des chevilles toniques',
     muscles: 'vos mollets et vos chevilles',
-    goal: 'Ils vous propulsent à chaque pas et vous retiennent quand le sol est irrégulier.',
+    goal: 'Les mollets propulsent chaque pas et stabilisent les chevilles. Les entretenir garde une foulée dynamique sur tous les terrains.',
     steps: [
       'Debout, pieds écartés comme vos hanches, une main sur un appui.',
       'Montez sur la pointe des pieds le plus haut possible, tenez une seconde.',
@@ -407,9 +409,9 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   balance: {
-    gain: 'Garder l’équilibre',
+    gain: 'Un meilleur équilibre',
     muscles: 'vos chevilles, vos hanches et votre sens de l’équilibre',
-    goal: 'L’équilibre s’entretient comme la force. Il aide à éviter les chutes.',
+    goal: 'L’équilibre progresse avec la pratique, à tout âge. Des appuis plus sûrs sur les chemins, et moins de risques de chute.',
     steps: [
       'Placez-vous près d’un appui solide, une main prête à le saisir.',
       'Levez un pied de quelques centimètres et tenez, le regard fixé sur un point devant vous.',
@@ -438,6 +440,47 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
 };
+
+/** Quel appui chercher : sa hauteur, sa forme, et qu'il ne bouge pas. Dit avant le geste. */
+const SUPPORTS: Record<string, Record<Place, string>> = {
+  squat: {
+    maison: 'Un siège qui ne roule pas et ne bascule pas : calez la chaise contre un mur.',
+    jardin:
+      'Un support plat, bas et fixe, à hauteur d’assise : un banc, un muret bas ou une grosse souche bien posée.',
+  },
+  stepup: {
+    maison: 'Une marche stable, avec une rampe ou un mur pour la main.',
+    jardin: 'Une marche, une bordure ou un muret bas, large comme tout le pied, qui ne bouge pas.',
+  },
+  push: {
+    maison:
+      'Un support haut, lourd et fixe, à hauteur de hanches : plan de travail ou table calée contre un mur.',
+    jardin:
+      'Un support haut et fixe, à hauteur de hanches : un muret, une rambarde solide ou une table de pique-nique lourde.',
+  },
+  row: {
+    maison: 'Une table ou un plan de travail, pour poser la main libre.',
+    jardin: 'Un support fixe, à hauteur de cuisse, pour la main libre : banc, muret ou rambarde.',
+  },
+  hinge: {
+    maison: 'Une chaise stable, pour poser le sac en hauteur.',
+    jardin: 'Un support plat et fixe, à hauteur de genoux, pour poser la charge : banc ou muret.',
+  },
+  calf: {
+    maison: 'Un appui fixe pour les mains. Sur une marche, tenez toujours la rampe.',
+    jardin: 'Un muret, un arbre ou une rambarde pour la main. La marche doit être large et stable.',
+  },
+  balance: {
+    maison: 'Un appui lourd et fixe à portée de main : plan de travail ou table.',
+    jardin: 'Un mur, une rambarde ou un arbre à portée de main.',
+  },
+};
+
+export function supportFor(key: string, place: Place, step: number): string | null {
+  // On ne pose la charge en hauteur qu'à la première étape : ensuite elle part du sol.
+  if (key === 'hinge' && step > 0) return null;
+  return SUPPORTS[key]?.[place] ?? null;
+}
 
 /** Le geste à montrer pour cette étape, dans ce lieu. */
 export function gestureFor(key: string, place: Place, step: number): Gesture {

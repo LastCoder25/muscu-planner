@@ -1,71 +1,107 @@
 <template>
-  <!-- Des photos quand elles montrent vraiment le geste. -->
-  <div v-if="photos" class="rff-photos" data-test="rf-photos">
-    <figure v-for="(src, i) in photos" :key="src" class="rff-photo">
-      <img :src="src" width="640" height="427" :alt="`Le geste en photo ${i + 1}`" />
-    </figure>
-    <p v-if="stayStrongTip(moveKey)" class="rff-tip">{{ stayStrongTip(moveKey) }}</p>
-  </div>
-  <!-- Sinon, le geste en deux dessins : « départ » puis « le mouvement ». Des traits épais et un seul
-       personnage de profil, pour se lire d'un coup d'œil et sans salle de sport en décor. -->
-  <figure v-else-if="pose" class="rff" data-test="rf-figure">
-    <div v-for="(f, i) in pose.frames" :key="i" class="rff-frame">
-      <svg
-        viewBox="0 0 120 130"
-        role="img"
-        :aria-label="`${i ? 'Le mouvement' : 'Départ'} : ${pose.label}`"
-      >
-        <path class="rff-ground" d="M4 122H116" />
-        <path v-for="(p, k) in f.props" :key="'p' + k" class="rff-prop" :d="p" />
-        <path v-for="(l, k) in f.body" :key="'b' + k" class="rff-body" :d="l" />
-        <path class="rff-body" :d="neck(f)" />
-        <circle class="rff-head" :cx="f.head[0]" :cy="f.head[1]" r="9" />
-        <path v-for="(l, k) in f.loads" :key="'w' + k" class="rff-load" :d="l" />
-      </svg>
-      <figcaption>{{ i ? '2. Le mouvement' : '1. Départ' }}</figcaption>
+  <!-- Le geste en dessins : de côté, et de face quand le profil ne montre pas l'essentiel. -->
+  <figure v-if="pose" class="rff" data-test="rf-figure">
+    <ul class="rff-legend" data-test="rf-legend">
+      <li v-for="l in legend" :key="l.kind">
+        <span class="rff-dot" :class="'d-' + l.kind" aria-hidden="true" />{{ l.label }}
+      </li>
+    </ul>
+    <div v-for="view in views" :key="view.label" class="rff-view">
+      <p v-if="views.length > 1" class="rff-title">{{ view.label }}</p>
+      <div v-for="(f, i) in view.frames" :key="i" class="rff-frame">
+        <svg
+          viewBox="0 0 120 130"
+          role="img"
+          :aria-label="`${view.label}, ${i ? 'le mouvement' : 'départ'} : ${pose.label}`"
+        >
+          <path class="rff-ground" d="M4 122H116" />
+          <path v-for="(p, k) in f.props" :key="'p' + k" class="rff-prop" :d="p" />
+          <path v-for="(l, k) in f.body" :key="'b' + k" class="rff-body" :d="l" />
+          <path class="rff-body" :d="neck(f)" />
+          <circle class="rff-head" :cx="f.head[0]" :cy="f.head[1]" r="9" />
+          <path v-for="(l, k) in f.loads" :key="'w' + k" class="rff-load" :d="l" />
+        </svg>
+        <figcaption>{{ i ? '2. Le mouvement' : '1. Départ' }}</figcaption>
+      </div>
     </div>
   </figure>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { stayStrongPhotos, stayStrongTip } from '@/data/stayStrongPhotos';
-import { stayStrongPose } from '@/data/stayStrongPoses';
+import { stayStrongPose, type Frame } from '@/data/stayStrongPoses';
 import type { Place } from '@/data/stayStrong';
 
 const props = defineProps<{ moveKey: string; place: Place; step: number }>();
-const photos = computed(() => stayStrongPhotos(props.moveKey, props.place, props.step));
 const pose = computed(() => stayStrongPose(props.moveKey, props.place, props.step));
+const views = computed(() => {
+  const p = pose.value;
+  if (!p) return [];
+  return [
+    { label: 'Vu de côté', frames: p.side },
+    ...(p.front ? [{ label: 'Vu de face', frames: p.front }] : []),
+  ];
+});
+/** La légende ne cite que les couleurs présentes sur ces dessins. */
+const legend = computed(() => {
+  const frames = views.value.flatMap((v) => v.frames);
+  return [
+    { kind: 'body', label: 'Vous' },
+    ...(frames.some((f) => f.loads.length) ? [{ kind: 'load', label: 'La charge' }] : []),
+    ...(frames.some((f) => f.props.length) ? [{ kind: 'prop', label: 'L’appui' }] : []),
+  ];
+});
 /** Le cou : de la tête aux épaules, pour qu'elle ne flotte pas au-dessus du corps. */
-const neck = (f: { head: readonly [number, number]; body: readonly string[] }) =>
+const neck = (f: Frame) =>
   f.body[0]!.replace(/^M([\d.]+) ([\d.]+).*$/, `M${f.head[0]} ${f.head[1]}L$1 $2`);
 </script>
 
 <style scoped lang="scss">
 .rff {
+  --rff-load: var(--accent);
+  --rff-prop: #4f9fe0;
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.rff-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+.rff-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  &.d-body {
+    background: var(--text);
+  }
+  &.d-load {
+    background: var(--rff-load);
+  }
+  &.d-prop {
+    background: var(--rff-prop);
+  }
+}
+.rff-view {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin: 0 0 14px;
 }
-.rff-photos {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 14px;
-}
-.rff-photo {
-  margin: 0;
-  img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 14px;
-  }
-}
-.rff-tip {
-  color: var(--dim);
+.rff-title {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
   font-size: 16px;
-  margin: 0;
+  font-weight: 700;
 }
 .rff-frame {
   background: var(--surface);
@@ -85,19 +121,20 @@ svg {
   stroke-width: 3;
 }
 .rff-prop {
-  stroke: var(--dim);
+  stroke: var(--rff-prop);
   stroke-width: 4;
 }
 .rff-body {
   stroke: var(--text);
-  stroke-width: 7;
+  stroke-width: 6;
 }
 .rff-head {
   fill: var(--text);
 }
 .rff-load {
-  stroke: var(--accent);
-  stroke-width: 9;
+  stroke: var(--rff-load);
+  fill: var(--rff-load);
+  stroke-width: 3;
 }
 figcaption {
   font-size: 16px;

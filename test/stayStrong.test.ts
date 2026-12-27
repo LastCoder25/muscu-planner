@@ -1,4 +1,3 @@
-import { stayStrongPhotos } from '@/data/stayStrongPhotos';
 import { describe, expect, it } from 'vitest';
 import {
   buildLog,
@@ -185,7 +184,7 @@ describe('Rester fort : tout est expliqué', () => {
       for (const place of ['maison', 'jardin'] as const)
         for (const step of [0, 1, 2]) {
           const others = STAY_STRONG_GUIDE[m.key]!.others[place][step]!;
-          expect(new Set(others).size, `${m.key} ${place} ${step}`).toBe(2);
+          expect(new Set(others).size, `${m.key} ${place} ${step}`).toBeGreaterThanOrEqual(2);
         }
   });
   it('un geste différent a ses propres consignes et pas le dessin d’un autre', () => {
@@ -197,16 +196,39 @@ describe('Rester fort : tout est expliqué', () => {
       ['balance', 'maison', 1],
     ] as const) {
       expect(gestureFor(key, place, step).steps).not.toEqual(STAY_STRONG_GUIDE[key]!.steps);
-      expect(stayStrongPose(key, place, step), `${key} ${place} ${step}`).toBeNull();
     }
-    // La chaise n'est dessinée qu'à l'étape qui l'utilise.
-    expect(stayStrongPose('squat', 'maison', 0)).not.toBeNull();
-    expect(stayStrongPose('squat', 'maison', 1)).toBeNull();
   });
-  it('tout est dessiné à la première étape, dans les deux lieux', () => {
-    for (const m of moves)
-      for (const place of ['maison', 'jardin'] as const)
-        expect(stayStrongPose(m.key, place, 0), `${m.key} ${place}`).not.toBeNull();
+  const all = moves.flatMap((m) =>
+    (['maison', 'jardin'] as const).flatMap((place) =>
+      [0, 1, 2].map((step) => ({ m, place, step, p: stayStrongPose(m.key, place, step) })),
+    ),
+  );
+  it('tout est dessiné : chaque mouvement, chaque étape, les deux lieux', () => {
+    for (const { m, place, step, p } of all) expect(p, `${m.key} ${place} ${step}`).not.toBeNull();
+  });
+  it('les dessins tiennent dans le cadre', () => {
+    for (const { m, p } of all)
+      for (const f of [...p!.side, ...(p!.front ?? [])]) {
+        const [x, y] = f.head;
+        expect(x >= 9 && x <= 111 && y >= 8 && y <= 121, m.key).toBe(true);
+        for (const d of [...f.body, ...f.loads, ...f.props])
+          for (const [, px, py] of d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g))
+            expect(+px! >= 0 && +px! <= 120 && +py! >= 0 && +py! <= 124, `${m.key} ${d}`).toBe(
+              true,
+            );
+      }
+  });
+  it('vue de face là où le profil ne montre pas l’écart, les bras ou la tête', () => {
+    for (const key of ['squat', 'hinge', 'press', 'carry', 'push', 'calf'])
+      expect(stayStrongPose(key, 'maison', 0)!.front, key).toBeDefined();
+    expect(stayStrongPose('balance', 'maison', 1)!.front).toBeDefined();
+    expect(stayStrongPose('balance', 'maison', 2)!.front).toBeDefined();
+  });
+  it('la charge dessinée suit l’étape', () => {
+    expect(stayStrongPose('squat', 'maison', 0)!.side[0].loads).toHaveLength(0);
+    expect(stayStrongPose('squat', 'maison', 1)!.side[0].loads).toHaveLength(1);
+    expect(stayStrongPose('carry', 'maison', 1)!.front![0].loads).toHaveLength(2);
+    expect(stayStrongPose('carry', 'maison', 2)!.front![0].loads).toHaveLength(1);
   });
 });
 
@@ -323,23 +345,5 @@ describe('Rester fort : durée', () => {
       new Date(2026, 11, 21, 18),
     );
     expect(log.duration_min).toBe(60);
-  });
-});
-
-describe('Rester fort : les photos', () => {
-  it('chaque photo annoncée est bien dans l’application', () => {
-    let shown = 0;
-    for (const m of Object.values(STAY_STRONG_SESSIONS).flatMap((s) => s.moves))
-      for (const place of ['maison', 'jardin'] as const)
-        for (const step of [0, 1, 2])
-          for (const src of stayStrongPhotos(m.key, place, step) ?? []) {
-            expect(existsSync('public' + src), src).toBe(true);
-            shown++;
-          }
-    expect(shown).toBeGreaterThan(30);
-  });
-  it('pas de photo sans l’appui là où la consigne en demande un', () => {
-    for (const key of ['stepup', 'calf', 'balance'])
-      for (const step of [0, 1, 2]) expect(stayStrongPhotos(key, 'maison', step)).toBeNull();
   });
 });
