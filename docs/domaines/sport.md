@@ -614,3 +614,5 @@ entrée plus récente marquée « SOURCE DE VÉRITÉ ».
 - **v1.436.0 (2026-12-27)** : sur l’accueil, le Défi mobilité est une tuile sous celle du Défi 360 (anneau = séances de la semaine), à la place de la ligne en bas de page, trop cachée.
 
 - **v1.437.0 (2026-12-27)** : le Défi mobilité n’a plus 5 sports mais 2 programmes (demandé : générique) : « Pour sportifs » et « Bouger en douceur » (debout, sans aller au sol). Les anciens défis se lisent « sportif ». Le défi devient HEBDOMADAIRE (demandé, comme le 360) : 7 jours dès sa création, 3 séances d’environ 8 min, puis on en recrée un (les 4 semaines disparaissent).
+
+- **v1.440.2** : les 3 cases de séances de la mobilité occupent toute la largeur.

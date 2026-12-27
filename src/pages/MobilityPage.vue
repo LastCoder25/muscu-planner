@@ -124,7 +124,7 @@
           </h2>
           <ul class="mob-weeks">
             <li v-for="n in MOBILITY_PER_WEEK" :key="n" :class="{ full: n <= state.done }">
-              <span>Séance {{ n }}</span>
+              <span>N° {{ n }}</span>
               <b>{{ n <= state.done ? '✓' : '8 min' }}</b>
             </li>
           </ul>
@@ -475,7 +475,7 @@ onMounted(async () => {
 }
 .mob-weeks {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   list-style: none;
   padding: 0;
@@ -487,9 +487,6 @@ onMounted(async () => {
     border: 2px solid var(--line);
     border-radius: 12px;
     padding: 8px 0;
-  }
-  li.now {
-    border-color: var(--accent);
   }
   li.full {
     border-color: var(--d1);
