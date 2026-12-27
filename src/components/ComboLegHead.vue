@@ -15,7 +15,16 @@
       <div class="lh-name" :title="leg.exercise_name">
         {{ leg.exercise_name
         }}<span v-if="bodyweight" class="lh-bw" title="Poids du corps (aucun matériel)">🤸</span
-        ><HoldMuscleChip :muscle="leg.muscle_primary" :time="legIsHold(leg)" />
+        ><HoldMuscleChip :muscle="leg.muscle_primary" :time="legIsHold(leg)" /><span
+          v-if="stars"
+          class="lh-stars"
+          :class="stars.tone ? 'tone-' + stars.tone : ''"
+          role="img"
+          :title="stars.title"
+          :aria-label="stars.title"
+          data-test="lh-stars"
+          >{{ stars.text }}</span
+        >
       </div>
       <!-- Toute la ligne ouvre les séries faites : une cible large, pas une pastille de 20 px. -->
       <button
@@ -81,6 +90,13 @@ import {
 import { repRangeLabel } from '@/lib/repScheme';
 import { comboLegColor } from '@/lib/volume';
 import { fatigueLabel, type ExoFatigue } from '@/lib/muscleFatigue';
+import {
+  exerciseInterest,
+  interestKindOf,
+  interestStars,
+  interestTone,
+  INTEREST_LEGEND,
+} from '@/data/exerciseInterest';
 import type { Objective } from '@/lib/types';
 
 const props = withDefaults(
@@ -148,6 +164,17 @@ const load = computed(() => {
     call: a.call,
     text: kg ? `🏋️ ${kg} · ${a.reps}` : `🏋️ vise ${a.reps}`,
     title: `Garde cette charge et vise ${a.reps} reps (conseil tiré de tes ${LOAD_ADVICE.window} dernières séries à cette charge)`,
+  };
+});
+/** ⭐ Les mêmes étoiles qu'au choix des exos (difficulté colorée, ou marge en charge). */
+const stars = computed(() => {
+  const id = props.leg.exercise_id;
+  const n = exerciseInterest(id);
+  if (!n) return null;
+  return {
+    text: interestStars(n),
+    tone: interestTone(id, n),
+    title: `${n} étoile${n > 1 ? 's' : ''} sur 3 — ${INTEREST_LEGEND[interestKindOf(id)]}`,
   };
 });
 const extra = computed(() => legDone(props.leg) - props.leg.target);
@@ -233,6 +260,22 @@ const beforeLabels = computed(() => {
   border-radius: 50%;
   background: rgba(95, 208, 224, 0.15);
   border: 1px solid #5fd0e0;
+}
+.lh-stars {
+  margin-left: 6px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.lh-stars.tone-easy {
+  color: var(--d1);
+}
+.lh-stars.tone-medium {
+  color: var(--d3);
+}
+.lh-stars.tone-hard {
+  color: var(--d4);
 }
 .lh-meta {
   display: flex;

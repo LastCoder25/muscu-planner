@@ -82,3 +82,29 @@ describe('en-tête d’un exo du Défi 360', () => {
     c.done();
   });
 });
+
+describe('⭐ étoiles d’un exo du Défi 360', () => {
+  const head = async (exercise_id: string) => {
+    const r = await render(ComboLegHead, {
+      leg: { slot: 'push', exercise_id, exercise_name: 'Exo', muscle_primary: 'pectoraux', rep_weight: 1, target: 6, sets: [] },
+    });
+    return { s: r.el.querySelector('[data-test="lh-stars"]'), done: r.done };
+  };
+  it('une famille de difficulté : trois cases, colorées', async () => {
+    const t = await head('ex_pushup_decline');
+    expect(t.s?.textContent?.trim()).toBe('★★★');
+    expect(t.s?.classList.contains('tone-hard')).toBe(true);
+    t.done();
+  });
+  it('une famille chargée : les étoiles sans couleur d’alerte', async () => {
+    const t = await head('ex_glute_bridge');
+    expect(t.s?.textContent?.trim()).toBe('★☆☆');
+    expect(t.s?.className).not.toContain('tone-');
+    t.done();
+  });
+  it('un exo non noté : rien', async () => {
+    const t = await head('ex_bench_barbell');
+    expect(t.s).toBeNull();
+    t.done();
+  });
+});

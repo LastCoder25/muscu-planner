@@ -621,3 +621,5 @@ entrée plus récente marquée « SOURCE DE VÉRITÉ ».
 - **v1.441.0, l’appui** : quel que soit le lieu, l’écran décrit le support à trouver (haut et fixe, ou plat, bas et fixe : `supportFor`), et chaque mouvement propose plusieurs façons de le faire (squat dos au mur compris), pour ne pas perdre la motivation.
 
 - **🚫 QUÊTES DEVENUES INFAISABLES (v1.442.0 ; « 2 sur 4 et on est dimanche, mets-le en rouge »)**. `questLost` (`weeklyQuests.ts`) : les jours restants ne suffisent plus (un jour déjà compté ne recompte pas) ; la régularité est perdue dès jeudi si lundi-mercredi est vide ; minutes de sortie et variété ne le sont jamais. L’accueil barre en rouge l’objectif (« Plus faisable cette semaine ») et les paliers hors d’atteinte. La vue d’un ami ne change pas (instantané peut-être ancien).
+
+- **⭐ v1.443.0 : les étoiles sur les exos du Défi 360** (demandé). `ComboLegHead` (onglet 🎯 et fiche) reprend celles du choix des exos (`exerciseInterest`) : colorées pour les familles de difficulté (pompes, gainage, roue, relevés de jambes), non colorées quand elles disent la marge en charge ; rien pour les familles non notées (biceps, triceps…).
