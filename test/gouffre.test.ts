@@ -611,34 +611,74 @@ describe('🎬 le rejeu du gardien', () => {
   });
 });
 
-describe('⚖️ les niveaux moyens', () => {
-  it('⚠️ au niveau 20, quatre équipes ne touchent pas le fond à coup sûr', () => {
-    const level = 20;
-    const teams = [1, 0.9, 0.8, 0.7].map((p, i) => squad('mnop'[i]!, Math.round(level * p)));
-    const kit = { advGear: teams.flatMap((t) => t.kit.advGear) };
-    const advs = teams.flatMap((t) => t.advs);
-    const caps = { pantheonLevel: 100, heroLevel: 100 };
-    let bottom = 0;
-    for (let seed = 1; seed <= 12; seed++) {
-      let map = tickGouffre(createMap(seed, T0, level, 3, undefined, archipelOn(5)), level, kit, {
-        now: T0, advs, hurtMs: 0, ...caps,
-      }).map;
-      let crew = advs;
-      let floor = 0;
-      teams.forEach((t, i) => {
-        const run = map.archipel!.gouffre!.run;
-        if (!run) return;
-        const c = changeGouffreTeam(run, crew, run.team.map((x) => x.id),
-          t.advs.map((adv) => ({ adv, legMs: 0 })), kit, { now: T0 + i * 55 * H, ...caps });
+/** Quatre équipes (100, 90, 80, 70 %) qui se relaient : l'étage atteint après la 1ʳᵉ et la 4ᵉ,
+ *  graine par graine. */
+function fourTeams(level: number, seeds: number) {
+  const teams = [1, 0.9, 0.8, 0.7].map((p, i) => squad('mnop'[i]!, Math.round(level * p)));
+  const kit = { advGear: teams.flatMap((t) => t.kit.advGear) };
+  const advs = teams.flatMap((t) => t.advs);
+  const caps = { pantheonLevel: 100, heroLevel: 100 };
+  const first: number[] = [];
+  const last: number[] = [];
+  for (let seed = 1; seed <= seeds; seed++) {
+    let map = tickGouffre(createMap(seed, T0, level, 3, undefined, archipelOn(5)), level, kit, {
+      now: T0,
+      advs,
+      hurtMs: 0,
+      ...caps,
+    }).map;
+    // ⚠️ Une île plafonne le niveau : la mesure ne vaudrait pas pour le niveau annoncé.
+    expect(runOf(map).level).toBe(level);
+    let crew = advs;
+    let floor = 0;
+    teams.forEach((t, i) => {
+      const run = map.archipel!.gouffre!.run;
+      if (run) {
+        const c = changeGouffreTeam(
+          run,
+          crew,
+          run.team.map((x) => x.id),
+          t.advs.map((adv) => ({ adv, legMs: 0 })),
+          kit,
+          { now: T0 + i * 55 * H, ...caps },
+        );
         const k = tickGouffre(withGouffre(map, c.run), level, kit, {
-          now: T0 + (i + 1) * 55 * H, advs: c.advs, hurtMs: 0, ...caps,
+          now: T0 + (i + 1) * 55 * H,
+          advs: c.advs,
+          hurtMs: 0,
+          ...caps,
         });
         map = k.map;
         crew = k.advs;
         floor = map.archipel!.gouffre!.run?.floor ?? GOUFFRE.floors;
-      });
-      if (floor >= GOUFFRE.floors) bottom++;
+      }
+      if (i === 0) first.push(floor);
+    });
+    last.push(floor);
+  }
+  const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1]!;
+  return {
+    bottom: last.filter((f) => f >= GOUFFRE.floors).length,
+    first: median(first),
+    last: median(last),
+  };
+}
+
+describe('⚖️ les niveaux moyens', () => {
+  it('⚠️ au niveau 20, quatre équipes ne touchent pas le fond à coup sûr', () => {
+    expect(fourTeams(20, 12).bottom).toBeLessThanOrEqual(3);
+  }, 120_000);
+});
+
+describe('⚖️ les hauts niveaux', () => {
+  it('⚠️ au-dessus de 31, le fond reste rare sans que le Gouffre devienne un mur', () => {
+    for (const level of [31, 60]) {
+      const r = fourTeams(level, 40);
+      expect(r.bottom).toBeLessThanOrEqual(3);
+      expect(r.first).toBeGreaterThanOrEqual(11);
+      expect(r.first).toBeLessThanOrEqual(16);
+      expect(r.last).toBeGreaterThanOrEqual(20);
+      expect(r.last).toBeLessThanOrEqual(26);
     }
-    expect(bottom).toBeLessThanOrEqual(3);
   }, 120_000);
 });
