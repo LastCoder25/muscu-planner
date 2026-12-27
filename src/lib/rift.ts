@@ -709,8 +709,25 @@ function riftFighter(party: Combatant, pv: number): Combatant {
   return { ...party, pv, lifesteal: (party.lifesteal ?? 0) * RIFT_RUN.lifesteal };
 }
 
+/** ⚔️ UN COMBAT au milieu d'une descente : les PV et la barrière se reportent d'un combat à
+ *  l'autre. Une seule règle pour les failles et le Gouffre (`gouffre.ts`). */
+export function riftBout(
+  fighter: Combatant,
+  foe: Combatant,
+  pv: number,
+  shield: number | undefined,
+  seed: number,
+): CombatResult {
+  return simulateCombat(riftFighter(fighter, pv), foe, {
+    seed,
+    goldOnWin: 0,
+    startPlayerPv: pv,
+    ...(shield !== undefined ? { shield } : {}),
+  });
+}
+
 /** Un adversaire de faille affaibli par la lanterne — PV et dégâts, le même facteur. */
-function weakened<T extends { pv: number; damage: number }>(c: T, mult: number): T {
+export function weakened<T extends { pv: number; damage: number }>(c: T, mult: number): T {
   return mult === 1
     ? c
     : {
@@ -766,12 +783,7 @@ export function simulateIncursion(
   for (let i = start; i < population; i++) {
     const foe = weakened(riftFoe(rift.level, faction, i, false), foeMult);
     const rs = (seed * 131 + i * 7919) >>> 0 || 1;
-    const res = simulateCombat(riftFighter(fighter, pv), foe, {
-      seed: rs,
-      goldOnWin: 0,
-      startPlayerPv: pv,
-      ...(shield !== undefined ? { shield } : {}),
-    });
+    const res = riftBout(fighter, foe, pv, shield, rs);
     shield = res.shield ?? shield;
     spend(res.lastStandUsed);
     if (res.log.length) pv = res.log.at(-1)!.playerPv;
@@ -803,12 +815,7 @@ export function simulateIncursion(
 
   journal.push('🚪 La porte du gardien s’ouvre.');
   const boss = weakened(riftFoe(rift.level, faction, population, true), bossMult);
-  const res = simulateCombat(riftFighter(fighter, pv), boss, {
-    seed: (seed * 7919 + 13) >>> 0 || 1,
-    goldOnWin: 0,
-    startPlayerPv: pv,
-    ...(shield !== undefined ? { shield } : {}),
-  });
+  const res = riftBout(fighter, boss, pv, shield, (seed * 7919 + 13) >>> 0 || 1);
   spend(res.lastStandUsed);
   if (res.log.length) pv = res.log.at(-1)!.playerPv;
   journal.push(

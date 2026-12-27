@@ -12,6 +12,7 @@
 // faction ou l'effectif offrirait gratuitement ce qu'elle fait payer. Les messages sont
 // donc volontairement AVARES — ils annoncent qu'il se passe quelque chose, pas quoi.
 
+import type { GouffreForecast } from './gouffre';
 import { baseLeadMs, raidIntervalMs, raidSeedOf, raidsEnabled, type BaseState } from './raid';
 import {
   controlAttackReportId,
@@ -34,6 +35,9 @@ export const CLIENT_PUSH_KINDS = [
   'condition',
   'control_warn',
   'control_attack',
+  'gouffre_new',
+  'gouffre_stop',
+  'gouffre_end',
 ] as const;
 type PushKind = (typeof CLIENT_PUSH_KINDS)[number];
 
@@ -57,6 +61,9 @@ export const PUSH_KIND_INFO: Record<
   plunder: { group: 'carte', emo: '🏴‍☠️', label: 'Caravane pillée' },
   army: { group: 'carte', emo: '⚔️', label: 'Armée en marche' },
   condition: { group: 'carte', emo: '🌗', label: 'Condition d’île rare' },
+  gouffre_new: { group: 'carte', emo: '🕳️', label: 'Un Gouffre s’ouvre' },
+  gouffre_stop: { group: 'carte', emo: '🏕️', label: 'Équipe du Gouffre arrêtée' },
+  gouffre_end: { group: 'carte', emo: '⏳', label: 'Le Gouffre va se refermer' },
   fboss_invite: { group: 'boss', emo: '⚔️', label: 'Un ami demande de l’aide' },
   fboss_joined: { group: 'boss', emo: '🤝', label: 'Un ami rejoint ton boss' },
   fboss_hit: { group: 'boss', emo: '⚔️', label: 'Un ami frappe le boss' },
@@ -162,6 +169,8 @@ export interface PushContext {
    *  (`heldControls`). ⚠️ REQUIS : les oublier, c'est apprendre la perte d'une mine en
    *  rouvrant l'app. */
   controls: { id: string; attackAt: number; label: string }[];
+  /** 🕳️ Ce que le Gouffre annonce (`gouffreForecast`), ou null. ⚠️ REQUIS. */
+  gouffre: GouffreForecast | null;
 }
 
 function heures(ms: number): string {
@@ -292,6 +301,37 @@ export function planPushes(
       body: 'Des pillards l’ont prise : va la reprendre, son or est à toi. Elle repart dans quelques heures.',
       url: '/expedition-map',
     });
+  }
+
+  // 🕳️ Le Gouffre. L'arrêt ne dit PAS s'ils sont fatigués ou tombés : ça se découvre sur place.
+  const gf = ctx.gouffre;
+  if (gf) {
+    add({
+      kind: 'gouffre_new',
+      dedupe: `gouffre_new:${gf.nextId}`,
+      sendAt: gf.nextAt,
+      title: '🕳️ Un Gouffre s’est ouvert sur la carte',
+      body: 'Trente étages, dix jours. Tes champions peuvent y descendre.',
+      url: '/expedition-map',
+    });
+    if (gf.stopAt !== null)
+      add({
+        kind: 'gouffre_stop',
+        dedupe: `gouffre_stop:${gf.id}:${gf.stopAt}`,
+        sendAt: gf.stopAt,
+        title: '🏕️ Ton équipe du Gouffre s’est arrêtée',
+        body: 'Elle n’avance plus : va voir où elle en est et envoie la relève.',
+        url: '/expedition-map',
+      });
+    if (gf.endAt !== null)
+      add({
+        kind: 'gouffre_end',
+        dedupe: `gouffre_end:${gf.id}`,
+        sendAt: gf.endAt,
+        title: '⏳ Le Gouffre se referme demain',
+        body: 'Encore une journée pour atteindre le prochain coffre.',
+        url: '/expedition-map',
+      });
   }
 
   // ⚔️ Une armée sort de chaque faille qui déborde. Avare, comme le reste : elle ne dit ni la

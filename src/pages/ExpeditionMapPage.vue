@@ -27,6 +27,7 @@
       <ArchipelPanel v-bind="archBind" v-on="archOn" />
     </RemoteIslandMap>
     <MapEventSheet v-model="eventOpen" :event="mapEvent" :now="now" />
+    <GouffreSheet v-model="gouffreOpen" :now="now" @replay="(p) => (riftReplay = p)" />
     <WorkshopSheet v-model="workshopOpen" :energy="character.energy" :now="now" />
     <!-- ⛵ Qui embarque ? (option A) : avec ou sans le héros, les champions au choix. -->
     <CrossingSheet
@@ -275,6 +276,25 @@
             :travel-targets="travelTargets"
             @select="selectPoi"
           />
+          <!-- 🕳️ LE GOUFFRE : hors de la liste des lieux (cf. `gouffre.ts`), donc dessiné ici. -->
+          <g
+            v-if="gouffre"
+            class="gouffre-pin"
+            :transform="`translate(${gouffre.x} ${gouffre.y})`"
+            role="button"
+            :aria-label="gouffreLabel"
+            data-test="gouffre-pin"
+            @click.stop="gouffreOpen = true"
+          >
+            <circle r="7.5" class="gp-hit" />
+            <ellipse rx="6.2" ry="4.6" class="gp-rim" />
+            <ellipse rx="4.4" ry="3" class="gp-hole" />
+            <ellipse rx="2.4" ry="1.5" class="gp-deep" />
+            <g class="gp-tag" :class="{ stop: gouffreAlert }">
+              <rect x="-8" y="5.6" width="16" height="4.6" rx="2.3" />
+              <text y="8.9">{{ gouffreAlert ? '⛺' : '🕳️' }} étage {{ gouffre.floor }}</text>
+            </g>
+          </g>
           <!-- ✨ Un objectif ennemi qui vient d'apparaître (nid, cimetière, brèche…). -->
           <PoiAppearFx v-if="appearing.length" :items="appearing" />
 
@@ -500,6 +520,19 @@
         @click="eventOpen = true"
       >
         <span aria-hidden="true">{{ mapEvent.emoji }}</span>
+      </button>
+
+      <!-- 🕳️ Le Gouffre ouvert : son étage, et une pastille quand l'équipe n'avance plus. -->
+      <button
+        v-if="!viewed && gouffre"
+        type="button"
+        class="gouffre-btn"
+        :class="{ alert: gouffreAlert, second: !!mapEvent }"
+        :aria-label="gouffreLabel"
+        data-test="gouffre-btn"
+        @click="gouffreOpen = true"
+      >
+        <span aria-hidden="true">🕳️</span><b aria-hidden="true">{{ gouffre.floor }}</b>
       </button>
 
       <!-- Zoom -->
@@ -1711,7 +1744,9 @@ import {
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import WardPanel, { type WardOption } from '@/components/WardPanel.vue';
 import WorkshopSheet from '@/components/WorkshopSheet.vue';
+import GouffreSheet from '@/components/GouffreSheet.vue';
 import MapEventSheet from '@/components/MapEventSheet.vue';
+import { gouffreStatus } from '@/lib/gouffre';
 import { currentEvent } from '@/lib/mapEvents';
 import {
   WARD,
@@ -2333,6 +2368,20 @@ const archOn = {
 const workshopOpen = ref(false);
 const eventOpen = ref(false);
 const mapEvent = computed(() => currentEvent(char.row?.expedition_map, now.value));
+// 🕳️ Le Gouffre des champions.
+const gouffreOpen = ref(false);
+const gouffre = computed(() => {
+  const r = char.row?.expedition_map?.archipel?.gouffre?.run;
+  return r && now.value < r.expiresAt ? r : null;
+});
+/** L'équipe attend quelqu'un : arrêtée, ou plus personne en bas. */
+const gouffreAlert = computed(
+  () => !!gouffre.value && ['stopped', 'empty'].includes(gouffreStatus(gouffre.value, now.value)),
+);
+const gouffreLabel = computed(
+  () =>
+    `Le Gouffre, étage ${gouffre.value?.floor ?? 0}${gouffreAlert.value ? ', aucune équipe n’avance' : ''}`,
+);
 /** ⛵🏰 Les lieux des autres îles où envoyer la milice d'un lieu de l'île `from`. */
 function seaTargetsFrom(from: number) {
   return seaDestinations(char.row?.expedition_map, char.row?.base?.militia, from);
@@ -7643,6 +7692,77 @@ onUnmounted(() => {
   display: grid;
   place-items: center;
   cursor: pointer;
+}
+.gouffre-btn {
+  position: absolute;
+  top: 60px;
+  right: 8px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid #8a6cff;
+  background: var(--surface);
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  /* Sous l'événement du moment, quand il y en a un. */
+  &.second {
+    top: 112px;
+  }
+  &.alert {
+    border-color: var(--d4);
+  }
+  b {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    min-width: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: #8a6cff;
+    color: #fff;
+    font-size: 12px;
+    line-height: 20px;
+  }
+  &.alert b {
+    background: var(--d4);
+    color: #15120e;
+  }
+}
+.gouffre-pin {
+  cursor: pointer;
+}
+.gp-hit {
+  fill: transparent;
+}
+.gp-rim {
+  fill: #3a2f4d;
+  stroke: #8a6cff;
+  stroke-width: 0.7;
+}
+.gp-hole {
+  fill: #1a1326;
+}
+.gp-deep {
+  fill: #000;
+}
+.gp-tag {
+  rect {
+    fill: #15120e;
+    stroke: #8a6cff;
+    stroke-width: 0.35;
+  }
+  text {
+    fill: #f3eee6;
+    font-size: 2.9px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+  &.stop rect {
+    stroke: #ff6a45;
+  }
 }
 .zoom-ctl {
   position: absolute;

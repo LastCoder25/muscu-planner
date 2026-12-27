@@ -280,6 +280,14 @@ const ECRANS = [
         clic: '.xp-plan .pt-open',
         attendu: '.poi-card ~ * .car-adv.on, body:has(.poi-card) .car-adv.on',
       },
+      // 🕳️ La fiche du Gouffre. Facultatif : il est de passage. ⚠️ On n'y envoie personne.
+      {
+        nom: 'gouffre',
+        facultatif: true,
+        clic: '[data-test="gouffre-btn"]',
+        attendu: '.gf .gf-chests',
+        ferme: '.gf .gf-x',
+      },
       // 🏠 Le rond tout à gauche mène à la base de l'île 1 (l'onglet Base de l'Aventure).
       // ⚠️ En DERNIER : il quitte la carte.
       {

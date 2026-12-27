@@ -28,6 +28,7 @@ import {
   type Island,
 } from './archipelago';
 import { characterRank } from './characterRank';
+import { placeGouffre, takeGouffre } from './gouffre';
 import {
   createMap,
   poiEmo,
@@ -517,7 +518,9 @@ export function landCrossing(
     return { map, crossing: null, firstTime: false, militia: null };
   // ⛵ Les navigations sans héros sont GLOBALES : elles suivent la carte active, jamais l'île
   // rangée (sinon elles se figeraient avec elle et n'arriveraient jamais).
-  const { islands, crossing: _c, citadelStash, sailings: sailing0, ...left0 } = map;
+  // 🕳️ Le Gouffre aussi suit le joueur (`placeGouffre`), vidé de son équipe : tous débarquent.
+  const { map: bare, g: gouffre } = takeGouffre(map);
+  const { islands, crossing: _c, citadelStash, sailings: sailing0, ...left0 } = bare;
   void _c;
   // ⛵ VERS L'ÎLE SUIVANTE (décision de l'utilisateur, 2026-10-03) : l'île quittée est
   // pacifiée et vidée de ses lieux (`vacateIsland`), et TOUS les champions partent — ils
@@ -578,12 +581,15 @@ export function landCrossing(
       archipel,
     );
   return {
-    map: {
-      ...target,
-      islands: stash,
-      ...(citadelStash ? { citadelStash } : {}),
-      ...(sailings?.length ? { sailings } : {}),
-    },
+    map: placeGouffre(
+      {
+        ...target,
+        islands: stash,
+        ...(citadelStash ? { citadelStash } : {}),
+        ...(sailings?.length ? { sailings } : {}),
+      },
+      gouffre,
+    ),
     crossing: c,
     firstTime: !saved,
     militia: returnMilitia(arrival ?? emptyMilitia(c.arriveAt), boarding),

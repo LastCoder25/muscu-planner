@@ -6790,3 +6790,107 @@ describe('⤢ sur les tuiles de choix : voir sans choisir', () => {
     expect(picked).toEqual(['ex_wall_sit']);
   });
 });
+
+describe('🕳️ la fiche du Gouffre', () => {
+  const H = 3600_000;
+  const T0 = Date.UTC(2026, 11, 1, 8);
+  /** Une carte réglée après `hours` heures de camp des trois premiers champions sur six. */
+  async function camp(hours: number) {
+    const { createMap } = await import('@/lib/expedition');
+    const { archipelOn } = await import('@/lib/archipelago');
+    const { changeGouffreTeam, tickGouffre, withGouffre } = await import('@/lib/gouffre');
+    const { refChampionAdv } = await import('@/lib/caravan');
+    const advs = [0, 1, 2, 0, 1, 2].map((slot, i) => ({
+      ...refChampionAdv(30, slot),
+      id: `c${i}`,
+      name: `Champion ${i}`,
+    }));
+    const kit = { advGear: [] };
+    const at = (now: number, roster: typeof advs) => ({ now, advs: roster, hurtMs: 0 });
+    const t = tickGouffre(createMap(42, T0, 30, 3, undefined, archipelOn(3)), 30, kit, at(T0, advs));
+    const sent = changeGouffreTeam(
+      t.map.archipel!.gouffre!.run!,
+      t.advs,
+      [],
+      t.advs.slice(0, 3).map((adv) => ({ adv, legMs: 0 })),
+      kit,
+      T0,
+    );
+    const now = T0 + hours * H;
+    const end = tickGouffre(withGouffre(t.map, sent.run), 30, kit, at(now, sent.advs as typeof advs));
+    return { now, row: { ...ROW, adventurers: end.advs, expedition_map: end.map } };
+  }
+
+  it('dit l’étage, pourquoi l’équipe est arrêtée, et la sélection survit au tick de la carte', async () => {
+    const { default: GouffreSheet } = await import('@/components/GouffreSheet.vue');
+    const { useCharacterStore } = await import('@/stores/character');
+    const { nextTick: tick } = await import('vue');
+    const { now, row } = await camp(60);
+    const floor = row.expedition_map.archipel!.gouffre!.run!.floor;
+    let out = '';
+    const err = await mountIt(
+      GouffreSheet,
+      { modelValue: true, now },
+      row,
+      undefined,
+      '/',
+      (h) => (out = h),
+      async (host) => {
+        const txt = (k: string) => host.querySelector(`[data-test="${k}"]`)!.textContent!;
+        expect(txt('gf-floor')).toBe(String(floor));
+        expect(txt('gf-status')).toContain('À l’arrêt');
+        expect(txt('gf-go')).toContain('Choisis');
+        for (const m of host.querySelectorAll<HTMLButtonElement>('[data-test="gf-mate"]')) m.click();
+        await tick();
+        host.querySelector<HTMLButtonElement>('.gf-pick button')!.click();
+        await tick();
+        expect(txt('gf-go')).toContain('Relever (1)');
+        // Un tick remplace la ligne sans changer de Gouffre.
+        const char = useCharacterStore() as unknown as { row: typeof row };
+        const map = row.expedition_map;
+        char.row = {
+          ...row,
+          expedition_map: {
+            ...map,
+            archipel: {
+              ...map.archipel!,
+              gouffre: { ...map.archipel!.gouffre!, run: { ...map.archipel!.gouffre!.run! } },
+            },
+          },
+        };
+        await tick();
+        await tick();
+        expect(txt('gf-go')).toContain('Relever (1)');
+      },
+    );
+    expect(err).toBeNull();
+    expect(out).toContain('rentre');
+  });
+
+  it('le rejeu d’un gardien dit l’étage et part des PV d’entrée', async () => {
+    const { default: RiftStage } = await import('@/components/RiftStage.vue');
+    const { buildRiftStage, riftStageInputOf } = await import('@/lib/riftStage');
+    const { gouffreReplay } = await import('@/lib/gouffre');
+    const { row } = await camp(10);
+    const run = row.expedition_map.archipel!.gouffre!.run!;
+    const party = gouffreReplay(run)!;
+    let out = '';
+    expect(
+      await mountIt(
+        RiftStage,
+        {
+          stage: buildRiftStage(riftStageInputOf(party)!, 7),
+          level: run.level,
+          hero: null,
+          cast: [{ kind: 'champion' as const, name: 'Léa', emoji: '⚔️', championId: null }],
+          floor: party.rift!.floor,
+        },
+        undefined,
+        undefined,
+        '/',
+        (h) => (out = h),
+      ),
+    ).toBeNull();
+    expect(out).toContain(`étage ${party.rift!.floor}`);
+  });
+});

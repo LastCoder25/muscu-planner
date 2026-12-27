@@ -136,6 +136,8 @@ export interface RiftStageInput {
   /** La faille a été refermée : le gardien est tombé. */
   cleared: boolean;
   maxPv: number;
+  /** PV à l'ENTRÉE, quand le groupe n'arrive pas frais (Gouffre). Absent = `maxPv`. */
+  startPv?: number;
   /** PV après chaque rencontre. Vide pour un rapport d'avant la v0.977. */
   pvTrail: readonly number[];
   /** La vie de chaque monstre affronté. Absent pour un rapport d'avant la v0.1216. */
@@ -188,6 +190,7 @@ export function riftStageInputOf(party: PartyResult): RiftStageInput | null {
     killed: party.slain,
     cleared: party.win,
     maxPv: party.rift.maxPv,
+    ...(party.rift.startPv !== undefined ? { startPv: party.rift.startPv } : {}),
     pvTrail: party.rift.pvTrail,
     ...(party.rift.foeTrail ? { foeTrail: party.rift.foeTrail } : {}),
     // ⚠️ Lu dans le rapport, qui dit QUI est entré — jamais dans le vivier d'aujourd'hui.
@@ -278,7 +281,7 @@ export function buildRiftStage(input: RiftStageInput, seed: number): RiftStage {
   const trail = input.pvTrail;
   const hasPv = trail.length > 0 && input.maxPv > 0;
   const beats: RiftStageBeat[] = [];
-  let pv = input.maxPv;
+  let pv = input.startPv ?? input.maxPv;
   let t = 0;
   const step = (): number => (hasPv ? (trail[t++] ?? 0) : pv);
 
