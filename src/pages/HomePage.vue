@@ -578,6 +578,7 @@
               :class="{
                 on: t.reached,
                 got: t.tickets <= quests.board.value.claimedTickets,
+                lost: t.lost,
               }"
             >
               {{ t.tickets <= quests.board.value.claimedTickets ? '✓' : t.at }} obj. → 🎟️{{
@@ -591,13 +592,17 @@
             class="qs-row"
             :class="{
               ok: q.complete,
+              lost: q.lost,
               extra: !q.mine,
               'extra-first': !q.mine && (i === 0 || quests.board.value.quests[i - 1]!.mine),
             }"
           >
-            <span class="qs-emo">{{ q.complete ? '✅' : QUEST_INFO[q.kind].emoji }}</span>
+            <span class="qs-emo">{{
+              q.complete ? '✅' : q.lost ? '❌' : QUEST_INFO[q.kind].emoji
+            }}</span>
             <span class="qs-main">
               <span class="qs-label">{{ QUEST_INFO[q.kind].label(q.target, q.activity) }}</span>
+              <span v-if="q.lost" class="qs-lost">Plus faisable cette semaine</span>
               <span class="qs-bar"
                 ><i :style="{ width: Math.min(100, (q.done / q.target) * 100) + '%' }"></i
               ></span>
@@ -2423,6 +2428,26 @@ async function saveAutre() {
   color: var(--d1);
   border: 1px solid color-mix(in srgb, var(--d1) 50%, transparent);
   background: color-mix(in srgb, var(--d1) 10%, transparent);
+}
+.qs-row.lost .qs-label {
+  text-decoration: line-through;
+  color: var(--d4);
+}
+.qs-row.lost .qs-count,
+.qs-lost {
+  color: var(--d4);
+}
+.qs-row.lost .qs-bar i {
+  background: var(--d4);
+}
+.qs-lost {
+  display: block;
+  font-size: 0.75rem;
+}
+.qs-tier.lost {
+  color: var(--d4);
+  text-decoration: line-through;
+  border: 1px dashed color-mix(in srgb, var(--d4) 50%, transparent);
 }
 .qs-row {
   display: flex;

@@ -8,7 +8,7 @@
     </ul>
     <div v-for="view in views" :key="view.label" class="rff-view">
       <p v-if="views.length > 1" class="rff-title">{{ view.label }}</p>
-      <div v-for="(f, i) in view.frames" :key="i" class="rff-frame">
+      <figure v-for="(f, i) in view.frames" :key="i" class="rff-frame">
         <svg
           viewBox="0 0 120 130"
           role="img"
@@ -22,7 +22,7 @@
           <path v-for="(l, k) in f.loads" :key="'w' + k" class="rff-load" :d="l" />
         </svg>
         <figcaption>{{ i ? '2. Le mouvement' : '1. Départ' }}</figcaption>
-      </div>
+      </figure>
     </div>
   </figure>
 </template>
@@ -104,6 +104,7 @@ const neck = (f: Frame) =>
   font-weight: 700;
 }
 .rff-frame {
+  margin: 0;
   background: var(--surface);
   border-radius: 14px;
   padding: 8px;

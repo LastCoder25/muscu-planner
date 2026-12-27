@@ -430,6 +430,8 @@ interface WeeklyQuest {
   complete: boolean;
   /** Objectif d'un de TES sports (sinon : proposé, pour qui veut varier). */
   mine: boolean;
+  /** Plus faisable cette semaine, même en faisant du sport chaque jour restant. */
+  lost: boolean;
 }
 
 export interface WeeklyQuestBoard {
@@ -439,13 +441,34 @@ export interface WeeklyQuestBoard {
   /** Objectifs atteints. */
   doneCount: number;
   /** Les paliers, avec leur état. */
-  tiers: { at: number; tickets: number; reached: boolean }[];
+  tiers: { at: number; tickets: number; reached: boolean; lost: boolean }[];
   /** Tickets gagnés par les paliers atteints / déjà récupérés / à récupérer maintenant. */
   earned: number;
   claimedTickets: number;
   claimable: number;
   /** Tous les paliers atteints et récupérés : rien de plus cette semaine. */
   complete: boolean;
+}
+
+/** 🚫 Un objectif non atteint est PERDU quand les jours restants ne peuvent plus le remplir
+ *  (demandé par l'utilisateur : « 2 jours sur 4 et on est dimanche, mets-le en rouge »). Un
+ *  jour déjà compté ne recompte pas. Minutes de sortie et variété se rattrapent jusqu'au
+ *  dimanche soir : jamais perdues. La régularité l'est dès jeudi si lundi-mercredi est vide. */
+function questLost(
+  kind: QuestKind,
+  missing: number,
+  today: string,
+  todayKinds: Set<SportKind>,
+  firstHalfDone: boolean,
+): boolean {
+  if (missing <= 0) return false;
+  const monday = weekStart(today);
+  if (kind === 'cardio_minutes' || kind === 'variety') return false;
+  if (kind === 'regularity') return !firstHalfDone && today >= addDays(monday, 3);
+  const sport = PRACTICE_OF[kind];
+  const counted = sport ? todayKinds.has(sport) : todayKinds.size > 0;
+  const left = (parse(addDays(monday, 6)) - parse(today)) / DAY_MS + (counted ? 0 : 1);
+  return missing > left;
 }
 
 /** 🎟️ Les paliers et les tickets gagnés, pour `doneCount` objectifs atteints sur `shown`
@@ -497,6 +520,9 @@ export function weeklyQuests(
     variety: now.kinds,
     regularity: now.halves,
   };
+  const todayKinds = new Set(entries.filter((e) => e.day === today).map((e) => e.kind));
+  // Régularité : la moitié de semaine qui manque est-elle encore ouverte ?
+  const firstHalfDone = entries.some((e) => e.day >= monday && e.day < addDays(monday, 3));
   const quests = questOrder(practiced).map((kind) => {
     const target = targets[kind];
     const done = doneOf[kind];
@@ -506,11 +532,13 @@ export function weeklyQuests(
       done,
       complete: done >= target,
       mine: isMine(kind, practiced),
+      lost: questLost(kind, target - done, today, todayKinds, firstHalfDone),
       ...(kind === 'cardio_minutes' && activity ? { activity } : {}),
     };
   });
   const doneCount = quests.filter((q) => q.complete).length;
   const { tiers, earned } = questTiers(doneCount, quests.length);
+  const reachable = quests.filter((q) => !q.lost).length;
   const claimedTickets = parseQuestMark(mark, monday);
   const claimable = Math.max(0, earned - claimedTickets);
   const top = WEEKLY_QUESTS.tiers[WEEKLY_QUESTS.tiers.length - 1]!.tickets;
@@ -519,7 +547,7 @@ export function weeklyQuests(
     sunday: addDays(monday, 6),
     quests,
     doneCount,
-    tiers,
+    tiers: tiers.map((t) => ({ ...t, lost: !t.reached && t.at > reachable })),
     earned,
     claimedTickets,
     claimable,

@@ -416,3 +416,46 @@ describe('🗓️ quêtes de la semaine — la sortie que tu fais vraiment', () 
     expect(cardioQuest(s, addDays(MON, 2)).done).toBe(40);
   });
 });
+
+describe('🗓️ quêtes de la semaine — objectif devenu infaisable', () => {
+  const THU = addDays(MON, 3);
+  const SAT = addDays(MON, 5);
+  const SUN = addDays(MON, 6);
+  /** Historique à 4 jours de muscu (cible 4), plus les séances de CETTE semaine. */
+  const week = (...days: number[]): QuestSources => {
+    const s = history(4, 0);
+    for (const d of days) s.sessions.push({ performed_at: at(addDays(MON, d)) });
+    return s;
+  };
+
+  it('2 jours sur 4 le dimanche : perdu ; le samedi : encore faisable', () => {
+    expect(quest(week(0, 1), 'strength_days', SUN).target).toBe(4);
+    expect(quest(week(0, 1), 'strength_days', SUN).lost).toBe(true);
+    expect(quest(week(0, 1), 'strength_days', SAT).lost).toBe(false);
+  });
+  it('la journée déjà comptée ne peut pas compter deux fois', () => {
+    // 2 jours dont samedi : il ne reste que dimanche, 3 sur 4 au mieux.
+    expect(quest(week(0, 5), 'strength_days', SAT).lost).toBe(true);
+    expect(quest(week(0, 1, 2), 'strength_days', SUN).lost).toBe(false);
+  });
+  it('un objectif atteint n’est jamais perdu', () => {
+    expect(quest(week(0, 1, 2, 3), 'strength_days', SUN).lost).toBe(false);
+  });
+  it('régularité : perdue dès jeudi si le début de semaine est vide', () => {
+    expect(quest(week(), 'regularity', addDays(MON, 2)).lost).toBe(false);
+    expect(quest(week(), 'regularity', THU).lost).toBe(true);
+    expect(quest(week(3), 'regularity', THU).lost).toBe(true);
+    expect(quest(week(0), 'regularity', SUN).lost).toBe(false);
+  });
+  it('les minutes et la variété se rattrapent jusqu’au dernier jour', () => {
+    const s = history(3, 100);
+    expect(quest(s, 'cardio_minutes', SUN).lost).toBe(false);
+    expect(quest(s, 'variety', SUN).lost).toBe(false);
+  });
+  it('un palier qui demande plus d’objectifs qu’il n’en reste est perdu', () => {
+    const board = weeklyQuests(week(), SUN, null);
+    const reachable = board.quests.filter((q) => q.complete || !q.lost).length;
+    expect(board.tiers.map((t) => t.lost)).toEqual(board.tiers.map((t) => t.at > reachable));
+    expect(board.tiers.some((t) => t.lost)).toBe(true);
+  });
+});

@@ -32,7 +32,8 @@ describe('🗓️👥 instantané des quêtes d’un ami', () => {
     );
     expect(v.doneCount).toBe(board.doneCount);
     expect(v.earned).toBe(board.earned);
-    expect(v.tiers).toEqual(board.tiers);
+    // La marque « perdu » reste chez le joueur : l’instantané d’un ami peut dater.
+    expect(v.tiers).toEqual(board.tiers.map(({ lost: _lost, ...t }) => t));
   });
 
   it('ne publie ni marque de tickets ni historique', () => {
