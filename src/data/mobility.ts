@@ -122,6 +122,7 @@ export const MOBILITY_MOVES = {
       'Fesse serrée et bassin avancé 30 secondes, sans gêne dans le dos.',
     ],
     side: true,
+    photoLevels: [],
   },
   hamstring: {
     name: 'Jambe vers le plafond, allongé',
@@ -254,6 +255,7 @@ export const MOBILITY_MOVES = {
       'Les cuisses arrivent à l’horizontale, talons au sol.',
       'Vous restez 30 secondes en bas, talons au sol, sans appui.',
     ],
+    photos: 0,
     levelPhotos: { 1: { file: 'squat-n1', exact: true } },
   },
   bridge: {

@@ -127,7 +127,7 @@ describe('Défi mobilité : le contenu', () => {
     expect(images('toetouch', 2)).toEqual({ srcs: ['/mobility/toetouch.jpg'], exact: false });
     expect(images('toetouch', 3)).toEqual({ srcs: ['/mobility/toetouch.jpg'], exact: true });
     expect(images('squat', 1)).toEqual({ srcs: ['/mobility/squat-n1.jpg'], exact: true });
-    expect(images('squat', 3)).toEqual({ srcs: ['/mobility/squat.jpg'], exact: false });
+    expect(images('squat', 3)).toEqual({ srcs: ['/mobility/squat-n1.jpg'], exact: false });
     expect(images('openbook', 1)).toEqual({ srcs: ['/mobility/twist.jpg'], exact: false });
     // Aucune photo de ce mouvement.
     for (const n of [1, 2, 3] as const)
@@ -146,6 +146,8 @@ describe('Défi mobilité : le contenu', () => {
         const files = srcs.map((s) => s.slice('/mobility/'.length, -'.jpg'.length));
         if (/chaise/i.test(how))
           for (const file of files) expect(CHAIR, `${k} ${n}`).toContain(file);
+        // Aucune photo vérifiée ne montre un coussin, une serviette, une table ou une marche.
+        expect(how, `${k} ${n}`).not.toMatch(/coussin|serviette|\btable\b|marche\b/i);
         if (/appui/i.test(how) && !/sans appui/i.test(how))
           for (const file of files) expect(SUPPORT, `${k} ${n}`).toContain(file);
       }
