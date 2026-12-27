@@ -6795,7 +6795,7 @@ describe('🕳️ la fiche du Gouffre', () => {
   const H = 3600_000;
   const T0 = Date.UTC(2026, 11, 1, 8);
   /** Une carte réglée après `hours` heures de camp des trois premiers champions sur six. */
-  async function camp(hours: number) {
+  async function camp(hours: number, t0 = T0, legMs = 0) {
     const { createMap } = await import('@/lib/expedition');
     const { archipelOn } = await import('@/lib/archipelago');
     const { changeGouffreTeam, tickGouffre, withGouffre } = await import('@/lib/gouffre');
@@ -6810,16 +6810,16 @@ describe('🕳️ la fiche du Gouffre', () => {
       now,
       advs: roster,
       hurtMs: 0, pantheonLevel: 40, heroLevel: 40 });
-    const t = tickGouffre(createMap(42, T0, 30, 3, undefined, archipelOn(3)), 30, kit, at(T0, advs));
+    const t = tickGouffre(createMap(42, t0, 30, 3, undefined, archipelOn(3)), 30, kit, at(t0, advs));
     const sent = changeGouffreTeam(
       t.map.archipel!.gouffre!.run!,
       t.advs,
       [],
-      t.advs.slice(0, 3).map((adv) => ({ adv, legMs: 0 })),
+      t.advs.slice(0, 3).map((adv) => ({ adv, legMs })),
       kit,
-      at(T0, advs),
+      at(t0, advs),
     );
-    const now = T0 + hours * H;
+    const now = t0 + hours * H;
     const end = tickGouffre(withGouffre(t.map, sent.run), 30, kit, at(now, sent.advs as typeof advs));
     return { now, row: { ...ROW, adventurers: end.advs, expedition_map: end.map } };
   }
@@ -6896,6 +6896,28 @@ describe('🕳️ la fiche du Gouffre', () => {
     );
     expect(err).toBeNull();
   });
+
+  it('🥾 la carte trace l’équipe EN MARCHE vers le Gouffre, et plus rien une fois arrivée', async () => {
+    const { default: ExpeditionMapPage } = await import('@/pages/ExpeditionMapPage.vue');
+    const trails = async (legMs: number) => {
+      const { row } = await camp(0, Date.now() - 60_000, legMs);
+      let n = -1;
+      const err = await mountIt(
+        ExpeditionMapPage,
+        {},
+        row,
+        undefined,
+        '/',
+        undefined,
+        (host) => (n = host.querySelectorAll('line.trail.van.reinf').length),
+      );
+      expect(err).toBeNull();
+      return n;
+    };
+    // Un départ = un tracé aller en deux parts (fait, à faire).
+    expect(await trails(2 * H)).toBe(2);
+    expect(await trails(0)).toBe(0);
+  }, 60_000);
 
   it('le rejeu d’un gardien dit l’étage et part des PV d’entrée', async () => {
     const { default: RiftStage } = await import('@/components/RiftStage.vue');

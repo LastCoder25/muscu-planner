@@ -638,6 +638,22 @@ export function changeGouffreTeam(
   };
 }
 
+/** 🥾 Les équipes EN MARCHE vers le Gouffre à `now`, une par départ (même heure d'arrivée) :
+ *  de quoi dessiner leur trajet sur la carte. Arrivées, elles ne sont plus des voyageurs. */
+export function gouffreWalks(
+  run: Pick<GouffreRun, 'team'>,
+  now: number,
+): { sentAt: number; arriveAt: number; members: string[] }[] {
+  const byArrival = new Map<number, { sentAt: number; arriveAt: number; members: string[] }>();
+  for (const c of run.team) {
+    if (c.at <= now) continue;
+    const walk = byArrival.get(c.at);
+    if (walk) walk.members.push(c.id);
+    else byArrival.set(c.at, { sentAt: c.at - c.legMs, arriveAt: c.at, members: [c.id] });
+  }
+  return [...byArrival.values()];
+}
+
 /** Deux combattants identiques ? ⚠️ Champ par champ : la base (jsonb) réordonne les clés. */
 function sameUnit(a: SkirmishUnit, b: SkirmishUnit): boolean {
   if (a.name !== b.name || a.emoji !== b.emoji || a.level !== b.level) return false;

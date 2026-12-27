@@ -1746,7 +1746,7 @@ import WardPanel, { type WardOption } from '@/components/WardPanel.vue';
 import WorkshopSheet from '@/components/WorkshopSheet.vue';
 import GouffreSheet from '@/components/GouffreSheet.vue';
 import MapEventSheet from '@/components/MapEventSheet.vue';
-import { gouffreStatus } from '@/lib/gouffre';
+import { gouffrePoi, gouffreStatus, gouffreWalks } from '@/lib/gouffre';
 import { currentEvent } from '@/lib/mapEvents';
 import {
   WARD,
@@ -4272,6 +4272,29 @@ const heroWalkOnMap = computed(() => {
     arriveIn: (v.back ? v.returnAt : v.midAt) - now.value,
   };
 });
+/** 🕳️ Les champions en chemin vers le Gouffre : un aller simple depuis la ville. Le Gouffre
+ *  n'est pas un lieu de la carte, son « lieu » est reconstruit pour le trajet. */
+const gouffreWalkOnMap = computed(() => {
+  const run = gouffre.value;
+  if (!run) return [];
+  const poi = gouffrePoi(run);
+  return gouffreWalks(run, now.value).map((w) => {
+    const v = {
+      poi,
+      sentAt: w.sentAt,
+      midAt: w.arriveAt,
+      returnAt: w.arriveAt + (w.arriveAt - w.sentAt),
+    };
+    return {
+      id: 'gf' + w.arriveAt,
+      poi,
+      members: w.members,
+      origin: undefined as { x: number; y: number } | undefined,
+      at: drawnAt(v as Parameters<typeof travelPosition>[0]),
+      arriveAt: w.arriveAt,
+    };
+  });
+});
 /** 🎨 La clé (lieu + graine) d'une attaque combinée en préparation. */
 function comboOfAttack(id: string): string | undefined {
   const a = char.attackList.find((x) => x.id === id);
@@ -4404,6 +4427,16 @@ const travelersOnMap = computed(() =>
         arriveAt: r.arriveAt,
         ...(r.origin ? { homeName: 'Au point de départ' } : {}),
       } as RecallInfo,
+    })),
+    // 🕳️ En route vers le Gouffre (`reinf` : son entrée est déjà dessinée à part).
+    ...gouffreWalkOnMap.value.map((w) => ({
+      ...w,
+      tripKey: w.id,
+      emo: '⚔️',
+      kind: 'reinf' as const,
+      recall: undefined as RecallTarget | undefined,
+      recallLabel: '',
+      recallInfo: null as RecallInfo | null,
     })),
     // 🧝 Le héros à pied : dessiné comme lui (bleu). Son demi-tour se commande depuis le lieu.
     ...(heroWalkOnMap.value
