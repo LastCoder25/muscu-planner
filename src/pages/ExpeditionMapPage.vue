@@ -26,6 +26,7 @@
     >
       <ArchipelPanel v-bind="archBind" v-on="archOn" />
     </RemoteIslandMap>
+    <MapEventSheet v-model="eventOpen" :event="mapEvent" :now="now" />
     <WorkshopSheet v-model="workshopOpen" :energy="character.energy" :now="now" />
     <!-- ⛵ Qui embarque ? (option A) : avec ou sans le héros, les champions au choix. -->
     <CrossingSheet
@@ -487,6 +488,18 @@
         @click="planner.quickRelaunch()"
       >
         <span aria-hidden="true">🚀</span>
+      </button>
+
+      <!-- 🎲 L'événement à choix du moment, sous la relance rapide. -->
+      <button
+        v-if="!viewed && mapEvent"
+        type="button"
+        class="map-event"
+        :aria-label="`Événement : ${mapEvent.title}`"
+        data-test="map-event"
+        @click="eventOpen = true"
+      >
+        <span aria-hidden="true">{{ mapEvent.emoji }}</span>
       </button>
 
       <!-- Zoom -->
@@ -1698,6 +1711,8 @@ import {
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import WardPanel, { type WardOption } from '@/components/WardPanel.vue';
 import WorkshopSheet from '@/components/WorkshopSheet.vue';
+import MapEventSheet from '@/components/MapEventSheet.vue';
+import { currentEvent } from '@/lib/mapEvents';
 import {
   WARD,
   WARD_BLOCK_LABEL,
@@ -2316,6 +2331,8 @@ const archOn = {
   workshop: () => (workshopOpen.value = true),
 };
 const workshopOpen = ref(false);
+const eventOpen = ref(false);
+const mapEvent = computed(() => currentEvent(char.row?.expedition_map, now.value));
 /** ⛵🏰 Les lieux des autres îles où envoyer la milice d'un lieu de l'île `from`. */
 function seaTargetsFrom(from: number) {
   return seaDestinations(char.row?.expedition_map, char.row?.base?.militia, from);
@@ -7611,6 +7628,21 @@ onUnmounted(() => {
   .quick-plan.busy {
     animation: none;
   }
+}
+.map-event {
+  position: absolute;
+  top: 60px;
+  right: 8px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+  font-size: 22px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
 }
 .zoom-ctl {
   position: absolute;

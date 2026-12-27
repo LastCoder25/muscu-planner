@@ -185,7 +185,9 @@ const ECRANS = [
     gestes: [
       // 🧭 Rien sous la carte : voyages et places fortes s'ouvrent par-dessus (gestes plus bas).
       // 📍 Un lieu de la carte ouvre sa fiche.
-      { nom: 'fiche', clic: '.poi:not(.dim)', attendu: '.poi-card' },
+      // 🎲 L'événement à choix du moment (avant tout autre panneau).
+      { nom: 'evenement', clic: '[data-test="map-event"]', attendu: '.ev' },
+      { nom: 'fiche', clic: '.poi:not(.dim)', attendu: '.poi-card', escape: true },
       // 🏠 La base, comme un lieu fixe : toucher la ville montre qui y est.
       { nom: 'base', clic: '.town', attendu: '.bgs', escape: true },
       // 🔙 De la base, rappeler ceux qui sont dehors (le voyage du compte de test).

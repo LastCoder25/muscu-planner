@@ -22,7 +22,7 @@ export const WORKSHOP_KEEP = 5;
 
 /** Les consommables rendus : les plus abondants d'abord, jamais l'objet fabriqué ni le Sel.
  *  `null` s'il n'y en a pas assez en trop. */
-function spare(stock: SupplyStock, out: SupplyId, n: number): SupplyStock | null {
+export function spare(stock: SupplyStock, out: SupplyId | null, n: number): SupplyStock | null {
   const next = { ...stock };
   for (let i = 0; i < n; i++) {
     let best: SupplyId | null = null;

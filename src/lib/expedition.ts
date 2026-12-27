@@ -896,6 +896,8 @@ export interface Poi {
 }
 
 export interface ExpeditionMap {
+  /** 🎲 Le dernier créneau d’événement à choix déjà joué (`mapEvents`). */
+  eventDone?: number;
   seed: number;
   spawnCount: number; // compteur de spawns → rng déterministe par spawn
   pois: Poi[];
