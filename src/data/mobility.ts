@@ -25,10 +25,19 @@ export interface MobilityMove {
   /** Les repères pour monter : du niveau 1 au 2, puis du 2 au 3. */
   goals: readonly [string, string];
   side?: boolean;
-  /** 2 quand une seule photo ne montre pas le geste ; 0 quand aucune photo ne le montre. */
+  /** 2 quand une seule photo ne montre pas le geste ; 0 quand le mouvement n'a pas sa photo. */
   photos?: 0 | 2;
-  /** Les niveaux que la photo montre fidèlement ; absent : le 2 seulement. */
+  /** Les niveaux que cette photo montre fidèlement (appui, assise, amplitude) ; absent : le 2. */
   photoLevels?: readonly MobilityLevel[];
+  /** L'image propre à un niveau (`<file>.jpg`) ; `exact: false` quand elle ne le suit pas. */
+  levelPhotos?: Partial<Record<MobilityLevel, { file: string; exact: boolean }>>;
+}
+
+/** Les images d'un mouvement à un niveau. `exact: false` : d'une autre version, à dire à l'écran
+ *  et à compléter par le dessin (`mobilityPoses.ts`). */
+export interface MobilityImages {
+  srcs: string[];
+  exact: boolean;
 }
 
 export const MOBILITY_MOVES = {
@@ -58,6 +67,7 @@ export const MOBILITY_MOVES = {
       'Le genou arrière dépasse vos orteils, talon au sol, pendant 30 secondes.',
     ],
     side: true,
+    photoLevels: [],
   },
   calf: {
     name: 'Mollet contre le mur',
@@ -217,7 +227,7 @@ export const MOBILITY_MOVES = {
       'Vous tenez 30 secondes le genou au sol sans forcer.',
     ],
     side: true,
-    photos: 0,
+    photoLevels: [],
   },
   squat: {
     name: 'S’accroupir et rester en bas',
@@ -244,6 +254,7 @@ export const MOBILITY_MOVES = {
       'Les cuisses arrivent à l’horizontale, talons au sol.',
       'Vous restez 30 secondes en bas, talons au sol, sans appui.',
     ],
+    levelPhotos: { 1: { file: 'squat-n1', exact: true } },
   },
   bridge: {
     name: 'Monter le bassin, allongé',
@@ -270,6 +281,7 @@ export const MOBILITY_MOVES = {
       'Vous montez jusqu’à aligner épaules, hanches et genoux.',
       'Vous tenez 30 secondes aligné sans que le bassin redescende.',
     ],
+    levelPhotos: { 3: { file: 'bridge-n3', exact: true } },
   },
   toetouch: {
     name: 'Se pencher en avant, debout',
@@ -347,7 +359,11 @@ export const MOBILITY_MOVES = {
       'Vous tenez 30 secondes debout sur une jambe.',
     ],
     side: true,
-    photoLevels: [2, 3],
+    photos: 0,
+    levelPhotos: {
+      1: { file: 'anklecircle-n1', exact: true },
+      2: { file: 'anklecircle-n1', exact: true },
+    },
   },
   hipfront: {
     name: 'Petite fente debout',
@@ -375,7 +391,7 @@ export const MOBILITY_MOVES = {
       'La jambe de devant se plie à angle droit sans déséquilibre.',
     ],
     side: true,
-    photoLevels: [3],
+    photoLevels: [],
   },
   pelvis: {
     name: 'Basculer le bassin, debout',
@@ -480,6 +496,7 @@ export const MOBILITY_MOVES = {
       'Vous regardez derrière vous, dos grandi, sans à-coup.',
     ],
     side: true,
+    levelPhotos: { 1: { file: 'twist', exact: false } },
   },
   wallslide: {
     name: 'Bras vers le ciel, mains croisées',
@@ -530,7 +547,7 @@ export const MOBILITY_MOVES = {
       'Les mains passent un peu derrière les épaules sans cambrer.',
     ],
     photos: 2,
-    photoLevels: [2, 3],
+    photoLevels: [],
   },
   crossarm: {
     name: 'Bras en travers de la poitrine',
@@ -558,7 +575,7 @@ export const MOBILITY_MOVES = {
       'Le bras touche presque la poitrine, buste immobile.',
     ],
     side: true,
-    photoLevels: [2, 3],
+    photoLevels: [],
   },
   wrist: {
     name: 'Poignets, doigts vers soi',
@@ -607,6 +624,7 @@ export const MOBILITY_MOVES = {
       'Vous penchez les deux côtés de la même façon, sans tension.',
     ],
     side: true,
+    photoLevels: [],
   },
   legswing: {
     name: 'Balancer la jambe',
@@ -654,7 +672,7 @@ export const MOBILITY_MOVES = {
       'Vous gardez les bras à l’horizontale 30 secondes.',
       'Les bras montent près des oreilles sans cambrer.',
     ],
-    photoLevels: [1, 2, 3],
+    photoLevels: [],
   },
   lunge: {
     name: 'Grande fente, mains au sol',
@@ -690,7 +708,7 @@ export const MOBILITY_MOVES = {
     why: 'La rotation sert à chaque frappe et à chaque foulée.',
     how: [
       'Assis sur une chaise, bras tendus devant vous, mains jointes.',
-      'Tournez le buste d’un côté, puis de l’autre (le ballon de la photo est facultatif).',
+      'Tournez le buste d’un côté, puis de l’autre.',
       'Le bassin reste presque face à vous.',
     ],
     easy: {
@@ -709,8 +727,7 @@ export const MOBILITY_MOVES = {
       'Les épaules tournent d’un quart de tour sans que le bassin suive.',
       'Vous voyez derrière vous sans forcer, bassin de face.',
     ],
-    photos: 2,
-    photoLevels: [2, 3],
+    photoLevels: [],
   },
 } satisfies Record<string, MobilityMove>;
 
@@ -773,10 +790,33 @@ export function mobilityAreaOf(value: string | undefined): MobilityArea {
   return value === 'haut' || value === 'bas' ? value : 'corps';
 }
 
-/** Les photos d'un mouvement à un niveau (`public/mobility/`, cf. scripts/fetch-mobility-photos.mjs) ;
- *  aucune quand elles ne montrent pas fidèlement ce niveau. */
-export function mobilityPhotos(key: MobilityKey, level: MobilityLevel = 2): string[] {
+const LEVELS: readonly MobilityLevel[] = [1, 2, 3];
+
+/** Ce qui montre fidèlement ce niveau, s'il y a quelque chose. */
+function faithful(key: MobilityKey, level: MobilityLevel): string[] | null {
   const move: MobilityMove = MOBILITY_MOVES[key];
-  if (move.photos === 0 || !(move.photoLevels ?? [2]).includes(level)) return [];
+  const own = move.levelPhotos?.[level];
+  if (own) return own.exact ? [`/mobility/${own.file}.jpg`] : null;
+  if (move.photos === 0 || !(move.photoLevels ?? [2]).includes(level)) return null;
+  return base(key);
+}
+function base(key: MobilityKey): string[] {
+  const move: MobilityMove = MOBILITY_MOVES[key];
+  if (move.photos === 0) return [];
   return (move.photos ? ['', '-1'] : ['']).map((n) => `/mobility/${key}${n}.jpg`);
+}
+
+/** Les images d'un mouvement à un niveau (`public/mobility/`, cf. scripts/fetch-mobility-photos.mjs).
+ *  À défaut d'image fidèle : celle du niveau le plus proche (le plus doux à égalité), sinon la
+ *  photo du mouvement ; aucune quand il n'en a pas. */
+export function mobilityImages(key: MobilityKey, level: MobilityLevel = 2): MobilityImages {
+  const own = faithful(key, level);
+  if (own) return { srcs: own, exact: true };
+  const other = (MOBILITY_MOVES[key] as MobilityMove).levelPhotos?.[level];
+  if (other) return { srcs: [`/mobility/${other.file}.jpg`], exact: false };
+  const nearest = [...LEVELS]
+    .sort((a, b) => Math.abs(a - level) - Math.abs(b - level) || a - b)
+    .map((l) => faithful(key, l))
+    .find(Boolean);
+  return { srcs: nearest ?? base(key), exact: false };
 }

@@ -60,16 +60,33 @@
               {{ stars(n) }}
             </button>
           </div>
-          <div v-if="photos.length" class="mob-photos" data-test="mob-photos">
-            <img
-              v-for="(src, i) in photos"
-              :key="src"
-              :src="src"
-              width="640"
-              height="427"
-              :alt="`${move.name}, photo ${i + 1}`"
-            />
+          <div v-if="images.srcs.length" class="mob-photos" data-test="mob-photos">
+            <figure v-for="(src, i) in images.srcs" :key="src">
+              <img
+                :src="src"
+                width="640"
+                height="427"
+                :alt="`${move.name}, image ${i + 1}${images.exact ? '' : ' d’une autre version'}`"
+              />
+              <figcaption v-if="creditOf(src)" class="mob-credit">
+                Image : {{ creditOf(src)!.author }}, {{ creditOf(src)!.license }}
+              </figcaption>
+            </figure>
           </div>
+          <template v-if="!images.exact">
+            <p v-if="images.srcs.length" class="mob-other" data-test="mob-other">
+              Image d’une autre version : suivez le texte.
+            </p>
+            <p class="mob-drawn">Votre niveau en dessin</p>
+            <PoseFigure
+              :views="pose!.views"
+              :label="pose!.label"
+              :prop-label="pose!.propLabel"
+              load-label="Le mouvement"
+              prefix="mob"
+              data-test="mob-drawing"
+            />
+          </template>
           <ol class="mob-how" data-test="mob-how">
             <li v-for="h in how" :key="h">{{ h }}</li>
           </ol>
@@ -198,12 +215,17 @@
               :data-test="`mob-move-${k}`"
               @click="start([k])"
             >
-              <img
-                v-if="mobilityPhotos(k, levelFor(k)).length"
-                :src="mobilityPhotos(k, levelFor(k))[0]"
-                width="640"
-                height="427"
-                alt=""
+              <template v-if="tiles[k]!.src">
+                <img :src="tiles[k]!.src" width="640" height="427" alt="" />
+                <small v-if="!tiles[k]!.exact" class="mob-other-pill">Autre version</small>
+              </template>
+              <PoseFigure
+                v-else
+                mini
+                :views="tiles[k]!.pose.views"
+                :label="tiles[k]!.pose.label"
+                load-label="Le mouvement"
+                prefix="mob"
               />
               <b>{{ MOBILITY_MOVES[k].name }}</b>
               <span class="mob-stars" :class="'tone-' + levelFor(k)">{{ stars(levelFor(k)) }}</span>
@@ -241,6 +263,7 @@
         <button class="mob-btn" type="button" data-test="mob-quit" @click="quit">
           {{ state.over ? 'Changer de programme' : 'Arrêter ce défi' }}
         </button>
+        <MobilityCredits />
       </template>
 
       <!-- ── Créer le défi de la semaine ── -->
@@ -287,6 +310,7 @@
             <span>{{ s.goal }}</span>
           </button>
         </div>
+        <MobilityCredits />
       </template>
     </div>
   </component>
@@ -320,9 +344,13 @@ import {
   MOBILITY_SPORTS,
   mobilityAreaOf,
   mobilityProfileOf,
-  mobilityPhotos,
+  mobilityImages,
   type MobilityMove,
 } from '@/data/mobility';
+import { mobilityPose } from '@/data/mobilityPoses';
+import { creditOf } from '@/data/mobilityCredits';
+import MobilityCredits from '@/components/MobilityCredits.vue';
+import PoseFigure from '@/components/PoseFigure.vue';
 import { useCountdown } from '@/composables/useCountdown';
 import {
   MOBILITY_PASSES,
@@ -413,7 +441,20 @@ const move = computed<MobilityMove | null>(() =>
   moveKey.value ? MOBILITY_MOVES[moveKey.value] : null,
 );
 const level = computed<MobilityLevel>(() => (moveKey.value ? levelFor(moveKey.value) : 2));
-const photos = computed(() => (moveKey.value ? mobilityPhotos(moveKey.value, level.value) : []));
+const images = computed(() =>
+  moveKey.value ? mobilityImages(moveKey.value, level.value) : { srcs: [], exact: true },
+);
+const pose = computed(() => (moveKey.value ? mobilityPose(moveKey.value, level.value) : null));
+/** Les vignettes du défi : la photo au niveau choisi, sinon le dessin. */
+const tiles = computed(() =>
+  Object.fromEntries(
+    (state.value?.moves ?? []).map((k) => {
+      const at = levelFor(k);
+      const { srcs, exact } = mobilityImages(k, at);
+      return [k, { src: srcs[0], exact, pose: mobilityPose(k, at) }];
+    }),
+  ),
+);
 const how = computed(() => {
   const m = move.value;
   if (!m) return [];
@@ -591,11 +632,35 @@ onMounted(async () => {
   display: grid;
   gap: 8px;
   margin: 0 0 14px;
+  figure {
+    margin: 0;
+  }
   img {
     width: 100%;
     height: auto;
     border-radius: 14px;
   }
+}
+.mob-credit {
+  color: var(--dim);
+  font-size: 13px;
+}
+.mob-other {
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+.mob-drawn {
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.mob-other-pill {
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 13px;
 }
 .mob-how {
   padding-left: 22px;

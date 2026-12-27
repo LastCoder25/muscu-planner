@@ -1,17 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import {
   MOBILITY_AREAS,
   MOBILITY_MOVES,
   MOBILITY_SPORTS,
   mobilityAreaOf,
-  mobilityPhotos,
+  mobilityImages,
   mobilityProfileOf,
   type MobilityArea,
   type MobilityKey,
   type MobilityMove,
   type MobilitySport,
 } from '@/data/mobility';
+import { mobilityPose } from '@/data/mobilityPoses';
+import { MOBILITY_CREDITS, creditOf } from '@/data/mobilityCredits';
 import {
   levelCap,
   levelOf,
@@ -112,19 +114,89 @@ describe('Défi mobilité : le contenu', () => {
       for (const how of [m.how, m.easy.how, m.hard.how]) expect(how.length, k).toBeGreaterThan(1);
       expect(m.goals.filter(Boolean), k).toHaveLength(2);
       for (const n of [1, 2, 3] as const)
-        for (const src of mobilityPhotos(k, n)) expect(existsSync('public' + src), src).toBe(true);
+        for (const src of mobilityImages(k, n).srcs)
+          expect(existsSync('public' + src), src).toBe(true);
     }
   });
-  it('pas de photo à un niveau qu’elle ne montre pas', () => {
-    expect(mobilityPhotos('bridge', 2)).toEqual(['/mobility/bridge.jpg']);
-    expect(mobilityPhotos('bridge', 3)).toEqual([]);
-    expect(mobilityPhotos('seatedham', 2)).toEqual([]);
-    expect(mobilityPhotos('calf', 3)).toEqual([]);
-    expect(mobilityPhotos('squat', 3)).toEqual([]);
+  it('à un niveau que la photo ne montre pas : celle du niveau le plus proche, dite autre version', () => {
+    const images = (k: MobilityKey, n: 1 | 2 | 3) => mobilityImages(k, n);
+    expect(images('bridge', 2)).toEqual({ srcs: ['/mobility/bridge.jpg'], exact: true });
+    expect(images('bridge', 3)).toEqual({ srcs: ['/mobility/bridge-n3.jpg'], exact: true });
+    expect(images('bridge', 1)).toEqual({ srcs: ['/mobility/bridge.jpg'], exact: false });
     // La fente profonde et les mains aux pieds sont le niveau 3, pas le 2.
-    expect(mobilityPhotos('hipfront', 2)).toEqual([]);
-    expect(mobilityPhotos('toetouch', 2)).toEqual([]);
-    expect(mobilityPhotos('toetouch', 3)).toEqual(['/mobility/toetouch.jpg']);
+    expect(images('toetouch', 2)).toEqual({ srcs: ['/mobility/toetouch.jpg'], exact: false });
+    expect(images('toetouch', 3)).toEqual({ srcs: ['/mobility/toetouch.jpg'], exact: true });
+    expect(images('squat', 1)).toEqual({ srcs: ['/mobility/squat-n1.jpg'], exact: true });
+    expect(images('squat', 3)).toEqual({ srcs: ['/mobility/squat.jpg'], exact: false });
+    expect(images('openbook', 1)).toEqual({ srcs: ['/mobility/twist.jpg'], exact: false });
+    // Aucune photo de ce mouvement.
+    for (const n of [1, 2, 3] as const)
+      expect(images('seatedham', n)).toEqual({ srcs: [], exact: false });
+  });
+  it('une photo présentée comme fidèle respecte la chaise et l’appui de la consigne', () => {
+    // Vérifiées image par image : les seules où l'on voit la chaise, ou la main sur l'appui.
+    const CHAIR = ['wallslide', 'squat-n1', 'anklecircle-n1'];
+    const SUPPORT = ['anklecircle-n1', 'legswing', 'legswing-1'];
+    for (const k of KEYS) {
+      const m: MobilityMove = MOBILITY_MOVES[k];
+      for (const n of [1, 2, 3] as const) {
+        const { srcs, exact } = mobilityImages(k, n);
+        if (!exact) continue;
+        const how = [m.easy.how, m.how, m.hard.how][n - 1]!.join(' ');
+        const files = srcs.map((s) => s.slice('/mobility/'.length, -'.jpg'.length));
+        if (/chaise/i.test(how))
+          for (const file of files) expect(CHAIR, `${k} ${n}`).toContain(file);
+        if (/appui/i.test(how) && !/sans appui/i.test(how))
+          for (const file of files) expect(SUPPORT, `${k} ${n}`).toContain(file);
+      }
+    }
+  });
+  it('tout niveau sans photo fidèle a son dessin, qui montre un geste propre à ce niveau', () => {
+    for (const k of KEYS) {
+      const m: MobilityMove = MOBILITY_MOVES[k];
+      const ends: string[] = [];
+      for (const n of [1, 2, 3] as const) {
+        const pose = mobilityPose(k, n);
+        expect(pose.views.length, `${k} ${n}`).toBeGreaterThan(0);
+        for (const v of pose.views) {
+          const [start, end] = v.frames;
+          expect(end, `${k} ${n} ${v.label}`).not.toEqual(start);
+          for (const d of [...end.body, ...end.props, ...end.loads])
+            expect(d, `${k} ${n}`).not.toMatch(/NaN|undefined/);
+        }
+        const how = [m.easy.how, m.how, m.hard.how][n - 1]!.join(' ');
+        // L'appui, la chaise, le mur… que la consigne demande sont dessinés.
+        if (
+          /chaise|appui|mur\b|\btable\b|coussin|serviette|marche\b/i.test(
+            how.replace(/sans appui/i, ''),
+          )
+        )
+          expect(pose.views[0]!.frames[1].props.length, `${k} ${n}`).toBeGreaterThan(0);
+        if (!mobilityImages(k, n).exact)
+          ends.push(JSON.stringify(pose.views.map((v) => v.frames[1])));
+      }
+      expect(new Set(ends).size, k).toBe(ends.length);
+    }
+  });
+  it('chaque image vient d’une source notée, et les Creative Commons sont créditées', () => {
+    const script = readFileSync('scripts/fetch-mobility-photos.mjs', 'utf8');
+    const names = (from: string, to: string) =>
+      [
+        ...script
+          .slice(script.indexOf(from), script.indexOf(to))
+          .matchAll(/^ {2}'?([\w-]+)'?: \[/gm),
+      ].map((x) => x[1]!);
+    const free = names('const MAP', 'const COMMONS');
+    const commons = names('const COMMONS', 'async function save');
+    for (const file of readdirSync('public/mobility'))
+      expect([...free, ...commons], file).toContain(file.replace(/(-1)?\.jpg$/, ''));
+    expect(MOBILITY_CREDITS.flatMap((c) => c.files).sort()).toEqual([...commons].sort());
+    for (const name of commons)
+      expect(creditOf(`/mobility/${name}.jpg`)?.author, name).toBeTruthy();
+    for (const c of MOBILITY_CREDITS) {
+      expect(c.url).toContain('commons.wikimedia.org/wiki/File:');
+      expect(c.licenseUrl).toContain('creativecommons.org/licenses/');
+    }
   });
   it('départ au niveau 2 pour les sportifs, 1 en douceur, qui s’arrête à 2', () => {
     expect(levelOf(undefined, 'sportif', 'calf')).toBe(2);

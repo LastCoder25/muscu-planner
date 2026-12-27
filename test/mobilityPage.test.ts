@@ -149,17 +149,56 @@ describe('Défi mobilité : l’écran', () => {
     expect(find('mob-history')!.textContent).toContain('★★★');
   });
 
-  it('en douceur, pas de niveau 3 ; un niveau sans photo fidèle n’en montre pas', async () => {
+  it('en douceur, pas de niveau 3 ; une photo d’une autre version le dit et se complète d’un dessin', async () => {
     const { tap, find } = await mount({ mobility: newChallenge('douceur', new Date(), 'bas') });
+    // Vignette : la photo d'une autre version est étiquetée ; sans photo, c'est le dessin.
+    expect(find('mob-move-ankle')!.textContent).toContain('Autre version');
+    expect(find('mob-move-anklecircle')!.textContent).not.toContain('Autre version');
+    expect(find('mob-move-seatedham')!.querySelector('img')).toBeNull();
+    expect(find('mob-move-seatedham')!.querySelector('svg')).not.toBeNull();
     await tap('mob-move-ankle');
     expect(find('mob-level-2')).not.toBeNull();
     expect(find('mob-level-3')).toBeNull();
-    // Niveau 1 : la photo montre un genou plus plié, on ne la met pas.
-    expect(find('mob-photos')).toBeNull();
-    await tap('mob-level-2');
-    expect(find('mob-photos')).not.toBeNull();
+    expect(find('mob-photos')!.querySelector('img')!.alt).toContain('autre version');
+    expect(find('mob-other')!.textContent).toContain(
+      'Image d’une autre version : suivez le texte.',
+    );
+    expect(find('mob-drawing')!.querySelectorAll('svg').length).toBe(2);
     await tap('mob-pain');
     await tap('mob-pain-next');
     expect(find('mob-up-ankle')).toBeNull();
+    await tap('mob-save');
+  });
+
+  it('une photo fidèle n’a ni mention ni dessin ; sans photo, le dessin est seul', async () => {
+    const { tap, find } = await mount({ mobility: newChallenge('douceur', new Date(), 'bas') });
+    await tap('mob-move-anklecircle');
+    expect(find('mob-photos')!.textContent).toContain('BruceBlaus, CC BY-SA 4.0');
+    expect(find('mob-other')).toBeNull();
+    expect(find('mob-drawing')).toBeNull();
+    await tap('mob-pain');
+    await tap('mob-pain-next');
+    await tap('mob-save');
+  });
+
+  it('un mouvement sans aucune photo : le dessin seul, sans mention d’autre version', async () => {
+    const { tap, find } = await mount({ mobility: newChallenge('douceur', new Date(), 'bas') });
+    await tap('mob-move-seatedham');
+    expect(find('mob-photos')).toBeNull();
+    expect(find('mob-other')).toBeNull();
+    expect(find('mob-drawing')).not.toBeNull();
+    await tap('mob-pain');
+    await tap('mob-pain-next');
+    await tap('mob-save');
+  });
+
+  it('les crédits des images sont à l’écran du défi et à sa création', async () => {
+    for (const preferences of [{}, { mobility: newChallenge('douceur', new Date()) }]) {
+      const { find } = await mount(preferences);
+      const credits = find('mob-credits')!;
+      expect(credits.textContent).toContain('Nobody60');
+      expect(credits.textContent).toContain('CC BY-SA 3.0');
+      expect(credits.querySelector('a[href*="creativecommons.org"]')).not.toBeNull();
+    }
   });
 });
