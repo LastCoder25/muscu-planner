@@ -1081,8 +1081,13 @@ export function recordDeparture(
 ): ExpeditionMap {
   const next = { ...map, departures: [...keptDepartures(map, now), at].slice(-200) };
   if (!attack) return next;
-  const kept = (map.attackTrips ?? []).filter((t) => t > now - DEPARTURE_WINDOW_MS);
+  const kept = keptAttackTrips(map, now);
   return { ...next, attackTrips: [...kept, at].slice(-200) };
+}
+
+/** 🩸 Les trajets d'attaque gardés : la même fenêtre que les départs. */
+function keptAttackTrips(map: Pick<ExpeditionMap, 'attackTrips'>, now: number): number[] {
+  return (map.attackTrips ?? []).filter((t) => t > now - DEPARTURE_WINDOW_MS);
 }
 
 /** ⚔️ Aller à ce lieu, c'est aller COMBATTRE (un trajet d'attaque, `attackTrips`) : lieu gardé,
@@ -3185,6 +3190,8 @@ export function advanceWorld(
     ...(ambushes.length ? { ambushes } : {}),
     // 🗺️ Les départs récents survivent (même règle : clé absente quand il n'y en a pas).
     ...(keptDepartures(map, now).length ? { departures: keptDepartures(map, now) } : {}),
+    // 🩸 Les trajets d'attaque aussi : sans eux, une troupe usée ne reprenait jamais de forces.
+    ...(keptAttackTrips(map, now).length ? { attackTrips: keptAttackTrips(map, now) } : {}),
     // 🏝️ Le mode archipel survit au tick (clé absente hors du mode).
     ...(map.archipel ? { archipel: map.archipel } : {}),
     // ⛵ Ce que la carte PORTE sans le gérer (traversée, îles rangées, citadelles mises de

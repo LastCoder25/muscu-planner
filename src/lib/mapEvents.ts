@@ -105,7 +105,7 @@ export function currentEvent(map: ExpeditionMap | null | undefined, now: number)
           {
             label: 'Envoyer des tonneaux',
             cost: 4,
-            gain: `Sa troupe −${Math.round(EVENT.feastWear * 100)} %`,
+            gain: `Sa troupe −${Math.round(EVENT.feastWear * 100)} % (elle se reforme au fil de tes attaques)`,
           },
           { label: 'Piller ses réserves', cost: 0, gain: '1 consommable au hasard' },
         ],
