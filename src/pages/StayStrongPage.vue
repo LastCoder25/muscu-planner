@@ -19,17 +19,30 @@
           {{ SAFETY }}<br /><b>{{ EMERGENCY }}</b>
         </p>
       </div>
-      <p>{{ WHY[0] }}</p>
       <ul class="rf-gains">
         <li v-for="g in GAINS" :key="g.label">
           <q-icon :name="g.icon" aria-hidden="true" />
           {{ g.label }}
         </li>
       </ul>
-      <p class="rf-note">
-        La marche et le jardin continuent. Vous pourrez revenir à l’application complète à tout
-        moment, sans rien perdre.
-      </p>
+      <button
+        class="rf-fold"
+        type="button"
+        data-test="rf-more"
+        :aria-expanded="moreOpen"
+        @click="moreOpen = !moreOpen"
+      >
+        <q-icon name="info" aria-hidden="true" />
+        <span>En savoir plus</span>
+        <q-icon :name="moreOpen ? 'expand_less' : 'expand_more'" aria-hidden="true" />
+      </button>
+      <section v-if="moreOpen" class="rf-card">
+        <p>{{ WHY[0] }}</p>
+        <p class="rf-note">
+          La marche et le jardin continuent. Vous pourrez revenir à l’application complète à tout
+          moment, sans rien perdre.
+        </p>
+      </section>
       <div class="rf-dock">
         <button
           class="rf-go"
@@ -211,12 +224,6 @@
             <q-icon name="info" aria-hidden="true" />
             <p>La dernière fois, c’était trop dur. Essayez plutôt : {{ current.easier }}</p>
           </div>
-          <p v-if="set === 1 && current.move.unit !== 'sec'" class="rf-note">
-            Une série : le mouvement 8 à 12 fois d’affilée.
-          </p>
-          <p v-else-if="current.move.unit === 'sec'" class="rf-note">
-            Il démarre seulement quand vous touchez, et il sonne à la fin.
-          </p>
           <p v-if="current.side" class="rf-note">
             {{
               current.move.unit === 'sec'
@@ -226,25 +233,51 @@
           </p>
         </div>
 
-        <button
-          v-if="set > 1"
-          class="rf-btn2"
-          type="button"
-          data-test="rf-again"
-          :aria-expanded="again"
-          @click="again = !again"
-        >
-          Revoir comment faire
-          <q-icon :name="again ? 'expand_less' : 'expand_more'" aria-hidden="true" />
-        </button>
-        <template v-if="set === 1 || again">
-          <StayStrongFigure :move-key="current.move.key" :place="place" :step="current.step" />
+        <template v-if="set === 1">
+          <StayStrongFigure
+            :move-key="current.move.key"
+            :place="place"
+            :step="current.step"
+            view="side"
+          />
           <div v-if="current.support" class="rf-card rf-info" data-test="rf-support">
             <q-icon name="chair" aria-hidden="true" />
             <p><b>Votre appui :</b> {{ current.support }}</p>
           </div>
           <p v-if="current.note" data-test="rf-note"><b>À cette étape :</b> {{ current.note }}</p>
-          <h2 class="rf-h">Comment faire</h2>
+        </template>
+        <button
+          class="rf-fold"
+          type="button"
+          data-test="rf-how-open"
+          :aria-expanded="how"
+          @click="how = !how"
+        >
+          <q-icon name="menu_book" aria-hidden="true" />
+          <span>Comment faire</span>
+          <q-icon :name="how ? 'expand_less' : 'expand_more'" aria-hidden="true" />
+        </button>
+        <template v-if="how">
+          <StayStrongFigure
+            :move-key="current.move.key"
+            :place="place"
+            :step="current.step"
+            :view="set === 1 ? 'front' : undefined"
+          />
+          <template v-if="set > 1">
+            <div v-if="current.support" class="rf-card rf-info" data-test="rf-support">
+              <q-icon name="chair" aria-hidden="true" />
+              <p><b>Votre appui :</b> {{ current.support }}</p>
+            </div>
+            <p v-if="current.note" data-test="rf-note"><b>À cette étape :</b> {{ current.note }}</p>
+          </template>
+          <p class="rf-note">
+            {{
+              current.move.unit === 'sec'
+                ? 'Le minuteur démarre seulement quand vous touchez, et il sonne à la fin.'
+                : 'Une série : le mouvement 8 à 12 fois d’affilée.'
+            }}
+          </p>
           <ol class="rf-how" data-test="rf-how">
             <li v-for="h in current.gesture.steps" :key="h">{{ h }}</li>
           </ol>
@@ -258,10 +291,6 @@
           </div>
         </template>
 
-        <p data-test="rf-works">
-          Ça fait travailler <b>{{ current.guide.muscles }}</b
-          >.
-        </p>
         <div class="rf-grid">
           <button
             class="rf-tile"
@@ -284,7 +313,13 @@
             <q-icon name="swap_horiz" aria-hidden="true" />Autres façons de le faire
           </button>
         </div>
-        <p v-if="moveWhy" class="rf-card" data-test="rf-why-text">{{ current.guide.goal }}</p>
+        <div v-if="moveWhy" class="rf-card" data-test="rf-why-text">
+          <p>{{ current.guide.goal }}</p>
+          <p data-test="rf-works">
+            Ça fait travailler <b>{{ current.guide.muscles }}</b
+            >.
+          </p>
+        </div>
         <div v-if="moveOther" class="rf-card" data-test="rf-other-text">
           <p><b>Vous pouvez aussi :</b></p>
           <ul class="rf-list">
@@ -333,7 +368,19 @@
         <h1 class="rf-title font-display">
           {{ rated.length ? 'Bravo, c’est fait !' : 'Séance arrêtée' }}
         </h1>
-        <ul v-if="rated.length" class="rf-recap">
+        <button
+          v-if="rated.length"
+          class="rf-fold"
+          type="button"
+          data-test="rf-done-list"
+          :aria-expanded="doneOpen"
+          @click="doneOpen = !doneOpen"
+        >
+          <q-icon name="check_circle" aria-hidden="true" />
+          <span>{{ rated.length }} {{ rated.length > 1 ? 'exercices faits' : 'exercice fait' }}</span>
+          <q-icon :name="doneOpen ? 'expand_less' : 'expand_more'" aria-hidden="true" />
+        </button>
+        <ul v-if="doneOpen && rated.length" class="rf-recap">
           <li v-for="r in rated" :key="r.move.key">
             <q-icon name="check_circle" aria-hidden="true" />
             {{ r.move.steps[place][r.step] }}
@@ -353,8 +400,8 @@
             <q-icon :name="o.up ? 'check' : 'trending_up'" aria-hidden="true" />
             {{ o.up ? 'Oui, la prochaine fois' : 'Oui, essayer' }}
           </button>
-          <p class="rf-note">Sans réponse, on reste comme ça.</p>
         </section>
+        <p v-if="offers.length" class="rf-note">Sans réponse, on reste comme ça.</p>
         <template v-if="rated.length">
           <p v-for="c in changes" :key="c.key + c.step">
             {{ c.text }} <b>{{ c.label }}</b>
@@ -437,7 +484,8 @@
       </section>
 
       <section class="rf-card rf-hero">
-        <div class="rf-next">
+        <!-- Séance déjà faite aujourd'hui : il ne reste que le repos à dire. -->
+        <div v-if="rest !== 'today'" class="rf-next">
           <div>
             <p class="rf-kicker">Votre séance du jour</p>
             <h2 class="rf-name font-display">{{ STAY_STRONG_SESSIONS[next].name }}</h2>
@@ -451,12 +499,12 @@
             />
           </div>
         </div>
-        <ul class="rf-pills">
+        <ul v-if="rest !== 'today'" class="rf-pills">
           <li>
             <q-icon name="fitness_center" aria-hidden="true" />
             {{ STAY_STRONG_SESSIONS[next].moves.length }} exercices
           </li>
-          <li><q-icon name="schedule" aria-hidden="true" />20 min environ</li>
+          <li><q-icon name="schedule" aria-hidden="true" />20 min</li>
         </ul>
         <p v-if="rest" class="rf-rest">
           <q-icon name="bedtime" aria-hidden="true" />
@@ -478,9 +526,9 @@
       </section>
 
       <!-- La consigne de sécurité et le 15 restent à portée de vue, sous la séance du jour. -->
-      <div class="rf-safety">
-        <q-icon name="health_and_safety" aria-hidden="true" />
+      <div class="rf-safety rf-wrap">
         <p>
+          <q-icon name="health_and_safety" aria-hidden="true" />
           {{ SAFETY }}<br /><b>{{ EMERGENCY }}</b>
         </p>
       </div>
@@ -517,10 +565,6 @@
           <q-icon :name="p.icon" aria-hidden="true" />{{ p.label }}
         </button>
       </div>
-      <p class="rf-note">
-        Mêmes mouvements. Maison : chaise, table, sacs. Jardin : banc, muret, seaux.
-      </p>
-
       <div class="rf-grid">
         <button
           class="rf-tile"
@@ -552,6 +596,9 @@
           </li>
         </ol>
         <p><b>Préparez :</b> {{ needs }}.</p>
+        <p class="rf-note">
+          Mêmes mouvements. Maison : chaise, table, sacs. Jardin : banc, muret, seaux.
+        </p>
         <p v-if="place === 'maison'" class="rf-note">{{ LOAD_TIP }}</p>
       </section>
       <section v-if="whyOpen" class="rf-card">
@@ -577,13 +624,18 @@
         </template>
       </section>
 
-      <section class="rf-card rf-info">
+      <button
+        class="rf-fold"
+        type="button"
+        data-test="rf-tip"
+        :aria-expanded="tipOpen"
+        @click="tipOpen = !tipOpen"
+      >
         <q-icon name="tips_and_updates" aria-hidden="true" />
-        <div>
-          <h2 class="rf-h">Le rappel du jour</h2>
-          <p>{{ tip }}</p>
-        </div>
-      </section>
+        <span>Le rappel du jour</span>
+        <q-icon :name="tipOpen ? 'expand_less' : 'expand_more'" aria-hidden="true" />
+      </button>
+      <p v-if="tipOpen" class="rf-card">{{ tip }}</p>
 
       <button class="rf-link" type="button" data-test="rf-off" @click="goLeave">
         Revenir à l’application complète
@@ -700,8 +752,11 @@ const total = computed(() => doneLogs(logs.value).length);
 const weeks = computed(() => weeksWon(logs.value));
 /** Ce qu'on vient d'entraîner, affiché jusqu'à la séance suivante. */
 const bravo = ref<string[] | null>(null);
-/** « Revoir comment faire » : replié dès la deuxième série. */
-const again = ref(false);
+// Tout ce qui se lit à la demande est replié au départ.
+const how = ref(false);
+const tipOpen = ref(false);
+const doneOpen = ref(false);
+const moreOpen = ref(false);
 /** On s'arrête au milieu d'un mouvement : on demande le ressenti, puis on termine. */
 let stopping = false;
 const needs = computed(() =>
@@ -817,9 +872,14 @@ watch(
   () => {
     moveWhy.value = false;
     moveOther.value = false;
-    again.value = false;
   },
 );
+watch([() => current.value?.move.key, set], () => {
+  how.value = false;
+});
+watch(run, () => {
+  doneOpen.value = false;
+});
 
 onMounted(async () => {
   try {
@@ -1144,6 +1204,30 @@ async function saveRun() {
   display: flex;
   gap: 10px;
 }
+.rf-fold {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 14px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  span {
+    flex: 1;
+  }
+  .q-icon:first-child {
+    color: var(--accent);
+  }
+}
 .rf-go,
 .rf-btn2,
 .rf-link {
@@ -1267,6 +1351,11 @@ async function saveRun() {
       color: var(--d4);
     }
   }
+}
+.rf-wrap p .q-icon {
+  float: left;
+  margin: 0 8px 0 0;
+  color: var(--d3);
 }
 /* L'icône flotte : le texte prend toute la largeur dessous, et le bouton reste à l'écran. */
 .rf-joint {
@@ -1476,7 +1565,7 @@ async function saveRun() {
 }
 .rf-page .q-icon.rf-trophy {
   align-self: center;
-  font-size: 64px;
+  font-size: 48px;
 }
 .rf-wins {
   display: grid;
@@ -1500,7 +1589,7 @@ async function saveRun() {
 .rf-gains {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
   padding: 0;
   list-style: none;
   font-weight: 700;
@@ -1508,11 +1597,7 @@ async function saveRun() {
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 64px;
-    padding: 10px 14px;
-    border: 2px solid var(--line);
-    border-radius: 18px;
-    background: var(--surface);
+    min-height: 36px;
   }
   .q-icon {
     color: var(--accent);

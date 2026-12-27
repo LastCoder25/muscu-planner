@@ -101,6 +101,27 @@ describe('Rester fort : l’écran', () => {
     expect(after(safety, page.host.querySelector('[data-test="rf-week"]')!)).toBe(true);
     page.close();
   });
+  it('le mode d’emploi est replié, s’ouvre au toucher et se referme ensuite', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'Date', 'setInterval', 'clearInterval'] });
+    localStorage.clear();
+    const page = await open();
+    const q = (id: string) => page.host.querySelector(`[data-test="${id}"]`);
+    await page.tap('rf-start');
+    expect(q('rf-how')).toBeNull();
+    await page.tap('rf-how-open');
+    expect(q('rf-how')).not.toBeNull();
+    await page.tap('rf-skip');
+    expect(q('rf-how')).toBeNull();
+    page.close();
+    vi.useRealTimers();
+  });
+  it('le 15 se lit à l’accueil sans rien ouvrir', async () => {
+    localStorage.clear();
+    const page = await open();
+    expect(page.host.querySelector('.rf-safety')!.textContent).toContain('appelez le 15');
+    expect(page.host.querySelectorAll('[aria-expanded="true"]')).toHaveLength(0);
+    page.close();
+  });
   it('au repos, l’anneau montre ce qu’il reste', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'Date', 'setInterval', 'clearInterval'] });
     localStorage.clear();
@@ -123,10 +144,10 @@ describe('Rester fort : l’écran', () => {
     await page.tap('rf-start');
     for (let i = 0; i < 4; i++) await page.tap('rf-skip');
     await page.tap('rf-timer');
-    expect(q('rf-how')).toBeNull();
+    expect(q('rf-move')).toBeNull();
     expect(q('rf-done')!.className).toContain('rf-btn2');
     await page.tap('rf-timer-back');
-    expect(q('rf-how')).not.toBeNull();
+    expect(q('rf-move')).not.toBeNull();
     await page.tap('rf-timer');
     vi.advanceTimersByTime(100_000);
     await nextTick();
@@ -134,7 +155,7 @@ describe('Rester fort : l’écran', () => {
     expect(q('rf-done')!.className).toContain('rf-go');
     // Fini, on peut encore sortir sans compter la série.
     await page.tap('rf-timer-back');
-    expect(q('rf-how')).not.toBeNull();
+    expect(q('rf-move')).not.toBeNull();
     await page.tap('rf-timer');
     vi.advanceTimersByTime(100_000);
     await nextTick();
