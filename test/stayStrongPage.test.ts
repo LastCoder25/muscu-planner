@@ -1079,6 +1079,8 @@ describe('Rester fort : envois lents ou sans réponse', () => {
     for (const [id, l] of rows) kept.set(id, l);
     await again.tap('rf-forget');
     await again.tap('rf-forget-yes');
+    // Envoi, refus, mise à jour, relecture : plus de tours qu’un toucher n’en attend.
+    for (let i = 0; i < 6; i++) await nextTick();
     expect([...kept.keys()]).toEqual([...rows.keys()]);
     expect(localStorage.getItem(RESUME_PREFIX + 'u')).toBeNull();
     again.close();
@@ -1135,6 +1137,25 @@ describe('Rester fort : envois lents ou sans réponse', () => {
     await page.tap('rf-how-open');
     expect(page.host.querySelectorAll('[data-test="rf-legend"]')).toHaveLength(1);
     expect(page.host.querySelectorAll('[data-test="rf-figure"]')).toHaveLength(1);
+    page.close();
+    done();
+  });
+
+  it('envoi qui ne répond jamais : au bout de 15 s les boutons reviennent', async () => {
+    clock();
+    vi.useFakeTimers({ toFake: [...FAKE, 'setTimeout', 'clearTimeout'] });
+    const page = await open();
+    (useLogsStore() as unknown as Store).insert = () => new Promise<void>(() => {});
+    await page.tap('rf-start');
+    await page.tap('rf-pain');
+    await page.tap('rf-pain-next');
+    await page.tap('rf-stop');
+    await page.tap('rf-drop');
+    expect((page.q('rf-continue') as HTMLButtonElement).disabled).toBe(true);
+    await vi.advanceTimersByTimeAsync(15_000);
+    await nextTick();
+    expect((page.q('rf-continue') as HTMLButtonElement).disabled).toBe(false);
+    expect(page.host.textContent).toContain('La douleur n’est pas enregistrée');
     page.close();
     done();
   });

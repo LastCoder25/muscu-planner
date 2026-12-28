@@ -1088,6 +1088,15 @@ async function sendLog(userId: string, log: SessionLog) {
 /** On perd la séance, pas la douleur notée : elle part, sous SON identifiant, avant que la
  *  séance soit effacée. `remember` garde cet identifiant avant l'envoi : une réponse perdue se
  *  rattrape au même endroit. */
+/** Un envoi sans réponse ne doit pas bloquer l'écran : au bout de ce délai, on rend la main.
+ *  S'il aboutit quand même plus tard, le réessai retombe sur le même identifiant. */
+const SEND_TIMEOUT_MS = 15_000;
+function within<T>(sent: Promise<T>): Promise<T> {
+  return new Promise<T>((ok, ko) => {
+    const late = setTimeout(() => ko(new Error('sans réponse')), SEND_TIMEOUT_MS);
+    sent.then(ok, ko).finally(() => clearTimeout(late));
+  });
+}
 async function keepPain(r: SavedRun | Run, end: Date, remember: () => void): Promise<boolean> {
   const pains = painOnly(r.results);
   if (!pains.length && !r.painId) return true;
@@ -1095,11 +1104,11 @@ async function keepPain(r: SavedRun | Run, end: Date, remember: () => void): Pro
   if (!userId) return false;
   saving.value = true;
   error.value = '';
-  try {
+  const send = async () => {
     // Plus aucune douleur (annulée après un premier essai) : rien n'en reste.
     if (!pains.length) {
       await logsStore.remove(r.painId!);
-      return true;
+      return;
     }
     r.painId ??= crypto.randomUUID();
     remember();
@@ -1112,6 +1121,9 @@ async function keepPain(r: SavedRun | Run, end: Date, remember: () => void): Pro
       await logsStore.update(userId, log);
       await logsStore.fetchAll(true);
     }
+  };
+  try {
+    await within(send());
     return true;
   } catch {
     error.value = 'La douleur n’est pas enregistrée. Vérifiez la connexion, puis réessayez.';
@@ -1528,7 +1540,8 @@ async function saveRun() {
     const log = buildLog(r.session, r.results, logs.value, r.start, end, place.value, r.id);
     await sendLog(userId, log);
     // La séance porte la douleur : le bilan « douleur seule » d'un essai d'arrêt ferait double.
-    if (r.painId) await logsStore.remove(r.painId);
+    // Sans attendre : la séance est écrite, et un bilan resté là ne compte nulle part.
+    if (r.painId) void logsStore.remove(r.painId).catch(() => {});
     bravo.value = log.exercises.length
       ? [...new Set(rated.value.map((x) => STAY_STRONG_GUIDE[x.move.key]!.gain))]
       : null;
