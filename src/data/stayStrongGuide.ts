@@ -156,9 +156,9 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
   stepup: {
     soft: {
       maison:
-        'Assis sur une chaise stable, tendez doucement une jambe devant vous, tenez 2 secondes, reposez. Puis l’autre.',
+        'Assis sur une chaise stable, levez le pied de quelques centimètres seulement, sans tendre le genou à fond, tenez 2 secondes, reposez. Puis l’autre.',
       jardin:
-        'Assis sur un banc, tendez doucement une jambe devant vous, tenez 2 secondes, reposez. Puis l’autre.',
+        'Assis sur un banc, levez le pied de quelques centimètres seulement, sans tendre le genou à fond, tenez 2 secondes, reposez. Puis l’autre.',
     },
     gain: 'Des jambes solides',
     muscles: 'vos cuisses et vos fesses, une jambe à la fois',
@@ -412,8 +412,10 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
   },
   calf: {
     soft: {
-      maison: 'Assis, pieds à plat : levez seulement les talons, les pointes restent au sol.',
-      jardin: 'Assis, pieds à plat : levez seulement les talons, les pointes restent au sol.',
+      maison:
+        'Assis sur une chaise stable, pieds à plat : levez seulement les talons, les pointes restent au sol.',
+      jardin:
+        'Assis sur un banc stable, pieds à plat : levez seulement les talons, les pointes restent au sol.',
     },
     gain: 'Des chevilles toniques',
     muscles: 'vos mollets et vos chevilles',

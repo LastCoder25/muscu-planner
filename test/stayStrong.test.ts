@@ -1,8 +1,10 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useLogsStore } from '@/stores/logs';
+import { useAuthStore } from '@/stores/auth';
 import { supabase } from '@/lib/supabase';
-import { retentionLines } from '@/lib/privacy';
+import { DATA_ITEMS, retentionLines } from '@/lib/privacy';
 import {
   buildLog,
   dose,
@@ -29,7 +31,7 @@ import { STAY_STRONG_SESSIONS, needsFor, type SessionKey } from '@/data/stayStro
 import { birthYearError } from '@/lib/profileForm';
 import { STAY_STRONG_GUIDE, gestureFor, supportFor } from '@/data/stayStrongGuide';
 import { stayStrongPose } from '@/data/stayStrongPoses';
-import { isPastRun, packRun, unpackRun } from '@/lib/stayStrongResume';
+import { isPastRun, packRun, purgeResume, unpackRun } from '@/lib/stayStrongResume';
 import { emptyProfileForm, formToProfile } from '@/lib/profileForm';
 import type { Profile, SessionLog } from '@/lib/types';
 import { existsSync } from 'node:fs';
@@ -482,5 +484,77 @@ describe('Rester fort : la veille, côté données', () => {
     expect(sent[0]).toMatchObject({ performed_at: log.ended_at, user_id: 'moi' });
     expect(eqs).toContainEqual(['user_id', 'moi']);
     from.mockRestore();
+  });
+});
+
+describe('Rester fort : version douce et purge', () => {
+  const at = (day: number) => new Date(2026, 11, day, 12);
+  const one = (day: number, soft: boolean) =>
+    buildLog('A', [{ move: squat, step: 0, feel: 'facile', soft }], [], at(day), at(day));
+
+  it('un passage doux ne compte ni pour « plus dur » ni pour la 3ᵉ série', () => {
+    const easy = { move: squat, step: 0, feel: 'facile' as const };
+    expect(upOffers([easy], [one(10, false)])).toHaveLength(1);
+    expect(upOffers([easy], [one(10, false), one(12, true)])).toHaveLength(0);
+    expect(upOffers([{ ...easy, soft: true }], [one(10, false)])).toHaveLength(0);
+    expect(dose(squat, [one(10, false), one(12, true)]).sets).toBe(2);
+    expect(dose(squat, [one(10, false), one(12, false)]).sets).toBe(3);
+  });
+
+  it('au démarrage, tout ce qui n’est plus proposé quitte le téléphone', () => {
+    const saved = (start: Date) =>
+      packRun({
+        session: 'A',
+        index: 1,
+        set: 1,
+        results: [{ move: squat, step: 0, pain: true }],
+        start,
+        id: 'x',
+      });
+    localStorage.clear();
+    localStorage.setItem('rf:run:vieux', saved(at(20)));
+    localStorage.setItem('rf:run:hier', saved(at(26)));
+    localStorage.setItem('rf:run:casse', '{');
+    localStorage.setItem('autre', '1');
+    purgeResume(at(27));
+    expect(Object.keys(localStorage).sort()).toEqual(['autre', 'rf:run:hier']);
+  });
+
+  it('les versions douces limitent le geste et précisent le siège', () => {
+    for (const place of ['maison', 'jardin'] as const) {
+      expect(STAY_STRONG_GUIDE.calf!.soft![place]).toMatch(/stable/);
+      expect(STAY_STRONG_GUIDE.stepup!.soft![place]).toMatch(/quelques centimètres/);
+    }
+  });
+
+  it('Confidentialité dit que la version douce choisie est gardée', () => {
+    expect(DATA_ITEMS.map((d) => d.what).join()).toContain('version douce');
+  });
+
+  it('un bilan ne se supprime que chez soi', async () => {
+    setActivePinia(createPinia());
+    (useAuthStore() as unknown as { user: unknown }).user = { id: 'moi' };
+    const eqs: string[][] = [];
+    const chain = {
+      eq: (k: string, v: string) => (eqs.push([k, v]), chain),
+      then: (ok: (r: { error: null }) => void) => ok({ error: null }),
+    };
+    const from = vi.spyOn(supabase, 'from').mockReturnValue({ delete: () => chain } as never);
+    await useLogsStore().remove('b');
+    expect(eqs).toEqual([
+      ['id', 'b'],
+      ['user_id', 'moi'],
+    ]);
+    from.mockRestore();
+  });
+});
+
+describe('Rester fort : démarrage de l’app', () => {
+  it('la purge passe avec l’ouverture de la session, sans ouvrir l’écran', async () => {
+    setActivePinia(createPinia());
+    localStorage.clear();
+    localStorage.setItem('rf:run:vieux', '{');
+    await useAuthStore().init();
+    expect(localStorage.getItem('rf:run:vieux')).toBeNull();
   });
 });

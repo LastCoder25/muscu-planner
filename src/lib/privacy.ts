@@ -69,9 +69,10 @@ export const DATA_ITEMS: readonly DataItem[] = [
     basis: 'Exécution du service',
   },
   {
-    what: '« Rester fort » : une douleur signalée sur un exercice',
-    why: 'Vous la rappeler la fois suivante et proposer plus doux (donnée de santé, facultative)',
-    basis: 'Consentement explicite — « Passer sans le noter » ne garde rien',
+    what: '« Rester fort » : une douleur signalée, ou la version douce choisie, sur un exercice',
+    why: 'Vous rappeler la douleur, proposer plus doux et ne pas durcir l’exercice (donnée de santé, facultative)',
+    basis:
+      'Consentement explicite — sans ces boutons, ou avec « Passer sans le noter », rien n’est gardé',
   },
   {
     what: 'Suivi corporel : poids, sommeil, mensurations',

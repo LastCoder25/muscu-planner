@@ -61,9 +61,11 @@
       <!-- Arrêter : « Continuer » est le gros bouton, rien ne se perd par erreur. -->
       <template v-if="phase === 'stop'">
         <h1 class="rf-title font-display">Arrêter la séance ?</h1>
-        <button class="rf-go" type="button" @click="toWork">Continuer la séance</button>
+        <button class="rf-go" type="button" data-test="rf-continue" @click="keepGoing">
+          Continuer la séance
+        </button>
         <button
-          v-if="run.results.length || set > 1"
+          v-if="run.results.length || setsDone() > 0"
           class="rf-btn2"
           type="button"
           data-test="rf-stop-save"
@@ -71,7 +73,9 @@
         >
           Arrêter et garder ce que j’ai fait
         </button>
-        <button class="rf-btn2" type="button" @click="drop">Arrêter sans enregistrer</button>
+        <button class="rf-btn2" type="button" data-test="rf-drop" @click="drop">
+          Arrêter sans enregistrer
+        </button>
       </template>
 
       <template v-else-if="current && phase === 'pain'">
@@ -116,14 +120,14 @@
           <q-icon :name="f.icon" aria-hidden="true" />
           <span>
             <b class="font-display">{{ f.label }}</b>
-            {{ f.help }}
+            {{ run.soft && f.id === 'facile' ? SOFT_EASY : f.help }}
           </span>
         </button>
         <button
           class="rf-link"
           type="button"
           data-test="rf-back"
-          @click="run.past ? leavePast() : toWork()"
+          @click="run.past ? leaveRun() : toWork()"
         >
           {{ run.past ? 'Revenir à l’accueil' : 'Revenir à l’exercice' }}
         </button>
@@ -151,7 +155,7 @@
             <p class="rf-kicker">Ensuite : série {{ set }} sur {{ current.sets }}</p>
             <h2 class="rf-h">{{ current.label }}</h2>
           </div>
-          <div class="rf-thumb">
+          <div v-if="!run.soft" class="rf-thumb">
             <StayStrongFigure
               :move-key="current.move.key"
               :place="place"
@@ -227,10 +231,10 @@
             <div class="rf-pair rf-even">
               <button
                 class="rf-btn2"
-                :class="{ chosen: softOpen }"
+                :class="{ chosen: softOpen || run.soft }"
                 type="button"
                 data-test="rf-soft"
-                :aria-expanded="softOpen"
+                :aria-expanded="softOpen || !!run.soft"
                 @click="softOpen = !softOpen"
               >
                 Version douce
@@ -239,7 +243,20 @@
                 Passer celui-ci
               </button>
             </div>
-            <p v-if="softOpen" data-test="rf-soft-text">{{ current.soft }}</p>
+            <template v-if="softOpen || run.soft">
+              <p data-test="rf-soft-text">{{ current.soft }}</p>
+              <button
+                class="rf-btn2"
+                :class="{ chosen: run.soft }"
+                type="button"
+                data-test="rf-soft-pick"
+                :aria-pressed="!!run.soft"
+                @click="pickSoft"
+              >
+                <q-icon v-if="run.soft" name="check" aria-hidden="true" />
+                Je fais la version douce
+              </button>
+            </template>
           </div>
           <div v-if="noted" class="rf-safety rf-red rf-note-box" data-test="rf-noted">
             <p><b>Douleur notée</b> pour cet exercice.</p>
@@ -250,8 +267,14 @@
           <div v-else-if="current.hurt" class="rf-safety rf-red rf-note-box" data-test="rf-hurt">
             <p>
               La dernière fois, vous avez eu mal sur cet exercice. Vous pouvez le passer.
+              <!-- Sur la hanche ou le genou, la version douce est dans l'alerte : pas deux
+                   fois le même texte. -->
               <template v-if="current.hurtAtFirst">
-                Ou essayez : {{ current.soft ?? current.easier }}
+                {{
+                  current.move.joint
+                    ? 'La version douce est proposée plus haut.'
+                    : `Ou essayez : ${current.easier}`
+                }}
               </template>
             </p>
             <button
@@ -264,7 +287,7 @@
               C’était une erreur
             </button>
           </div>
-          <div v-else-if="current.hard" class="rf-safety" data-test="rf-hard">
+          <div v-else-if="current.hard && !run.soft" class="rf-safety" data-test="rf-hard">
             <q-icon name="info" aria-hidden="true" />
             <p>La dernière fois, c’était trop dur. Essayez plutôt : {{ current.easier }}</p>
           </div>
@@ -279,7 +302,8 @@
           </p>
         </div>
 
-        <template v-if="set === 1">
+        <!-- Version douce choisie : ni le dessin, ni l'appui, ni les étapes de l'autre geste. -->
+        <template v-if="set === 1 && !run.soft">
           <StayStrongFigure
             :move-key="current.move.key"
             :place="place"
@@ -301,6 +325,7 @@
           </div>
         </div>
         <button
+          v-if="!run.soft"
           class="rf-fold"
           type="button"
           data-test="rf-how-open"
@@ -314,7 +339,7 @@
           <span>Comment faire</span>
           <q-icon :name="how ? 'expand_less' : 'expand_more'" aria-hidden="true" />
         </button>
-        <template v-if="how">
+        <template v-if="how && !run.soft">
           <StayStrongFigure
             :move-key="current.move.key"
             :place="place"
@@ -827,6 +852,8 @@ const FEELS: { id: Feel; label: string; help: string; icon: string }[] = [
     icon: 'sentiment_dissatisfied',
   },
 ];
+/** En version douce, « Facile » ne fait rien monter. */
+const SOFT_EASY = 'J’aurais pu en faire beaucoup plus.';
 const GAINS = [
   { icon: 'fitness_center', label: 'Des muscles et des os entretenus' },
   { icon: 'hiking', label: 'Plus d’aisance pour marcher et jardiner' },
@@ -890,7 +917,7 @@ const changes = computed(() =>
         text: `${name} : la prochaine fois, ${c.easy ? 'au plus doux' : 'plus doux'} :`,
         // Après une douleur, sur la hanche ou le genou : la version douce, comme dans l'alerte.
         label: c.easy
-          ? ((r.pain ? STAY_STRONG_GUIDE[r.move.key]!.soft?.[place.value] : undefined) ??
+          ? ((r.pain || r.soft ? STAY_STRONG_GUIDE[r.move.key]!.soft?.[place.value] : undefined) ??
             gesture.easier ??
             STAY_STRONG_GUIDE[r.move.key]!.easier)
           : r.move.steps[place.value][c.step]!,
@@ -913,6 +940,9 @@ interface Run {
   /** Séance de la veille : on ne fait plus qu'enregistrer, à la date d'alors. */
   past?: boolean;
   last?: Date;
+  full?: boolean;
+  soft?: boolean;
+  frozen?: SavedRun['frozen'];
 }
 const run = ref<Run | null>(null);
 
@@ -920,8 +950,10 @@ const current = computed(() => {
   const r = run.value;
   const move = r?.moves[r.index];
   if (!move) return null;
-  const step = stepFor(logs.value, move.key);
-  const d = dose(move, logs.value);
+  // Douleur effacée en cours d'exercice : on ne le change pas sous les yeux.
+  const frozen = r.frozen?.key === move.key ? r.frozen : null;
+  const step = frozen?.step ?? stepFor(logs.value, move.key);
+  const d = frozen ?? dose(move, logs.value);
   const label = move.steps[place.value][step]!;
   const gesture = gestureFor(move.key, place.value, step);
   const guide = STAY_STRONG_GUIDE[move.key]!;
@@ -933,15 +965,16 @@ const current = computed(() => {
     hurt: !!last?.pain,
     hurtAtFirst: !!last?.pain && last.step === 0,
     soft: guide.soft?.[place.value],
-    hands: move.key === 'carry' && bothSides(move, label),
+    hands: !r.soft && move.key === 'carry' && bothSides(move, label),
     hard: !last?.pain && last?.feel === 'dur',
     easier: gesture.easier ?? guide.easier,
     support: supportFor(move.key, place.value, step),
     note: guide.notes?.[`${place.value}-${step}`],
     amount: move.unit === 'sec' ? '30' : '8 à 12',
     unit: move.unit === 'sec' ? 'secondes' : 'mouvements',
-    sets: d.sets,
-    side: bothSides(move, label),
+    // En version douce, pas de 3ᵉ série (sans jamais afficher « 3 sur 2 »).
+    sets: r.soft ? Math.max(set.value, Math.min(2, d.sets)) : d.sets,
+    side: !r.soft && bothSides(move, label),
     guide,
     gesture,
     others: STAY_STRONG_GUIDE[move.key]!.others[place.value][step]!,
@@ -960,14 +993,24 @@ function reread() {
   if (!saved.value) localStorage.removeItem(resumeKey());
 }
 reread();
+function persist() {
+  const r = run.value;
+  if (!r) return;
+  const last = r.past ? r.last : new Date();
+  localStorage.setItem(resumeKey(), packRun({ ...r, set: set.value, last }));
+}
 watch(
-  [run, set, () => run.value?.index, () => run.value?.results.length],
-  () => {
-    const r = run.value;
-    if (!r) return;
-    const last = r.past ? r.last : new Date();
-    localStorage.setItem(resumeKey(), packRun({ ...r, set: set.value, last }));
-  },
+  [
+    run,
+    set,
+    () => run.value?.index,
+    () => run.value?.results.length,
+    () => run.value?.full,
+    () => run.value?.soft,
+    () => run.value?.frozen,
+    () => run.value?.results.map((r) => !!r.up).join(),
+  ],
+  persist,
   { deep: false },
 );
 function forget() {
@@ -1002,13 +1045,15 @@ async function resume() {
   run.value = { ...s, moves: STAY_STRONG_SESSIONS[s.session].moves, past };
   // La veille : on va droit à ce qu'il faut pour enregistrer.
   if (past) await finishEarly();
-  else await show('work');
+  else await show(s.full ? 'rate' : 'work');
 }
-/** Quitter l'enregistrement d'hier sans rien perdre : la proposition revient à l'accueil. */
-async function leavePast() {
+/** Revenir à l'accueil sans rien perdre : la séance y est proposée. */
+async function leaveRun() {
+  persist();
   stopping = false;
   run.value = null;
   set.value = 1;
+  phase.value = 'work';
   reread();
   await toTop();
 }
@@ -1049,9 +1094,12 @@ function onPop() {
   const r = run.value;
   if (!r) return;
   armed = false;
-  if (r.past) return void leavePast();
+  // Envoi en cours : on ne quitte pas au milieu.
+  if (saving.value) return arm();
+  // Récapitulatif (ou séance d'hier) : rien à arrêter, on rentre en gardant la séance.
+  if (r.past || !current.value) return void leaveRun();
   arm();
-  if (current.value) void goStop();
+  void goStop();
 }
 watch(
   () => !!run.value,
@@ -1067,6 +1115,8 @@ watch(
     moveWhy.value = false;
     moveOther.value = false;
     softOpen.value = false;
+    const r = run.value;
+    if (r?.frozen && r.frozen.key !== current.value?.move.key) delete r.frozen;
   },
 );
 watch([() => current.value?.move.key, set], () => {
@@ -1145,8 +1195,11 @@ function unnote() {
 /** « C'était une erreur » : la note d'une séance passée est effacée. */
 async function forgetHurt() {
   const userId = auth.user?.id;
-  const found = current.value && forgetPain(logs.value, current.value.move.key);
-  if (!userId || !found) return;
+  const r = run.value;
+  const c = current.value;
+  const found = c && forgetPain(logs.value, c.move.key);
+  if (!userId || !r || !c || !found) return;
+  r.frozen = { key: c.move.key, step: c.step, sets: c.sets };
   saving.value = true;
   try {
     if (found.empty) await logsStore.remove(found.log.id);
@@ -1209,7 +1262,22 @@ async function show(to: typeof phase.value) {
   phase.value = to;
   await toTop();
 }
-const goStop = () => show('stop');
+/** L'écran d'où l'on vient, pour que « Continuer » y ramène. */
+let beforeStop: typeof phase.value = 'work';
+function goStop() {
+  if (phase.value !== 'stop') beforeStop = phase.value;
+  return show('stop');
+}
+function keepGoing() {
+  stopping = false;
+  return beforeStop === 'rate' && run.value?.full ? show('rate') : toWork();
+}
+/** Séries vraiment faites sur l'exercice en cours. */
+const setsDone = () => (run.value?.full ? set.value : set.value - 1);
+function pickSoft() {
+  const r = run.value;
+  if (r) r.soft = !r.soft;
+}
 const goPain = () => show('pain');
 /** La douleur est retenue, avec ou sans série faite. */
 async function passPain() {
@@ -1217,12 +1285,13 @@ async function passPain() {
   const c = current.value;
   if (!r || !c) return;
   r.results = r.results.filter((x) => x.move.key !== c.move.key);
-  r.results.push({ move: c.move, step: c.step, pain: true });
+  r.results.push({ move: c.move, step: c.step, pain: true, ...(r.soft ? { soft: true } : {}) });
   await answer(null);
 }
 function toWork() {
   // Revenir à l'exercice annule « Enregistrer et arrêter ».
   stopping = false;
+  if (run.value) run.value.full = false;
   return show('work');
 }
 async function stay() {
@@ -1236,7 +1305,10 @@ async function goLeave() {
 async function setDone() {
   const c = current.value;
   if (!c) return;
-  if (set.value >= c.sets) return show('rate');
+  if (set.value >= c.sets) {
+    run.value!.full = true;
+    return show('rate');
+  }
   set.value++;
   await show('rest');
   runTimer([{ label: 'Repos', sec: 60 }]);
@@ -1255,8 +1327,12 @@ async function answer(feel: Feel | null, forget = false) {
       step: c.step,
       feel,
       ...(pain ? { pain: true } : {}),
-      ...(stopping ? { sets: set.value - 1 } : {}),
+      ...(r.soft ? { soft: true } : {}),
+      // Toujours écrit : la dose peut changer d'ici l'enregistrement.
+      sets: stopping ? setsDone() : set.value,
     });
+  r.full = false;
+  r.soft = false;
   r.index = stopping ? r.moves.length : r.index + 1;
   stopping = false;
   set.value = 1;
@@ -1268,16 +1344,20 @@ async function back() {
   r.index--;
   // Refaire un exercice oublie son ressenti, jamais une douleur.
   const key = r.moves[r.index]!.key;
-  r.results = r.results.flatMap((x) =>
-    x.move.key !== key ? [x] : x.pain ? [{ move: x.move, step: x.step, pain: true }] : [],
-  );
+  r.full = false;
+  r.soft = !!r.results.find((x) => x.move.key === key)?.soft;
+  r.results = r.results.flatMap((x) => {
+    if (x.move.key !== key) return [x];
+    if (!x.pain) return [];
+    return [{ move: x.move, step: x.step, pain: true, ...(x.soft ? { soft: true } : {}) }];
+  });
   set.value = 1;
   await show('work');
 }
 async function finishEarly() {
   if (!run.value) return;
   // Des séries faites sur le mouvement en cours : elles comptent, il faut juste le ressenti.
-  if (set.value > 1) {
+  if (setsDone() > 0) {
     stopping = true;
     await show('rate');
     return;

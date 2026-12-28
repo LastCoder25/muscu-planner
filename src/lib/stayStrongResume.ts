@@ -22,6 +22,12 @@ export interface SavedRun {
   id: string;
   /** Dernier geste : c'est l'heure de fin d'une séance enregistrée le lendemain. */
   last?: Date;
+  /** La dernière série de l'exercice en cours est faite, il reste le ressenti. */
+  full?: boolean;
+  /** Version douce choisie pour l'exercice en cours. */
+  soft?: boolean;
+  /** Étape et séries gardées jusqu'à l'exercice suivant (douleur effacée en cours de route). */
+  frozen?: { key: string; step: number; sets: number };
 }
 
 export function packRun(run: SavedRun): string {
@@ -31,6 +37,14 @@ export function packRun(run: SavedRun): string {
     last: run.last?.toISOString(),
     results: run.results.map((r) => ({ ...r, move: r.move.key })),
   });
+}
+
+/** Au démarrage de l'app : ce qui n'est plus proposé (périmé, illisible) quitte le téléphone,
+ *  même si l'écran « Rester fort » n'est pas ouvert (il peut noter une douleur). */
+export function purgeResume(now: Date) {
+  for (const k of Object.keys(localStorage))
+    if (k.startsWith(RESUME_PREFIX) && !unpackRun(localStorage.getItem(k), now))
+      localStorage.removeItem(k);
 }
 
 /** Commencée un jour précédent : elle ne se reprend plus, elle s'enregistre. */
@@ -71,6 +85,9 @@ export function unpackRun(raw: string | null, now: Date): SavedRun | null {
       start,
       id: o.id,
       ...(last && !Number.isNaN(last.getTime()) ? { last } : {}),
+      ...(o.full === true ? { full: true } : {}),
+      ...(o.soft === true ? { soft: true } : {}),
+      ...(o.frozen ? { frozen: o.frozen } : {}),
     };
   } catch {
     return null;

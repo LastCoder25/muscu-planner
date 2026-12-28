@@ -18,7 +18,8 @@
       <div class="scroll">
         <!-- Récap -->
         <div class="recap">
-          <div class="recap-item">
+          <!-- Sans charge (poids du corps), « 0 kg » ne dit rien. -->
+          <div v-if="totalVolume" class="recap-item">
             <span class="rv font-display">{{ totalVolume }}</span
             ><span class="rl">kg volume</span>
             <span v-if="recapDelta" class="rd" :class="recapDelta.volume.tone">{{
@@ -542,7 +543,8 @@ onMounted(async () => {
 }
 .recap {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .recap-item {

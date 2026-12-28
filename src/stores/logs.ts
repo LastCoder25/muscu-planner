@@ -3,6 +3,7 @@ import { defineStore, acceptHMRUpdate } from 'pinia';
 import { ref } from 'vue';
 import type { SessionLog } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
+import { useAuthStore } from '@/stores/auth';
 
 export interface LogRow {
   id: string;
@@ -111,7 +112,13 @@ export const useLogsStore = defineStore('logs', () => {
 
   // Supprime un bilan (séance passée). RLS : own.
   async function remove(id: string) {
-    const { error } = await supabase.from('session_logs').delete().eq('id', id);
+    const userId = useAuthStore().user?.id;
+    if (!userId) throw new Error('Session expirée');
+    const { error } = await supabase
+      .from('session_logs')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', userId);
     if (error) throw error;
     recent.value = recent.value.filter((r) => r.id !== id);
     // Le cache complet aussi : c'est lui que lit l'XP (`useProgress`), qui ne recharge plus

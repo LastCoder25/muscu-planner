@@ -80,7 +80,11 @@ export interface Profile {
     /** « Rester fort » : accueil simplifié + programme de renforcement (maison ou jardin). */
     stay_strong?: { on: boolean; place: 'maison' | 'jardin' };
     /** Défi mobilité de la semaine ; `area` absent = tout le corps (jamais de raison enregistrée). */
-    mobility?: { sport: 'sportif' | 'douceur'; area?: 'corps' | 'haut' | 'bas'; started_at: string };
+    mobility?: {
+      sport: 'sportif' | 'douceur';
+      area?: 'corps' | 'haut' | 'bas';
+      started_at: string;
+    };
     /** Niveau (1 à 3) choisi par mouvement de mobilité, gardé d'un défi à l'autre. */
     mobility_levels?: Record<string, number>;
   };
@@ -199,7 +203,13 @@ export interface SessionLog {
     place?: 'maison' | 'jardin';
     moves: Record<
       string,
-      { step: number; feel?: 'facile' | 'bien' | 'dur'; pain?: boolean; up?: boolean }
+      {
+        step: number;
+        feel?: 'facile' | 'bien' | 'dur';
+        pain?: boolean;
+        up?: boolean;
+        soft?: boolean;
+      }
     >;
   };
   // Discipline portée par le log lui-même (log rapide sans séance : crossfit/hyrox/

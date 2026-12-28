@@ -1,7 +1,7 @@
 // Store auth — session Supabase + utilisateur courant.
 // Accès Supabase centralisé ici (pas d'appels bruts dans les composants).
 import { defineStore, acceptHMRUpdate } from 'pinia';
-import { clearResume } from '@/lib/stayStrongResume';
+import { clearResume, purgeResume } from '@/lib/stayStrongResume';
 import { ref, computed } from 'vue';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
@@ -23,6 +23,8 @@ export const useAuthStore = defineStore('auth', () => {
   // Appelé une fois au boot : lit la session existante puis écoute les changements.
   async function init() {
     if (initialized.value) return;
+    // Au démarrage de l'app (boot), avant la session : vaut aussi hors ligne ou déconnecté.
+    purgeResume(new Date());
     const { data } = await supabase.auth.getSession();
     user.value = data.session?.user ?? null;
     supabase.auth.onAuthStateChange((_event, session) => {

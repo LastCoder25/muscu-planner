@@ -31,6 +31,9 @@ export interface MoveResult {
   sets?: number;
   /** La personne a accepté le cran au-dessus. */
   up?: boolean;
+  /** Version douce choisie (hanche, genou) : ne compte ni pour « plus dur » ni pour la
+   *  3ᵉ série. */
+  soft?: boolean;
 }
 
 export const isStayStrong = (p: Profile | null | undefined): boolean =>
@@ -112,6 +115,8 @@ export function upOffers(
       return (
         r.feel === 'facile' &&
         !r.pain &&
+        !r.soft &&
+        !last?.soft &&
         r.step < 2 &&
         last?.feel === 'facile' &&
         !last.pain &&
@@ -186,7 +191,10 @@ export function timerAt(
 export function dose(move: Move, logs: readonly SessionLog[]): { sets: number; reps: string } {
   const last = lastMove(logs, move.key);
   const gentle = !!last && (!!last.pain || last.feel === 'dur');
-  const times = programLogs(logs).filter((l) => l.program!.moves[move.key]?.feel).length;
+  const times = programLogs(logs).filter((l) => {
+    const m = l.program!.moves[move.key];
+    return m?.feel && !m.soft;
+  }).length;
   const sets = times < 2 || gentle ? 2 : 3;
   const reps = move.unit === 'sec' ? '30 secondes' : '8 à 12';
   return { sets, reps };
@@ -259,6 +267,7 @@ export function buildLog(
             ...(r.feel ? { feel: r.feel } : {}),
             ...(r.pain ? { pain: true } : {}),
             ...(r.up ? { up: true } : {}),
+            ...(r.soft ? { soft: true } : {}),
           },
         ]),
       ),
@@ -271,7 +280,7 @@ export function buildLog(
         const reps = r.move.unit === 'sec' ? 30 : 10;
         return {
           id: r.move.id,
-          name: r.move.steps[place][r.step]!,
+          name: r.move.steps[place][r.step]! + (r.soft ? ' (version douce)' : ''),
           muscle_primary: r.move.muscle,
           planned: { sets, reps_min: reps, reps_max: reps },
           performed: Array.from({ length: sets }, (_, i) => ({

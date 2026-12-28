@@ -349,10 +349,9 @@ describe('Rester fort : retours de recette', () => {
     clock();
     const page = await open(true, { logs: [past({ pain: true })] });
     await page.tap('rf-start');
-    // La même que la version douce de l'alerte, pas une deuxième consigne.
-    expect(page.q('rf-hurt')!.textContent).toContain(
-      'Ou essayez : Asseyez-vous puis relevez-vous d’un siège haut',
-    );
+    // La version douce est dans l'alerte : le bandeau y renvoie sans la recopier.
+    expect(page.q('rf-hurt')!.textContent).toContain('La version douce est proposée plus haut');
+    expect(page.q('rf-hurt')!.textContent).not.toContain('siège haut');
     page.close();
     done();
   });
@@ -526,5 +525,228 @@ describe('Rester fort : après une douleur', () => {
     expect(page.host.textContent).toContain('d’un siège haut et stable');
     page.close();
     vi.useRealTimers();
+  });
+});
+
+describe('Rester fort : second contrôle', () => {
+  const clock = () => {
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    localStorage.clear();
+    history.replaceState(null, '');
+  };
+  const done = () => vi.useRealTimers();
+  const [, push] = STAY_STRONG_SESSIONS.A.moves;
+  const settle = async () => {
+    for (let i = 0; i < 4; i++) await nextTick();
+  };
+  /** Le « retour » du téléphone. */
+  const phoneBack = async () => {
+    history.replaceState(null, '');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await settle();
+  };
+  type Page = Awaited<ReturnType<typeof open>>;
+  const toRate = async (page: Page) => {
+    await page.tap('rf-done');
+    await page.tap('rf-next-set');
+    await page.tap('rf-done');
+  };
+  const series = (l: SessionLog) => l.exercises.map((e) => e.performed.length);
+
+  it('retour sur le ressenti puis « Arrêter et garder » : les deux séries', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    await toRate(page);
+    await phoneBack();
+    await page.tap('rf-stop-save');
+    await page.tap('rf-feel-bien');
+    await page.tap('rf-save');
+    expect(series(page.calls.insert[0]!)).toEqual([2]);
+    page.close();
+    done();
+  });
+
+  it('« Continuer » ramène au ressenti, et une reprise aussi', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    await toRate(page);
+    await phoneBack();
+    await page.tap('rf-continue');
+    expect(page.q('rf-feel-bien')).not.toBeNull();
+    page.close();
+    const again = await open();
+    await again.tap('rf-resume-yes');
+    expect(again.q('rf-feel-bien')).not.toBeNull();
+    again.close();
+    done();
+  });
+
+  it('retour sur le récapitulatif : l’accueil, la séance gardée avec son « Oui, essayer »', async () => {
+    clock();
+    const page = await open(true, { logs: [past({ step: 0, feel: 'facile' })] });
+    await page.tap('rf-start');
+    await toRate(page);
+    await page.tap('rf-feel-facile');
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    await page.tap('rf-up');
+    await phoneBack();
+    expect(page.q('rf-resume')!.textContent).toContain('n’est pas enregistrée');
+    await page.tap('rf-resume-yes');
+    expect(page.q('rf-up')!.getAttribute('aria-pressed')).toBe('true');
+    page.close();
+    done();
+  });
+
+  it('page fermée sur le récapitulatif : le « Oui, essayer » est retrouvé', async () => {
+    clock();
+    const page = await open(true, { logs: [past({ step: 0, feel: 'facile' })] });
+    await page.tap('rf-start');
+    await toRate(page);
+    await page.tap('rf-feel-facile');
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    await page.tap('rf-up');
+    page.close();
+    const again = await open(true, { logs: [past({ step: 0, feel: 'facile' })] });
+    await again.tap('rf-resume-yes');
+    expect(again.q('rf-up')!.getAttribute('aria-pressed')).toBe('true');
+    again.close();
+    done();
+  });
+
+  it('retour après un envoi en échec : l’accueil, rien de perdu', async () => {
+    clock();
+    const page = await open();
+    (useLogsStore() as unknown as { insert: unknown }).insert = async () => {
+      throw new Error('hors ligne');
+    };
+    await page.tap('rf-start');
+    await toRate(page);
+    await page.tap('rf-feel-bien');
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    await page.tap('rf-save');
+    await phoneBack();
+    expect(page.q('rf-resume')).not.toBeNull();
+    page.close();
+    done();
+  });
+
+  it('la fin de séance consomme son entrée d’historique', async () => {
+    clock();
+    const spy = vi.spyOn(history, 'back');
+    const page = await open();
+    await page.tap('rf-start');
+    await page.tap('rf-stop');
+    await page.tap('rf-drop');
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    page.close();
+    done();
+  });
+
+  it('la version douce choisie : ni appui ni étapes de l’autre geste, retenue au bilan', async () => {
+    clock();
+    const page = await open(true, { logs: [past({ step: 0, feel: 'facile' })] });
+    await page.tap('rf-start');
+    expect(page.q('rf-support')).not.toBeNull();
+    await page.tap('rf-soft');
+    // La lire n'est pas la choisir.
+    expect(page.q('rf-support')).not.toBeNull();
+    await page.tap('rf-soft-pick');
+    expect(page.q('rf-soft-pick')!.getAttribute('aria-pressed')).toBe('true');
+    expect(page.q('rf-support')).toBeNull();
+    expect(page.q('rf-figure')).toBeNull();
+    expect(page.q('rf-how-open')).toBeNull();
+    expect(page.q('rf-avoid')).not.toBeNull();
+    await toRate(page);
+    expect(page.q('rf-feel-facile')!.textContent).not.toContain('Deux fois de suite');
+    await page.tap('rf-feel-facile');
+    // L'exercice suivant repart sans le choix.
+    expect(page.q('rf-how-open')).not.toBeNull();
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    expect(page.q('rf-offer')).toBeNull();
+    await page.tap('rf-save');
+    const log = page.calls.insert[0]!;
+    expect(log.program!.moves.squat).toMatchObject({ soft: true, feel: 'facile' });
+    expect(log.exercises[0]!.name).toContain('(version douce)');
+    page.close();
+    done();
+  });
+
+  it('le choix doux se reprend, se rend à « Précédent » et s’annule', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    await page.tap('rf-soft');
+    await page.tap('rf-soft-pick');
+    await page.tap('rf-done');
+    page.close();
+    const again = await open();
+    await again.tap('rf-resume-yes');
+    expect(again.q('rf-soft-pick')!.getAttribute('aria-pressed')).toBe('true');
+    await again.tap('rf-done');
+    await again.tap('rf-feel-bien');
+    await again.tap('rf-prev');
+    expect(again.q('rf-soft-pick')!.getAttribute('aria-pressed')).toBe('true');
+    await again.tap('rf-soft-pick');
+    expect(again.q('rf-support')).not.toBeNull();
+    again.close();
+    done();
+  });
+
+  it('en version douce, pas de 3ᵉ série', async () => {
+    clock();
+    const page = await open(true, { logs: [past({ feel: 'bien' }, 14), past({ feel: 'bien' })] });
+    await page.tap('rf-start');
+    expect(page.host.textContent).toContain('1 sur 3');
+    await page.tap('rf-soft');
+    await page.tap('rf-soft-pick');
+    expect(page.host.textContent).toContain('1 sur 2');
+    await toRate(page);
+    await page.tap('rf-feel-bien');
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    await page.tap('rf-save');
+    expect(series(page.calls.insert[0]!)).toEqual([2]);
+    page.close();
+    done();
+  });
+
+  it('« C’était une erreur » ne change l’exercice qu’au suivant', async () => {
+    clock();
+    // Étape 2 devenue 1 à cause de la douleur ; sans la note, on remonterait à 2.
+    const logs = [past({ step: 1, feel: 'bien' }, 14), past({ step: 2, feel: 'bien', pain: true })];
+    const page = await open(true, { logs });
+    await page.tap('rf-start');
+    const title = () => page.q('rf-move')!.textContent!.trim();
+    expect(title()).toBe(squat!.steps.maison[1]);
+    await page.tap('rf-hurt-wrong');
+    expect(title()).toBe(squat!.steps.maison[1]);
+    expect(page.host.textContent).toContain('1 sur 2');
+    await toRate(page);
+    await page.tap('rf-feel-bien');
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    await page.tap('rf-save');
+    expect(series(page.calls.insert[0]!)).toEqual([2]);
+    page.close();
+    done();
+  });
+
+  it('un mouvement sans alerte garde « Ou essayez » après une douleur', async () => {
+    clock();
+    const at = new Date(Date.now() - 7 * 86_400_000);
+    const log = buildLog('B', [{ move: push!, step: 0, pain: true }], [], at, at);
+    const page = await open(true, { logs: [log] });
+    await page.tap('rf-start');
+    await page.tap('rf-skip');
+    expect(page.q('rf-hurt')!.textContent).toContain('Ou essayez : Faites-les debout');
+    page.close();
+    done();
   });
 });
