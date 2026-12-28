@@ -189,12 +189,15 @@ export function timerAt(
 /** 2 séries tant que CE mouvement n'a pas été fait 2 fois, puis 3 ; jamais de série en plus
  *  quand il était trop dur ou douloureux la dernière fois. */
 export function dose(move: Move, logs: readonly SessionLog[]): { sets: number; reps: string } {
-  const last = lastMove(logs, move.key);
-  const gentle = !!last && (!!last.pain || last.feel === 'dur');
-  const times = programLogs(logs).filter((l) => {
-    const m = l.program!.moves[move.key];
-    return m?.feel && !m.soft;
-  }).length;
+  const passes = programLogs(logs)
+    .map((l) => l.program!.moves[move.key])
+    .filter((m) => m !== undefined);
+  // Le dernier passage ET le dernier en version normale : un passage doux « Bien » ne dit pas
+  // que la douleur du geste normal est passée.
+  const gentle = [passes.at(-1), passes.filter((m) => !m.soft).at(-1)].some(
+    (m) => m?.pain || m?.feel === 'dur',
+  );
+  const times = passes.filter((m) => m.feel && !m.soft).length;
   const sets = times < 2 || gentle ? 2 : 3;
   const reps = move.unit === 'sec' ? '30 secondes' : '8 à 12';
   return { sets, reps };

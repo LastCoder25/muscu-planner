@@ -558,3 +558,23 @@ describe('Rester fort : démarrage de l’app', () => {
     expect(localStorage.getItem('rf:run:vieux')).toBeNull();
   });
 });
+
+describe('Rester fort : un passage doux n’efface pas une douleur', () => {
+  const at = (day: number) => new Date(2026, 10, day, 10);
+  const pass = (day: number, extra: { feel?: 'bien' | 'dur'; pain?: boolean; soft?: boolean }) =>
+    buildLog('A', [{ move: squat, step: 0, ...extra }], [], at(day), at(day));
+  const before = [pass(2, { feel: 'bien' }), pass(4, { feel: 'bien' })];
+
+  it.each([
+    ['douleur', { pain: true }],
+    ['trop dur', { feel: 'dur' as const }],
+  ])('%s puis version douce « Bien » : toujours 2 séries', (_, bad) => {
+    const logs = [...before, pass(9, bad), pass(11, { feel: 'bien', soft: true })];
+    expect(dose(squat, logs).sets).toBe(2);
+  });
+
+  it('un passage normal « Bien » ensuite rend la 3e série', () => {
+    const logs = [...before, pass(9, { pain: true }), pass(11, { feel: 'bien' })];
+    expect(dose(squat, logs).sets).toBe(3);
+  });
+});
