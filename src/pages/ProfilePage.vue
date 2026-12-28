@@ -506,6 +506,11 @@ const splitOptions = computed(() => splitsFor(form.sessions_per_week));
 const splitId = ref('');
 const regenOpen = ref(false);
 function openRegen() {
+  // La régénération enregistre aussi le profil : même garde que « Enregistrer ».
+  if (yearError.value) {
+    $q.notify({ type: 'negative', message: 'Vérifiez l’année de naissance.' });
+    return;
+  }
   splitId.value = defaultSplit(form.sessions_per_week, form.level).id;
   regenOpen.value = true;
 }
