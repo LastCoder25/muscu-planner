@@ -1592,7 +1592,11 @@ async function savePreference(enabled: boolean, where: Place, answers?: Already[
   }
 }
 async function setOn(enabled: boolean) {
-  if (await savePreference(enabled, place.value)) await router.push('/');
+  const written = savePreference(enabled, place.value);
+  // On part sans attendre la base : le profil est déjà à jour à l'écran.
+  await router.push('/');
+  // Refusé à l'activation : retour à l'écran de départ, pas à l'application complète.
+  if (!(await written) && enabled) await router.push('/rester-fort');
 }
 async function setPlace(where: Place) {
   await savePreference(true, where);

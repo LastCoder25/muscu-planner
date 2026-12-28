@@ -1263,3 +1263,29 @@ describe('Rester fort : équilibre, habitudes et marche', () => {
     vi.useRealTimers();
   });
 });
+
+describe('Rester fort : « Je commence » ne fait pas attendre', () => {
+  const slow = (result: Promise<{ error: unknown }>) =>
+    vi.spyOn(supabase, 'from').mockReturnValue({ update: () => ({ eq: () => result }) } as never);
+  it('l’accueil s’affiche avant que la base ait répondu', async () => {
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    localStorage.clear();
+    const page = await open(false);
+    slow(new Promise(() => {}));
+    await page.tap('rf-on');
+    expect(page.q('rf-start')).not.toBeNull();
+    page.close();
+    vi.useRealTimers();
+  });
+  it('un refus de la base ramène à l’écran de départ', async () => {
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    localStorage.clear();
+    const page = await open(false);
+    slow(Promise.resolve({ error: new Error('hors ligne') }));
+    await page.tap('rf-on');
+    for (let i = 0; i < 10; i++) await nextTick();
+    expect(page.q('rf-on')).not.toBeNull();
+    page.close();
+    vi.useRealTimers();
+  });
+});

@@ -1,7 +1,7 @@
 // Store profile — la ligne `profiles` de l'utilisateur courant.
 // payload = objet Profile complet (contrat v1.0) ; level_config dérivé.
 import { defineStore, acceptHMRUpdate } from 'pinia';
-import { ref, computed } from 'vue';
+import { ref, computed, toRaw } from 'vue';
 import type { Profile, LevelConfig } from '@/lib/types';
 import { deriveLevelConfig } from '@/lib/levelConfig';
 import { supabase } from '@/lib/supabase';
@@ -69,14 +69,24 @@ export const useProfileStore = defineStore('profile', () => {
     value: NonNullable<NonNullable<Profile['preferences']>['stay_strong']>,
   ) {
     if (!profile.value) return;
-    await update(userId, {
-      ...profile.value,
+    const before = profile.value;
+    const next: Profile = {
+      ...before,
       preferences: {
-        ...profile.value.preferences,
+        ...before.preferences,
         // Fusion : changer de lieu ou quitter ne doit pas effacer « ce que je fais déjà ».
-        stay_strong: { ...profile.value.preferences?.stay_strong, ...value },
+        stay_strong: { ...before.preferences?.stay_strong, ...value },
       },
-    });
+    };
+    // L'écran change tout de suite : attendre la base laissait « Je commence » sans effet
+    // pendant plusieurs secondes. Un refus remet le profil d'avant.
+    profile.value = next;
+    try {
+      await update(userId, next);
+    } catch (e) {
+      if (toRaw(profile.value) === next) profile.value = before;
+      throw e;
+    }
   }
 
   async function setMobility(
