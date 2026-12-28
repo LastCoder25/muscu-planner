@@ -2,7 +2,7 @@
 // Par mouvement : ce qui travaille, pourquoi on l'a choisi, comment faire pas à pas, l'erreur à
 // éviter, une version plus facile, et deux autres façons de l'installer par étape et par lieu.
 // ⚠️ Jamais d'appui qui roule, bascule ou glisse dans les « autres façons ».
-import type { Place } from './stayStrong';
+import type { Move, Place } from './stayStrong';
 
 export interface Gesture {
   /** Se placer, faire le mouvement, revenir : une phrase chacun. */
@@ -533,6 +533,90 @@ export function supportFor(key: string, place: Place, step: number): string | nu
     return 'Un appui fixe à côté de vous : meuble, mur ou rambarde.';
   return SUPPORTS[key]?.[place] ?? null;
 }
+
+/** La version douce est un AUTRE geste : son titre, son appui, ce qu'il faut éviter. Le texte
+ *  du geste est `soft` du guide. */
+interface SoftInfo {
+  title: string;
+  support: Record<Place, string>;
+  avoid: string;
+  breathe: string;
+}
+const SEAT: Record<Place, string> = {
+  maison: 'Une chaise stable, qui ne roule pas.',
+  jardin: 'Un banc fixe, bien posé.',
+};
+const NO_BLOCK = 'Respirez normalement, sans bloquer.';
+const SOFT: Record<string, SoftInfo> = {
+  squat: {
+    title: 'Se lever d’un siège haut',
+    support: {
+      maison: 'Un siège haut qui ne roule pas : calez-le contre un mur.',
+      jardin: 'Un banc ou un muret fixe, plus haut qu’une chaise.',
+    },
+    avoid: 'Ne vous laissez pas tomber sur le siège, et ne laissez pas les genoux rentrer.',
+    breathe: 'Inspirez en descendant, soufflez en remontant.',
+  },
+  stepup: {
+    title: 'Assis, lever un pied',
+    support: SEAT,
+    avoid: 'Ne tendez pas le genou à fond, et ne donnez pas d’élan.',
+    breathe: NO_BLOCK,
+  },
+  row: {
+    title: 'Assis, tirer les coudes',
+    support: SEAT,
+    avoid: 'Ne haussez pas les épaules et n’arrondissez pas le dos.',
+    breathe: 'Soufflez en tirant.',
+  },
+  hinge: {
+    title: 'Pencher un peu le buste',
+    support: {
+      maison: 'Un appui lourd et fixe pour la main : plan de travail ou table.',
+      jardin: 'Une rambarde ou un muret fixe pour la main.',
+    },
+    avoid: 'N’arrondissez pas le dos, et ne descendez que de quelques centimètres.',
+    breathe: NO_BLOCK,
+  },
+  carry: {
+    title: 'Assis, serrer deux bouteilles',
+    support: SEAT,
+    avoid: 'Ne haussez pas les épaules et ne vous penchez pas.',
+    breathe: NO_BLOCK,
+  },
+  bridge: {
+    title: 'Assis, serrer les fesses',
+    support: SEAT,
+    avoid: 'Ne cambrez pas le bas du dos et ne forcez pas.',
+    breathe: NO_BLOCK,
+  },
+  calf: {
+    title: 'Assis, lever les talons',
+    support: SEAT,
+    avoid: 'Ne soulevez pas les pointes, et reposez les talons en douceur.',
+    breathe: NO_BLOCK,
+  },
+  balance: {
+    title: 'Pieds rapprochés, avec appui',
+    support: {
+      maison: 'Un appui lourd et fixe à portée de main : plan de travail ou table.',
+      jardin: 'Un mur, une rambarde ou un arbre à portée de main.',
+    },
+    avoid: 'Ne lâchez pas l’appui, et pas en chaussettes sur un sol lisse.',
+    breathe: 'Respirez tranquillement.',
+  },
+};
+
+export function softFor(key: string, place: Place) {
+  const info = SOFT[key];
+  const text = STAY_STRONG_GUIDE[key]?.soft?.[place];
+  if (!info || !text) return null;
+  return { ...info, support: info.support[place], text };
+}
+
+/** Le titre de ce qu'on fait vraiment. */
+export const moveTitle = (move: Move, place: Place, step: number, soft?: boolean): string =>
+  (soft ? softFor(move.key, place)?.title : undefined) ?? move.steps[place][step]!;
 
 /** Le geste à montrer pour cette étape, dans ce lieu. */
 export function gestureFor(key: string, place: Place, step: number): Gesture {

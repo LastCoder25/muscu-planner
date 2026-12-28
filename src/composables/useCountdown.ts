@@ -25,7 +25,8 @@ export function useCountdown() {
     void lock?.release().catch(() => undefined);
     lock = undefined;
   }
-  function runTimer(plan: readonly TimerPart[]) {
+  /** `elapsed` : les secondes déjà passées, pour reprendre où on en était. */
+  function runTimer(plan: readonly TimerPart[], elapsed = 0) {
     stopTimer();
     // Créé pendant le toucher : sinon le navigateur refuse le son.
     if (typeof AudioContext !== 'undefined') audio ??= new AudioContext();
@@ -35,7 +36,7 @@ export function useCountdown() {
       ?.request('screen')
       .then((l) => (lock = l))
       .catch(() => undefined);
-    const started = Date.now();
+    const started = Date.now() - elapsed * 1000;
     let index = 0;
     const tick = () => {
       const at = timerAt(plan, (Date.now() - started) / 1000);

@@ -12,6 +12,8 @@ import {
   weekHeading,
   stepAfter,
   weeksWon,
+  painOnly,
+  doneLogs,
   lastMove,
   upOffers,
   nextSession,
@@ -29,8 +31,14 @@ import {
 } from '@/lib/stayStrong';
 import { STAY_STRONG_SESSIONS, needsFor, type SessionKey } from '@/data/stayStrong';
 import { birthYearError } from '@/lib/profileForm';
-import { STAY_STRONG_GUIDE, gestureFor, supportFor } from '@/data/stayStrongGuide';
-import { stayStrongPose } from '@/data/stayStrongPoses';
+import {
+  STAY_STRONG_GUIDE,
+  gestureFor,
+  moveTitle,
+  softFor,
+  supportFor,
+} from '@/data/stayStrongGuide';
+import { stayStrongPose, stayStrongSoftPose } from '@/data/stayStrongPoses';
 import { isPastRun, packRun, purgeResume, unpackRun } from '@/lib/stayStrongResume';
 import { emptyProfileForm, formToProfile } from '@/lib/profileForm';
 import type { Profile, SessionLog } from '@/lib/types';
@@ -38,6 +46,14 @@ import { existsSync } from 'node:fs';
 import { exerciseImage } from '@/data/exerciseImages';
 
 const squat = STAY_STRONG_SESSIONS.A.moves[0]!;
+/** Une séance d’assez d’exercices pour compter dans la semaine. */
+const fullDay = (day: number, moves = 3) => {
+  const at = new Date(2026, 11, day, 12);
+  const results = STAY_STRONG_SESSIONS.A.moves
+    .slice(0, moves)
+    .map((move) => ({ move, step: 0, feel: 'bien' as const }));
+  return buildLog('A', results, [], at, at);
+};
 /** Une séance faite le jour donné (midi), squat à l'étape et au ressenti voulus. */
 const done = (
   day: number,
@@ -53,8 +69,8 @@ const done = (
 describe('Rester fort : la semaine et l’alternance', () => {
   it('compte depuis lundi, et seulement le programme', () => {
     // 2026-12-21 est un lundi.
-    const logs = [done(20), done(21), done(24)];
-    const other = { ...done(22), program: undefined };
+    const logs = [fullDay(20), fullDay(21), fullDay(24)];
+    const other = { ...fullDay(22), program: undefined };
     expect(weekDone([...logs, other], new Date(2026, 11, 27, 20))).toBe(2);
     expect(weekDone(logs, new Date(2026, 11, 28, 8))).toBe(0);
   });
@@ -215,12 +231,32 @@ describe('Rester fort : tout est expliqué', () => {
   it('tout est dessiné : chaque mouvement, chaque étape, les deux lieux', () => {
     for (const { m, place, step, p } of all) expect(p, `${m.key} ${place} ${step}`).not.toBeNull();
   });
+  it('chaque version douce a son dessin, son titre et ses précautions, aux deux lieux', () => {
+    const moves = [...STAY_STRONG_SESSIONS.A.moves, ...STAY_STRONG_SESSIONS.B.moves];
+    const joints = [...new Set(moves.filter((m) => m.joint))];
+    expect(joints).toHaveLength(8);
+    for (const m of joints)
+      for (const place of ['maison', 'jardin'] as const) {
+        const info = softFor(m.key, place)!;
+        const p = stayStrongSoftPose(m.key, place)!;
+        expect(info && p, m.key).toBeTruthy();
+        expect(m.steps[place]).not.toContain(info.title);
+        expect(moveTitle(m, place, 0, true)).toBe(info.title);
+        // Départ et mouvement se distinguent.
+        expect(p.side[0]).not.toEqual(p.side[1]);
+      }
+    expect(softFor('push', 'maison')).toBeNull();
+    expect(stayStrongSoftPose('push', 'maison')).toBeNull();
+  });
   it('les dessins tiennent dans le cadre', () => {
-    for (const { m, p } of all)
+    const soft = all
+      .map(({ m, place }) => ({ m, p: stayStrongSoftPose(m.key, place) }))
+      .filter((x) => x.p);
+    for (const { m, p } of [...all, ...soft])
       for (const f of [...p!.side, ...(p!.front ?? [])]) {
         const [x, y] = f.head;
         expect(x >= 9 && x <= 111 && y >= 8 && y <= 121, m.key).toBe(true);
-        for (const d of [...f.body, ...f.loads, ...f.props])
+        for (const d of [...f.body, ...f.loads, ...f.props, ...(f.helps ?? [])])
           for (const [, px, py] of d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g))
             expect(+px! >= 0 && +px! <= 120 && +py! >= 0 && +py! <= 124, `${m.key} ${d}`).toBe(
               true,
@@ -354,7 +390,23 @@ describe('Rester fort : reprendre une séance', () => {
     expect(log.exercises[0]!.performed).toHaveLength(1);
   });
   it('une semaine réussie, c’est deux séances du lundi au dimanche', () => {
-    expect(weeksWon([done(21), done(23), done(28)])).toBe(1);
+    expect(weeksWon([fullDay(21), fullDay(23), fullDay(28)])).toBe(1);
+  });
+  it('une séance compte pour la semaine à partir de 3 exercices, et reste dans le reste', () => {
+    const short = [fullDay(21, 2), fullDay(23, 2)];
+    const now = new Date(2026, 11, 24);
+    expect(weekDone(short, now)).toBe(0);
+    expect(weeksWon(short)).toBe(0);
+    expect(doneLogs(short)).toHaveLength(2);
+    expect(weekDone([fullDay(21, 3), fullDay(23, 2)], now)).toBe(1);
+  });
+  it('d’une séance non enregistrée, seules les douleurs restent, sans série', () => {
+    const [a, b] = STAY_STRONG_SESSIONS.A.moves;
+    const kept = painOnly([
+      { move: a!, step: 1, feel: 'bien', sets: 2, pain: true, soft: true, up: true },
+      { move: b!, step: 0, feel: 'bien' },
+    ]);
+    expect(kept).toEqual([{ move: a, step: 1, pain: true, soft: true }]);
   });
 });
 

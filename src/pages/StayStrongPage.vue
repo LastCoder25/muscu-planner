@@ -60,12 +60,18 @@
     <template v-else-if="run">
       <!-- Arrêter : « Continuer » est le gros bouton, rien ne se perd par erreur. -->
       <template v-if="phase === 'stop'">
-        <h1 class="rf-title font-display">Arrêter la séance ?</h1>
+        <h1 class="rf-title font-display">
+          {{ confirmDrop ? 'Arrêter sans enregistrer\u00a0?' : 'Arrêter la séance\u00a0?' }}
+        </h1>
+        <p v-if="confirmDrop">Ce que vous avez fait ne sera pas enregistré.</p>
+        <p v-if="run.results.some((r) => r.pain)" data-test="rf-pain-kept">
+          {{ PAIN_KEPT }}
+        </p>
         <button class="rf-go" type="button" data-test="rf-continue" @click="keepGoing">
           Continuer la séance
         </button>
         <button
-          v-if="run.results.length || setsDone() > 0"
+          v-if="!confirmDrop && (run.results.length || setsDone() > 0)"
           class="rf-btn2"
           type="button"
           data-test="rf-stop-save"
@@ -73,9 +79,16 @@
         >
           Arrêter et garder ce que j’ai fait
         </button>
-        <button class="rf-btn2" type="button" data-test="rf-drop" @click="drop">
-          Arrêter sans enregistrer
+        <button
+          class="rf-btn2"
+          type="button"
+          :disabled="saving"
+          :data-test="confirmDrop ? 'rf-drop-yes' : 'rf-drop'"
+          @click="drop"
+        >
+          {{ confirmDrop ? 'Oui, arrêter sans enregistrer' : 'Arrêter sans enregistrer' }}
         </button>
+        <p v-if="error" class="rf-safety rf-red" role="alert">{{ error }}</p>
       </template>
 
       <template v-else-if="current && phase === 'pain'">
@@ -99,7 +112,7 @@
         >
           Passer sans le noter
         </button>
-        <button class="rf-btn2" type="button" data-test="rf-pain-back" @click="toWork">
+        <button class="rf-btn2" type="button" data-test="rf-pain-back" @click="comeBack">
           <q-icon name="arrow_back" aria-hidden="true" />Je n’ai pas mal : revenir
         </button>
         <button class="rf-link" type="button" @click="goStop">Arrêter la séance</button>
@@ -155,11 +168,12 @@
             <p class="rf-kicker">Ensuite : série {{ set }} sur {{ current.sets }}</p>
             <h2 class="rf-h">{{ current.label }}</h2>
           </div>
-          <div v-if="!run.soft" class="rf-thumb">
+          <div class="rf-thumb">
             <StayStrongFigure
               :move-key="current.move.key"
               :place="place"
               :step="current.step"
+              :soft="run.soft"
               mini
             />
           </div>
@@ -224,7 +238,7 @@
               <q-icon name="warning" aria-hidden="true" />
               Hanche ou genou opéré ou douloureux : demandez à votre médecin ou à votre kiné avant
               de faire cet exercice. En cas de doute, passez-le.
-              <template v-if="current.move.key === 'bridge'">
+              <template v-if="current.move.key === 'bridge' && !run.soft">
                 Si vous mettre au sol ou vous relever est difficile, passez-le.
               </template>
             </p>
@@ -244,7 +258,7 @@
               </button>
             </div>
             <template v-if="softOpen || run.soft">
-              <p data-test="rf-soft-text">{{ current.soft }}</p>
+              <p data-test="rf-soft-text">{{ current.softText }}</p>
               <button
                 class="rf-btn2"
                 :class="{ chosen: run.soft }"
@@ -302,12 +316,13 @@
           </p>
         </div>
 
-        <!-- Version douce choisie : ni le dessin, ni l'appui, ni les étapes de l'autre geste. -->
-        <template v-if="set === 1 && !run.soft">
+        <!-- Version douce choisie : SON dessin et SON appui, jamais ceux de l'autre geste. -->
+        <template v-if="set === 1">
           <StayStrongFigure
             :move-key="current.move.key"
             :place="place"
             :step="current.step"
+            :soft="run.soft"
             view="side"
           />
           <div v-if="current.support" class="rf-card rf-info" data-test="rf-support">
@@ -325,7 +340,6 @@
           </div>
         </div>
         <button
-          v-if="!run.soft"
           class="rf-fold"
           type="button"
           data-test="rf-how-open"
@@ -339,11 +353,12 @@
           <span>Comment faire</span>
           <q-icon :name="how ? 'expand_less' : 'expand_more'" aria-hidden="true" />
         </button>
-        <template v-if="how && !run.soft">
+        <template v-if="how">
           <StayStrongFigure
             :move-key="current.move.key"
             :place="place"
             :step="current.step"
+            :soft="run.soft"
             :view="set === 1 ? 'front' : undefined"
           />
           <template v-if="set > 1">
@@ -360,7 +375,8 @@
                 : 'Une série : le mouvement 8 à 12 fois d’affilée.'
             }}
           </p>
-          <ol class="rf-how" data-test="rf-how">
+          <!-- En version douce, le geste est déjà écrit dans l'alerte. -->
+          <ol v-if="!run.soft" class="rf-how" data-test="rf-how">
             <li v-for="h in current.gesture.steps" :key="h">{{ h }}</li>
           </ol>
           <div v-if="!holdsBreath" class="rf-card rf-info">
@@ -384,6 +400,7 @@
             <q-icon name="help_outline" aria-hidden="true" />Pourquoi cet exercice ?
           </button>
           <button
+            v-if="!run.soft"
             class="rf-tile"
             :class="{ on: moveOther }"
             type="button"
@@ -404,7 +421,7 @@
             >.
           </p>
         </div>
-        <div v-if="moveOther" class="rf-card" data-test="rf-other-text">
+        <div v-if="moveOther && !run.soft" class="rf-card" data-test="rf-other-text">
           <p><b>Vous pouvez aussi :</b></p>
           <ul class="rf-list">
             <li v-for="o in current.others" :key="o">{{ o }}</li>
@@ -461,6 +478,10 @@
         <p v-if="!run.results.length">
           Rien n’a été enregistré. Vous pourrez la refaire quand vous voulez.
         </p>
+        <p v-if="rated.length && rated.length < WEEK_MIN_MOVES" data-test="rf-short">
+          Elle sera bien enregistrée. Pour compter dans la semaine, il faut
+          {{ WEEK_MIN_MOVES }} exercices faits.
+        </p>
         <button
           v-if="rated.length"
           class="rf-fold"
@@ -478,7 +499,7 @@
         <ul v-if="doneOpen && rated.length" class="rf-recap">
           <li v-for="r in rated" :key="r.move.key">
             <q-icon name="check_circle" aria-hidden="true" />
-            {{ r.move.steps[place][r.step] }}
+            {{ moveTitle(r.move, place, r.step, r.soft) }}
           </li>
         </ul>
         <section v-for="o in offers" :key="o.move.key" class="rf-card rf-hero" data-test="rf-offer">
@@ -536,10 +557,18 @@
     <template v-else-if="abandoning">
       <h1 class="rf-title font-display">Abandonner la séance&nbsp;?</h1>
       <p>Ce que vous avez fait ne sera pas enregistré.</p>
+      <p v-if="saved?.results.some((r) => r.pain)" data-test="rf-pain-kept">{{ PAIN_KEPT }}</p>
       <button class="rf-go" type="button" @click="keep">La garder</button>
-      <button class="rf-btn2" type="button" data-test="rf-forget-yes" @click="abandon">
+      <button
+        class="rf-btn2"
+        type="button"
+        :disabled="saving"
+        data-test="rf-forget-yes"
+        @click="abandon"
+      >
         Abandonner
       </button>
+      <p v-if="error" class="rf-safety rf-red" role="alert">{{ error }}</p>
     </template>
 
     <!-- Quitter l'accueil simple : « Rester » est le gros bouton. -->
@@ -784,7 +813,13 @@ import {
   type Place,
   type SessionKey,
 } from '@/data/stayStrong';
-import { STAY_STRONG_GUIDE, gestureFor, supportFor } from '@/data/stayStrongGuide';
+import {
+  STAY_STRONG_GUIDE,
+  gestureFor,
+  moveTitle,
+  softFor,
+  supportFor,
+} from '@/data/stayStrongGuide';
 import {
   RESUME_PREFIX,
   isPastRun,
@@ -797,6 +832,8 @@ import StayStrongFigure from '@/components/StayStrongFigure.vue';
 import StayStrongRing from '@/components/StayStrongRing.vue';
 import {
   WEEK_GOAL,
+  WEEK_MIN_MOVES,
+  painOnly,
   bothSides,
   forgetPain,
   weekHeading,
@@ -821,6 +858,7 @@ import {
 import { useAuthStore } from '@/stores/auth';
 import { useProfileStore } from '@/stores/profile';
 import { useLogsStore } from '@/stores/logs';
+import type { SessionLog } from '@/lib/types';
 
 defineProps<{ embedded?: boolean }>();
 
@@ -854,6 +892,8 @@ const FEELS: { id: Feel; label: string; help: string; icon: string }[] = [
 ];
 /** En version douce, « Facile » ne fait rien monter. */
 const SOFT_EASY = 'J’aurais pu en faire beaucoup plus.';
+const PAIN_KEPT = 'La douleur que vous avez notée sera gardée.';
+const REST_SEC = 60;
 const GAINS = [
   { icon: 'fitness_center', label: 'Des muscles et des os entretenus' },
   { icon: 'hiking', label: 'Plus d’aisance pour marcher et jardiner' },
@@ -910,14 +950,14 @@ const changes = computed(() =>
     const c = nextChange(r);
     if (!c || c.up) return [];
     const gesture = gestureFor(r.move.key, place.value, c.step);
-    const name = r.move.steps[place.value][r.step]!;
+    const name = moveTitle(r.move, place.value, r.step, r.soft);
     return [
       {
         ...c,
         text: `${name} : la prochaine fois, ${c.easy ? 'au plus doux' : 'plus doux'} :`,
         // Après une douleur, sur la hanche ou le genou : la version douce, comme dans l'alerte.
         label: c.easy
-          ? ((r.pain || r.soft ? STAY_STRONG_GUIDE[r.move.key]!.soft?.[place.value] : undefined) ??
+          ? ((r.pain || r.soft ? softFor(r.move.key, place.value)?.text : undefined) ??
             gesture.easier ??
             STAY_STRONG_GUIDE[r.move.key]!.easier)
           : r.move.steps[place.value][c.step]!,
@@ -955,21 +995,26 @@ const current = computed(() => {
   const step = frozen?.step ?? stepFor(logs.value, move.key);
   const d = frozen ?? dose(move, logs.value);
   const label = move.steps[place.value][step]!;
-  const gesture = gestureFor(move.key, place.value, step);
+  const soft = softFor(move.key, place.value);
+  // La version douce choisie est un autre geste : titre, appui et précautions sont les siens.
+  const gentle = r.soft ? soft : null;
+  const gesture = gentle
+    ? { ...gentle, steps: [gentle.text] }
+    : gestureFor(move.key, place.value, step);
   const guide = STAY_STRONG_GUIDE[move.key]!;
   const last = lastMove(logs.value, move.key);
   return {
     move,
     step,
-    label,
+    label: gentle?.title ?? label,
     hurt: !!last?.pain,
     hurtAtFirst: !!last?.pain && last.step === 0,
-    soft: guide.soft?.[place.value],
+    softText: soft?.text,
     hands: !r.soft && move.key === 'carry' && bothSides(move, label),
     hard: !last?.pain && last?.feel === 'dur',
-    easier: gesture.easier ?? guide.easier,
-    support: supportFor(move.key, place.value, step),
-    note: guide.notes?.[`${place.value}-${step}`],
+    easier: gestureFor(move.key, place.value, step).easier ?? guide.easier,
+    support: gentle?.support ?? supportFor(move.key, place.value, step),
+    note: gentle ? undefined : guide.notes?.[`${place.value}-${step}`],
     amount: move.unit === 'sec' ? '30' : '8 à 12',
     unit: move.unit === 'sec' ? 'secondes' : 'mouvements',
     // En version douce, pas de 3ᵉ série (sans jamais afficher « 3 sur 2 »).
@@ -1017,9 +1062,53 @@ function forget() {
   localStorage.removeItem(resumeKey());
   saved.value = null;
 }
-function drop() {
+function clearRun() {
   run.value = null;
   forget();
+}
+async function sendLog(userId: string, log: SessionLog) {
+  try {
+    await logsStore.insert(userId, log);
+  } catch (e) {
+    // Déjà enregistré au premier essai, dont la réponse s'est perdue.
+    if ((e as { code?: string }).code !== '23505') throw e;
+    await logsStore.fetchAll(true);
+  }
+}
+/** On perd la séance, pas la douleur notée : elle part avant que la séance soit effacée. */
+async function keepPain(
+  r: Pick<SavedRun, 'session' | 'results' | 'start' | 'id'>,
+  end: Date,
+): Promise<boolean> {
+  const pains = painOnly(r.results);
+  if (!pains.length) return true;
+  const userId = auth.user?.id;
+  if (!userId) return false;
+  saving.value = true;
+  error.value = '';
+  try {
+    await sendLog(userId, buildLog(r.session, pains, logs.value, r.start, end, place.value, r.id));
+    return true;
+  } catch {
+    error.value = 'La douleur n’est pas enregistrée. Vérifiez la connexion, puis réessayez.';
+    return false;
+  } finally {
+    saving.value = false;
+  }
+}
+/** « Arrêter sans enregistrer » : des séries faites se perdent, on demande d'abord. */
+const confirmDrop = ref(false);
+async function drop() {
+  const r = run.value;
+  if (!r || saving.value) return;
+  if (!confirmDrop.value && (rated.value.length || setsDone() > 0)) {
+    confirmDrop.value = true;
+    await toTop();
+    return;
+  }
+  if (!(await keepPain(r, new Date()))) return;
+  clearRun();
+  await toTop();
 }
 /** Ce que la carte d'une séance en attente propose. */
 const savedText = computed(() => {
@@ -1036,6 +1125,7 @@ const savedText = computed(() => {
 async function resume() {
   const s = saved.value;
   if (!s) return;
+  restLeft = null;
   saved.value = null;
   error.value = '';
   bravo.value = null;
@@ -1051,6 +1141,7 @@ async function resume() {
 async function leaveRun() {
   persist();
   stopping = false;
+  restLeft = null;
   run.value = null;
   set.value = 1;
   phase.value = 'work';
@@ -1058,6 +1149,7 @@ async function leaveRun() {
   await toTop();
 }
 async function goForget() {
+  error.value = '';
   abandoning.value = true;
   await toTop();
 }
@@ -1066,6 +1158,9 @@ async function keep() {
   await toTop();
 }
 async function abandon() {
+  const s = saved.value;
+  if (saving.value) return;
+  if (s && !(await keepPain(s, s.last ?? s.start))) return;
   forget();
   await keep();
 }
@@ -1164,6 +1259,7 @@ async function setPlace(where: Place) {
 function start() {
   const session = next.value;
   stopping = false;
+  restLeft = null;
   bravo.value = null;
   saved.value = null;
   error.value = '';
@@ -1264,13 +1360,31 @@ async function show(to: typeof phase.value) {
 }
 /** L'écran d'où l'on vient, pour que « Continuer » y ramène. */
 let beforeStop: typeof phase.value = 'work';
+/** Ce qu'il restait du repos qu'on a quitté (arrêt, douleur) ; null hors repos. */
+let restLeft: number | null = null;
+function keepRest() {
+  if (phase.value === 'rest') restLeft = clock.value?.left ?? 0;
+}
 function goStop() {
+  keepRest();
   if (phase.value !== 'stop') beforeStop = phase.value;
+  confirmDrop.value = false;
+  error.value = '';
   return show('stop');
 }
+/** Revenir d'où l'on vient : au repos s'il n'était pas fini. */
+async function comeBack() {
+  stopping = false;
+  if (restLeft === null) return toWork();
+  const left = restLeft;
+  restLeft = null;
+  await show('rest');
+  if (left) runRest(left);
+}
+const runRest = (left: number) => runTimer([{ label: 'Repos', sec: REST_SEC }], REST_SEC - left);
 function keepGoing() {
   stopping = false;
-  return beforeStop === 'rate' && run.value?.full ? show('rate') : toWork();
+  return beforeStop === 'rate' && run.value?.full ? show('rate') : comeBack();
 }
 /** Séries vraiment faites sur l'exercice en cours. */
 const setsDone = () => (run.value?.full ? set.value : set.value - 1);
@@ -1278,7 +1392,10 @@ function pickSoft() {
   const r = run.value;
   if (r) r.soft = !r.soft;
 }
-const goPain = () => show('pain');
+function goPain() {
+  keepRest();
+  return show('pain');
+}
 /** La douleur est retenue, avec ou sans série faite. */
 async function passPain() {
   const r = run.value;
@@ -1291,6 +1408,7 @@ async function passPain() {
 function toWork() {
   // Revenir à l'exercice annule « Enregistrer et arrêter ».
   stopping = false;
+  restLeft = null;
   if (run.value) run.value.full = false;
   return show('work');
 }
@@ -1311,7 +1429,7 @@ async function setDone() {
   }
   set.value++;
   await show('rest');
-  runTimer([{ label: 'Repos', sec: 60 }]);
+  runRest(REST_SEC);
 }
 /** `forget` : « Passer sans le noter » ne garde aucune douleur de cet exercice. */
 async function answer(feel: Feel | null, forget = false) {
@@ -1319,6 +1437,7 @@ async function answer(feel: Feel | null, forget = false) {
   const c = current.value;
   if (!r || !c) return;
   shownAt = performance.now();
+  restLeft = null;
   const pain = !forget && !!noted.value;
   if (feel || forget) r.results = r.results.filter((x) => x.move.key !== c.move.key);
   if (feel)
@@ -1345,6 +1464,7 @@ async function back() {
   // Refaire un exercice oublie son ressenti, jamais une douleur.
   const key = r.moves[r.index]!.key;
   r.full = false;
+  restLeft = null;
   r.soft = !!r.results.find((x) => x.move.key === key)?.soft;
   r.results = r.results.flatMap((x) => {
     if (x.move.key !== key) return [x];
@@ -1356,6 +1476,7 @@ async function back() {
 }
 async function finishEarly() {
   if (!run.value) return;
+  confirmDrop.value = false;
   // Des séries faites sur le mouvement en cours : elles comptent, il faut juste le ressenti.
   if (setsDone() > 0) {
     stopping = true;
@@ -1370,7 +1491,7 @@ async function saveRun() {
   const userId = auth.user?.id;
   if (!r || !userId) return;
   if (!r.results.length) {
-    drop();
+    clearRun();
     await toTop();
     return;
   }
@@ -1379,17 +1500,11 @@ async function saveRun() {
   try {
     const end = r.past ? (r.last ?? r.start) : new Date();
     const log = buildLog(r.session, r.results, logs.value, r.start, end, place.value, r.id);
-    try {
-      await logsStore.insert(userId, log);
-    } catch (e) {
-      // Déjà enregistré au premier essai, dont la réponse s'est perdue.
-      if ((e as { code?: string }).code !== '23505') throw e;
-      await logsStore.fetchAll(true);
-    }
+    await sendLog(userId, log);
     bravo.value = log.exercises.length
       ? [...new Set(rated.value.map((x) => STAY_STRONG_GUIDE[x.move.key]!.gain))]
       : null;
-    drop();
+    clearRun();
     await toTop();
   } catch {
     error.value = 'La séance n’est pas enregistrée. Vérifiez la connexion, puis réessayez.';

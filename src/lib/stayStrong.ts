@@ -10,6 +10,7 @@ import {
   type Place,
   type SessionKey,
 } from '@/data/stayStrong';
+import { moveTitle } from '@/data/stayStrongGuide';
 
 const PROGRAM_ID = 'rester_fort';
 /** Deux séances par semaine suffisent au repère de renforcement de l'OMS. */
@@ -58,6 +59,17 @@ function weekOf(d: Date): string {
 export const doneLogs = (logs: readonly SessionLog[]): SessionLog[] =>
   programLogs(logs).filter((l) => l.exercises.length > 0);
 
+/** En dessous, la séance est enregistrée mais ne compte pas pour la semaine. */
+export const WEEK_MIN_MOVES = 3;
+const weekLogs = (logs: readonly SessionLog[]): SessionLog[] =>
+  doneLogs(logs).filter((l) => l.exercises.length >= WEEK_MIN_MOVES);
+
+/** Ce qu'on garde d'une séance qu'on n'enregistre pas : les douleurs notées, sans série. */
+export const painOnly = (results: readonly MoveResult[]): MoveResult[] =>
+  results
+    .filter((r) => r.pain)
+    .map((r) => ({ move: r.move, step: r.step, pain: true, ...(r.soft ? { soft: true } : {}) }));
+
 /** Ce qui s'est passé la dernière fois sur ce mouvement. */
 export function lastMove(logs: readonly SessionLog[], key: string) {
   return programLogs(logs)
@@ -69,13 +81,13 @@ export function lastMove(logs: readonly SessionLog[], key: string) {
 /** Séances faites depuis lundi. */
 export function weekDone(logs: readonly SessionLog[], now: Date): number {
   const week = weekOf(now);
-  return doneLogs(logs).filter((l) => l.ended_at && weekOf(new Date(l.ended_at)) === week).length;
+  return weekLogs(logs).filter((l) => l.ended_at && weekOf(new Date(l.ended_at)) === week).length;
 }
 
 /** Semaines (lundi) où les séances prévues ont été faites. */
 export function weeksWon(logs: readonly SessionLog[]): number {
   const count = new Map<string, number>();
-  for (const l of doneLogs(logs)) {
+  for (const l of weekLogs(logs)) {
     if (!l.ended_at) continue;
     const week = weekOf(new Date(l.ended_at));
     count.set(week, (count.get(week) ?? 0) + 1);
@@ -283,7 +295,7 @@ export function buildLog(
         const reps = r.move.unit === 'sec' ? 30 : 10;
         return {
           id: r.move.id,
-          name: r.move.steps[place][r.step]! + (r.soft ? ' (version douce)' : ''),
+          name: moveTitle(r.move, place, r.step, r.soft) + (r.soft ? ' (version douce)' : ''),
           muscle_primary: r.move.muscle,
           planned: { sets, reps_min: reps, reps_max: reps },
           performed: Array.from({ length: sets }, (_, i) => ({

@@ -16,6 +16,8 @@ export interface Frame {
 }
 export interface Pose {
   label: string;
+  /** Quand la première vue n’est pas de côté. */
+  sideLabel?: string;
   side: readonly [Frame, Frame];
   front?: readonly [Frame, Frame];
 }
@@ -408,6 +410,122 @@ const standing = (lift: boolean, arms: 'appui' | 'bas' | 'ecartes', nose = false
 const armsFront: [Frame, Frame] = [standing(true, 'bas'), standing(true, 'ecartes')];
 const headFront: [Frame, Frame] = [standing(true, 'appui'), standing(true, 'appui', true)];
 const footFront: [Frame, Frame] = [standing(false, 'appui'), standing(true, 'appui')];
+
+// ── Les versions douces : assis, ou debout sur les deux pieds ──
+const seatSide: Record<Place, string> = {
+  maison: 'M26 122L26 88L66 88L66 122M26 88L26 54',
+  jardin: 'M24 88L70 88M30 88L30 122M64 88L64 122',
+};
+const sitLegs = 'M50 84L78 86L78 120L88 120';
+/** Assis de côté : `upper` = bras ou jambe qui bouge. */
+const sit = (
+  place: Place,
+  upper: readonly string[],
+  loads: readonly string[] = [],
+  legs: readonly string[] = [sitLegs],
+): Frame => frame([50, 34], ['M50 46L50 84', ...legs, ...upper], [seatSide[place]], loads);
+const lapArm = 'M50 52L54 70L68 80';
+const softSquat = (place: Place): [Frame, Frame] => {
+  const seat = [
+    place === 'maison'
+      ? 'M16 122L16 80L48 80L48 122M16 80L16 46'
+      : 'M14 80L52 80M20 80L20 122M46 80L46 122',
+  ];
+  return [
+    frame([58, 18], ['M57 30L54 68L58 94L56 120L68 120', 'M57 36L52 54L52 68'], seat),
+    frame([34, 30], ['M34 42L34 78L62 80L62 120L72 120', 'M34 50L26 64L38 78'], seat),
+  ];
+};
+const softStepup = (place: Place): [Frame, Frame] => [
+  sit(place, [lapArm]),
+  // Le pied ne monte que de quelques centimètres, le genou reste plié.
+  sit(place, [lapArm], [], [sitLegs, 'M50 84L78 82L94 102L103 98']),
+];
+const softRow = (place: Place): [Frame, Frame] => [
+  sit(place, ['M50 52L66 64L86 62'], [box(84, 54, 8, 16)]),
+  sit(place, ['M50 52L32 68L56 70'], [box(55, 62, 8, 16)]),
+];
+const softBridge = (place: Place): [Frame, Frame] => [
+  sit(place, [lapArm]),
+  { ...sit(place, [lapArm]), helps: ['M32 70L42 77', 'M30 82L41 82', 'M32 96L42 90'] },
+];
+const softCalf = (place: Place): [Frame, Frame] => [
+  sit(place, [lapArm]),
+  // Les pointes restent au sol, les talons montent.
+  sit(place, [lapArm], [], ['M50 84L80 76L78 104L88 120']),
+];
+const softHinge: [Frame, Frame] = [
+  frame([62, 24], ['M62 36L62 74L62 98L62 120L72 120', 'M62 42L76 56L92 64'], [support]),
+  frame([78, 30], ['M74 40L58 74L62 98L62 120L72 120', 'M73 46L82 60L92 64'], [support]),
+];
+const seatFront = ['M32 84L88 84M38 84L38 122M82 84L82 122', 'M38 84L38 46M82 84L82 46'];
+const softCarry: [Frame, Frame] = (() => {
+  const sat = frame(
+    [60, 24],
+    [
+      'M60 36L60 80',
+      'M46 44L74 44',
+      'M50 80L70 80',
+      'M50 80L48 98L48 120L41 121',
+      'M70 80L72 98L72 120L79 121',
+      'M46 44L32 62L28 80',
+      'M74 44L88 62L92 80',
+    ],
+    seatFront,
+    [box(23, 78, 10, 18), box(87, 78, 10, 18)],
+  );
+  return [
+    sat,
+    {
+      ...sat,
+      helps: ['M10 78L18 83', 'M10 98L18 93', 'M110 78L102 83', 'M110 98L102 93'],
+    },
+  ];
+})();
+/** Deux pieds au sol, une main sur l’appui ; les pieds se rapprochent. */
+const feet = (left: number, right: number): Frame =>
+  frame(
+    [54, 22],
+    [
+      'M54 34L54 74',
+      'M40 42L68 42',
+      'M47 74L61 74',
+      `M47 74L${left} 98L${left} 120L${left - 7} 121`,
+      `M61 74L${right} 98L${right} 120L${right + 7} 121`,
+      'M40 42L36 58L34 74',
+      'M68 42L84 58L96 76',
+    ],
+    [rest],
+  );
+const softBalance: [Frame, Frame] = [feet(36, 72), feet(51, 57)];
+
+export function stayStrongSoftPose(key: string, place: Place): Pose | null {
+  const face = (label: string, frames: [Frame, Frame]): Pose => ({
+    label,
+    side: frames,
+    sideLabel: 'Vu de face',
+  });
+  switch (key) {
+    case 'squat':
+      return pose('s’asseoir sur un siège haut et se relever', softSquat(place));
+    case 'stepup':
+      return pose('assis, lever un pied de quelques centimètres', softStepup(place));
+    case 'row':
+      return pose('assis, ramener les coudes vers l’arrière', softRow(place));
+    case 'hinge':
+      return pose('debout, pencher un peu le buste, une main en appui', softHinge);
+    case 'carry':
+      return face('assis, serrer une bouteille dans chaque main', softCarry);
+    case 'bridge':
+      return pose('assis, serrer les fesses', softBridge(place));
+    case 'calf':
+      return pose('assis, lever les talons', softCalf(place));
+    case 'balance':
+      return face('debout, rapprocher les pieds, une main en appui', softBalance);
+    default:
+      return null;
+  }
+}
 
 const pose = (label: string, side: [Frame, Frame], front?: [Frame, Frame]): Pose => ({
   label,

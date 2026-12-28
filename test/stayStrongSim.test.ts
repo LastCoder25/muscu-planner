@@ -5,6 +5,7 @@ import { STAY_STRONG_SESSIONS, type Move, type Place, type SessionKey } from '@/
 import { STAY_STRONG_GUIDE, gestureFor } from '@/data/stayStrongGuide';
 import {
   WEEK_GOAL,
+  WEEK_MIN_MOVES,
   bothSides,
   buildLog,
   dose,
@@ -156,7 +157,9 @@ describe('Rester fort : 100 années simulées', () => {
       const all = [...logs, log];
       const monday = new Date(end.getFullYear(), end.getMonth(), end.getDate());
       while (monday.getDay() !== 1) monday.setDate(monday.getDate() - 1);
-      const inWeek = doneLogs(all).filter((l) => new Date(l.ended_at!) >= monday).length;
+      const inWeek = doneLogs(all).filter(
+        (l) => l.exercises.length >= WEEK_MIN_MOVES && new Date(l.ended_at!) >= monday,
+      ).length;
       expect(weekDone(all, end)).toBe(inWeek);
       expect(WEEK_GOAL).toBe(2);
     });
