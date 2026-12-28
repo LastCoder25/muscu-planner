@@ -34,13 +34,13 @@ const squat: Move = {
   steps: {
     maison: [
       'S’accroupir jusqu’à toucher une chaise',
-      'S’accroupir en serrant un sac à dos chargé contre vous',
-      'S’accroupir avec le sac, 3 secondes à la descente',
+      'S’accroupir en serrant un objet lourd contre vous',
+      'S’accroupir avec l’objet lourd, 3 secondes à la descente',
     ],
     jardin: [
       'S’accroupir jusqu’à toucher un banc',
-      'S’accroupir avec un seau d’eau tenu contre vous',
-      'S’accroupir avec un seau plus lourd, 3 secondes à la descente',
+      'S’accroupir avec un objet lourd tenu contre vous',
+      'S’accroupir avec un objet plus lourd, 3 secondes à la descente',
     ],
   },
   stepHow: {
@@ -100,14 +100,14 @@ const row: Move = {
   side: true,
   steps: {
     maison: [
-      'Tirage d’un sac à provisions, main sur la table',
-      'Tirage d’un bidon de 5 L',
-      'Tirage d’un sac à dos bien chargé',
+      'Tirage d’un objet à anse, main sur la table',
+      'Tirage d’un objet plus lourd',
+      'Tirage d’un objet encore plus lourd',
     ],
     jardin: [
-      'Tirage d’un seau à moitié plein, main sur un banc',
-      'Tirage d’un seau plein',
-      'Tirage d’une grosse bûche, 2 secondes en haut',
+      'Tirage d’un objet à anse, main sur un banc',
+      'Tirage d’un objet plus lourd',
+      'Tirage d’un objet lourd, 2 secondes en haut',
     ],
   },
   how: 'Penché, dos plat, une main en appui. Ramenez le coude vers la hanche, sans tourner le buste.',
@@ -121,14 +121,14 @@ const hinge: Move = {
   why: 'Ramasser au sol sans se faire mal au dos',
   steps: {
     maison: [
-      'Soulever un sac posé sur une chaise',
-      'Soulever un sac à dos chargé posé au sol',
-      'Soulever deux bidons posés au sol',
+      'Soulever un objet posé sur une chaise',
+      'Soulever un objet lourd posé au sol',
+      'Soulever deux objets lourds posés au sol',
     ],
     jardin: [
-      'Soulever une bûche posée sur un gros morceau de bois',
-      'Soulever un seau posé au sol',
-      'Soulever deux seaux posés au sol',
+      'Soulever un objet posé en hauteur',
+      'Soulever un objet lourd posé au sol',
+      'Soulever deux objets lourds posés au sol',
     ],
   },
   how: 'Genoux un peu pliés, fesses en arrière, dos plat, charge collée aux jambes. Ne tournez pas avec la charge.',
@@ -141,14 +141,14 @@ const press: Move = {
   why: 'Ranger en hauteur, lever les bras chargés',
   steps: {
     maison: [
-      'Lever deux petites bouteilles au-dessus de la tête',
-      'Lever deux haltères de 1 à 2 kg',
-      'Lever deux haltères plus lourds, ou des bidons',
+      'Lever un objet léger dans chaque main',
+      'Lever deux objets de 1 à 2 kg',
+      'Lever deux objets plus lourds',
     ],
     jardin: [
-      'Lever deux petites bûches jusqu’au-dessus de la tête',
-      'Lever deux bûches un peu plus lourdes',
-      'Lever deux bûches, 3 secondes à la descente',
+      'Lever un objet léger dans chaque main',
+      'Lever deux objets un peu plus lourds',
+      'Lever deux objets, 3 secondes à la descente',
     ],
   },
   how: 'Debout, ventre serré, sans cambrer. Arrêtez-vous avant si l’épaule fait mal.',
@@ -163,14 +163,14 @@ const carry: Move = {
   unit: 'sec',
   steps: {
     maison: [
-      'Marcher avec un sac dans chaque main',
-      'Marcher avec deux bidons de 5 L',
-      'Marcher avec un seul bidon, sans pencher (changez de main)',
+      'Marcher avec un objet lourd dans chaque main',
+      'Marcher avec deux objets plus lourds',
+      'Marcher avec un seul objet lourd, sans pencher (changez de main)',
     ],
     jardin: [
-      'Marcher avec deux seaux à moitié pleins',
-      'Marcher avec deux seaux pleins',
-      'Marcher avec un seul seau, sans pencher (changez de main)',
+      'Marcher avec un objet lourd dans chaque main',
+      'Marcher avec deux objets plus lourds',
+      'Marcher avec un seul objet lourd, sans pencher (changez de main)',
     ],
   },
   how: 'Épaules basses, regard devant, petits pas réguliers.',
@@ -190,7 +190,7 @@ const bridge: Move = {
     ],
     jardin: [
       'Soulever les fesses, allongé sur un tapis',
-      'Soulever les fesses avec un sac sur le bas du ventre',
+      'Soulever les fesses avec un objet lourd sur le bas du ventre',
       'Soulever les fesses sur une jambe',
     ],
   },
@@ -258,21 +258,27 @@ const NEEDS: Record<SessionKey, Record<Place, readonly string[]>> = {
       'une chaise stable',
       'une table ou un plan de travail',
       'un sac à dos',
-      'deux sacs',
-      'des bouteilles d’un litre',
+      'deux objets lourds (sacs, bidons, packs d’eau…)',
     ],
-    jardin: ['un banc', 'un muret', 'un mur', 'deux seaux', 'une bûche'],
+    jardin: ['un banc', 'un muret', 'un mur', 'deux objets lourds (seaux, arrosoirs, terreau…)'],
   },
   B: {
     maison: [
       'une table bien calée',
-      'un sac à provisions',
       'un sac à dos',
-      'deux petites bouteilles',
+      'un objet lourd (sac de courses, bidon…)',
+      'deux objets légers (bouteilles, conserves…)',
       'un tapis',
       'un appui solide',
     ],
-    jardin: ['un banc', 'un seau', 'un sac à dos', 'deux petites bûches', 'un tapis', 'un mur'],
+    jardin: [
+      'un banc',
+      'un sac à dos',
+      'un objet lourd (seau, sac de terreau…)',
+      'deux objets légers (petites bûches, bouteilles…)',
+      'un tapis',
+      'un mur',
+    ],
   },
   E: {
     maison: ['un appui solide'],
@@ -304,7 +310,7 @@ export const TIPS: readonly string[] = [
   'Les muscles utilisent le sucre du sang : les entretenir est bon pour la santé sur le long terme.',
   'L’Organisation mondiale de la santé recommande du renforcement au moins 2 jours par semaine.',
   'Après 65 ans, l’OMS conseille aussi de travailler souvent l’équilibre : quelques minutes sur un pied les autres jours.',
-  'Les deux dernières répétitions doivent être un peu difficiles. Trop facile : ajoutez de l’eau dans le seau.',
+  'Les deux dernières répétitions doivent être un peu difficiles. Trop facile : prenez un objet plus lourd.',
   'Jardiner, ranger le bois, porter les courses : tout cela compte, surtout quand ça devient un peu dur.',
   'Des protéines à chaque repas aident le muscle : laitages, œufs, poisson, viande, lentilles avec du pain ou du riz. Maladie des reins : demandez d’abord à votre médecin.',
   'Soufflez pendant l’effort, ne bloquez pas votre respiration.',
@@ -334,9 +340,48 @@ export const SOURCES: readonly { label: string; url: string }[] = [
   },
 ];
 
-/** Avec quoi commencer dans les sacs. */
+/** La règle pour choisir : ce qui compte est le poids, pas l'objet. */
 export const LOAD_TIP =
-  'Pour les sacs, commencez avec 2 bouteilles d’un litre (environ 2 kg). Ajoutez-en une quand c’est facile.';
+  'Tout objet lourd fait l’affaire, s’il est facile à tenir et bien fermé. Commencez léger (environ 2 kg par main), prenez plus lourd quand c’est facile.';
+
+const BACKPACK = 'des bouteilles d’eau, des livres, des paquets de riz, des boîtes de conserve';
+/** Des idées d'objets par mouvement : on en propose plusieurs, personne n'est obligé d'avoir
+ *  un seau. */
+const LOAD_IDEAS: Record<string, Record<Place, string>> = {
+  squat: {
+    maison:
+      'un sac à dos rempli de livres, un pack d’eau, un bidon de lessive, un sac de pommes de terre',
+    jardin: 'un seau d’eau ou de terre, un sac de terreau, une grosse bûche, un arrosoir plein',
+  },
+  row: {
+    maison: 'un sac de courses, un bidon de lessive, un sac à dos, une grande bouteille d’eau',
+    jardin: 'un arrosoir, un seau, un sac de terreau entamé, une bûche tenue par le milieu',
+  },
+  hinge: {
+    maison: 'un sac à dos chargé, un pack d’eau, un panier à linge plein, des sacs de courses',
+    jardin: 'un seau, un sac de terreau, une caisse de bois, une grosse bûche',
+  },
+  press: {
+    maison: 'deux bouteilles d’eau, deux boîtes de conserve, deux paquets de riz, deux haltères',
+    jardin: 'deux petites bûches, deux bouteilles, deux petits sacs de terre, deux haltères',
+  },
+  carry: {
+    maison: 'des sacs de courses, des packs d’eau, des bidons, des sacs de voyage',
+    jardin: 'des seaux, des arrosoirs, des paniers de bois, des sacs de terreau',
+  },
+  bridge: {
+    maison: 'un sac à dos chargé, un sac de riz, un pack d’eau',
+    jardin: 'un sac à dos chargé, un sac de terreau, un sac de sable',
+  },
+};
+
+/** Les idées pour cette étape, ou null quand elle se fait sans charge. */
+export function loadIdeas(key: string, place: Place, step: number): string | null {
+  if (key === 'stepup') return step === 1 ? `dans le sac à dos, ${BACKPACK}` : null;
+  if (key === 'squat' && step === 0) return null;
+  if (key === 'bridge' && !(place === 'jardin' && step === 1)) return null;
+  return LOAD_IDEAS[key]?.[place] ?? null;
+}
 
 /** « Pourquoi » : ce qu'on y gagne, à long terme. */
 export const WHY: readonly string[] = [

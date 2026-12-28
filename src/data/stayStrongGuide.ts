@@ -127,10 +127,10 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     easier: 'Asseyez-vous puis relevez-vous d’une chaise haute, en vous aidant des mains.',
     notes: {
       'maison-1':
-        'Serrez le sac à dos contre votre poitrine, à deux bras, pendant tout le mouvement.',
-      'maison-2': 'Gardez le sac contre la poitrine et comptez 3 en descendant.',
-      'jardin-1': 'Tenez le seau à deux mains contre votre ventre, pendant tout le mouvement.',
-      'jardin-2': 'Tenez le seau contre vous et comptez 3 en descendant.',
+        'Serrez l’objet contre votre poitrine, à deux bras, pendant tout le mouvement.',
+      'maison-2': 'Gardez l’objet contre la poitrine et comptez 3 en descendant.',
+      'jardin-1': 'Tenez l’objet à deux mains contre votre ventre, pendant tout le mouvement.',
+      'jardin-2': 'Tenez l’objet contre vous et comptez 3 en descendant.',
     },
     others: {
       maison: [
@@ -255,7 +255,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     avoid: 'Ne tournez pas le buste pour aider, et n’arrondissez pas le dos.',
     easier: 'Prenez moins lourd : une seule bouteille suffit pour apprendre le geste.',
     notes: {
-      'maison-1': 'Commencez avec le bidon à moitié plein, puis remplissez-le au fil des séances.',
+      'maison-1': 'Si c’est un récipient, commencez à moitié plein, puis remplissez-le au fil des séances.',
       'jardin-2': 'Tenez la charge 2 secondes en haut avant de redescendre.',
     },
     others: {
@@ -350,7 +350,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     avoid: 'Ne haussez pas les épaules et ne marchez pas penché.',
     easier: 'Portez moins lourd et restez près d’un plan de travail ou d’un mur.',
     notes: {
-      'maison-1': 'Vous pouvez commencer avec des bidons à moitié pleins.',
+      'maison-1': 'Avec des récipients, vous pouvez commencer à moitié pleins.',
       'maison-2':
         'Un seul côté chargé : restez bien droit, et changez de main quand le minuteur le dit.',
       'jardin-2':
@@ -391,7 +391,7 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     easier: 'Montez le bassin de quelques centimètres seulement.',
     notes: {
       'maison-1': 'En haut, comptez jusqu’à 3 avant de redescendre.',
-      'jardin-1': 'Posez le sac sur le bas du ventre et tenez-le à deux mains.',
+      'jardin-1': 'Posez l’objet sur le bas du ventre et tenez-le à deux mains.',
     },
     variants: { 'maison-2': oneLegBridge, 'jardin-2': oneLegBridge },
     others: {
@@ -512,7 +512,7 @@ const SUPPORTS: Record<string, Record<Place, string>> = {
     jardin: 'Un support fixe, à hauteur de cuisse, pour la main libre : banc, muret ou rambarde.',
   },
   hinge: {
-    maison: 'Une chaise stable, pour poser le sac en hauteur.',
+    maison: 'Une chaise stable, pour poser l’objet en hauteur.',
     jardin: 'Un support plat et fixe, à hauteur de genoux, pour poser la charge : banc ou muret.',
   },
   calf: {

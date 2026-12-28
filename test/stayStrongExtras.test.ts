@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { STAY_STRONG_SESSIONS, TIPS, needsFor, type SessionKey } from '@/data/stayStrong';
+import {
+  STAY_STRONG_SESSIONS,
+  TIPS,
+  loadIdeas,
+  needsFor,
+  type SessionKey,
+} from '@/data/stayStrong';
 import {
   balanceWeek,
   buildLog,
@@ -109,5 +115,26 @@ describe('la marche', () => {
 describe('les reins', () => {
   it('le conseil protéines ne s’affiche jamais sans sa mise en garde', () => {
     for (const t of TIPS.filter((t) => /protéines/i.test(t))) expect(t).toMatch(/reins.*médecin/);
+  });
+});
+
+// Demandé : « un objet lourd », avec plusieurs idées — le seau n'était qu'un exemple.
+describe('les objets à soulever', () => {
+  const moves = [...STAY_STRONG_SESSIONS.A.moves, ...STAY_STRONG_SESSIONS.B.moves];
+  it('aucun titre ne commande un objet précis', () => {
+    for (const m of moves)
+      for (const label of [...m.steps.maison, ...m.steps.jardin])
+        expect(label).not.toMatch(/seau|bidon|bûche|bouteille|haltère|sac à provisions/i);
+  });
+  it('chaque étape chargée propose au moins trois idées, à la maison comme au jardin', () => {
+    for (const m of moves)
+      for (const place of ['maison', 'jardin'] as const)
+        for (const [step, label] of m.steps[place].entries()) {
+          const ideas = loadIdeas(m.key, place, step);
+          if (/objet|sac à dos/i.test(label))
+            expect(ideas?.split(',').length, `${m.key} ${place} ${step}`).toBeGreaterThanOrEqual(3);
+        }
+    expect(loadIdeas('squat', 'maison', 0)).toBeNull();
+    expect(loadIdeas('push', 'jardin', 1)).toBeNull();
   });
 });

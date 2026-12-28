@@ -155,7 +155,7 @@ export function upOffers(
  *  quand le mouvement ne le demande pas ; la marche talon contre pointe, jamais. */
 export function bothSides(move: Move, label: string): boolean {
   if (/talon contre pointe/.test(label)) return false;
-  return !!move.side || /une jambe|un seul (pied|seau|bidon)/.test(label);
+  return !!move.side || /une jambe|un seul (pied|objet)/.test(label);
 }
 
 /** Une séance par jour de repos : faite aujourd'hui ou hier, mieux vaut attendre. */

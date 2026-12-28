@@ -336,6 +336,12 @@
             <q-icon name="chair" aria-hidden="true" />
             <p><b>Votre appui :</b> {{ current.support }}</p>
           </div>
+          <div v-if="current.ideas" class="rf-card rf-info" data-test="rf-ideas">
+            <q-icon name="fitness_center" aria-hidden="true" />
+            <p>
+              <b>Un objet lourd, au choix :</b> {{ current.ideas }}. Le dessin n’est qu’un exemple.
+            </p>
+          </div>
           <p v-if="current.note" data-test="rf-note"><b>À cette étape :</b> {{ current.note }}</p>
         </template>
         <!-- Ce qui protège ne se replie pas, à aucune série. -->
@@ -373,6 +379,9 @@
               <q-icon name="chair" aria-hidden="true" />
               <p><b>Votre appui :</b> {{ current.support }}</p>
             </div>
+            <p v-if="current.ideas" data-test="rf-ideas">
+              <b>Un objet lourd, au choix :</b> {{ current.ideas }}.
+            </p>
             <p v-if="current.note" data-test="rf-note"><b>À cette étape :</b> {{ current.note }}</p>
           </template>
           <p class="rf-note">
@@ -986,10 +995,8 @@
           </li>
         </ol>
         <p><b>Préparez :</b> {{ needs }}.</p>
-        <p class="rf-note">
-          Mêmes mouvements. Maison : chaise, table, sacs. Jardin : banc, muret, seaux.
-        </p>
-        <p v-if="place === 'maison'" class="rf-note">{{ LOAD_TIP }}</p>
+        <p class="rf-note">Mêmes mouvements : seuls les appuis et les objets changent.</p>
+        <p class="rf-note">{{ LOAD_TIP }}</p>
       </section>
       <section v-if="whyOpen" class="rf-card">
         <p v-for="t in WHY" :key="t">{{ t }}</p>
@@ -1056,6 +1063,7 @@ import {
   LOAD_TIP,
   SOURCES,
   needsFor,
+  loadIdeas,
   type Move,
   type Place,
   type SessionKey,
@@ -1267,6 +1275,7 @@ const current = computed(() => {
     hard: !last?.pain && last?.feel === 'dur',
     easier: gestureFor(move.key, place.value, step).easier ?? guide.easier,
     support: gentle?.support ?? supportFor(move.key, place.value, step),
+    ideas: gentle ? null : loadIdeas(move.key, place.value, step),
     note: gentle ? undefined : guide.notes?.[`${place.value}-${step}`],
     amount: move.unit === 'sec' ? '30' : '8 à 12',
     unit: move.unit === 'sec' ? 'secondes' : 'mouvements',

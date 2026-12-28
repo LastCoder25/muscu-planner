@@ -341,12 +341,12 @@ describe('Rester fort : la prudence', () => {
           const where = `${m.key} ${place} ${step} : ${label}`;
           // Les deux mains prises : la consigne ne demande pas d'en poser une.
           if (/dans chaque main/.test(label)) expect(text, where).not.toMatch(/une main sur/i);
-          if (/seau contre/i.test(label)) expect(text, where).toMatch(/seau/);
+          if (/objet lourd tenu contre/i.test(label)) expect(text, where).toMatch(/objet/);
           if (/sac/.test(label) && /accroupir|Montée|fesses/.test(label))
             expect(text, where).toMatch(/sac/);
           if (/secondes/.test(label)) expect(text, where).toMatch(/compte|seconde/i);
           if (/bord d’une marche/.test(label)) expect(text, where).toMatch(/bord/);
-          if (/un seul (seau|bidon)/.test(label)) expect(text, where).toMatch(/Un seul côté/);
+          if (/un seul objet/.test(label)) expect(text, where).toMatch(/Un seul côté/);
           if (/coussin|lave-glace/.test(label)) throw new Error(where);
         }
   });
