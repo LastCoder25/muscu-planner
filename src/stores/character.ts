@@ -2944,7 +2944,7 @@ export const useCharacterStore = defineStore('character', () => {
     );
     const back = gouffreBack(cur, next.advs);
     await persist(userId, {
-      expedition_map: withGouffre(t.map, next.run),
+      expedition_map: withGouffre(t.map, next.run, next.back),
       ...back.patch,
       ...(t.messages.length ? { messages: boxWith(cur, t.messages, MESSAGES_CAP) } : {}),
     });

@@ -1746,7 +1746,7 @@ import WardPanel, { type WardOption } from '@/components/WardPanel.vue';
 import WorkshopSheet from '@/components/WorkshopSheet.vue';
 import GouffreSheet from '@/components/GouffreSheet.vue';
 import MapEventSheet from '@/components/MapEventSheet.vue';
-import { gouffrePoi, gouffreStatus, gouffreWalks } from '@/lib/gouffre';
+import { gouffrePoi, gouffreReturns, gouffreStatus, gouffreWalks } from '@/lib/gouffre';
 import { currentEvent } from '@/lib/mapEvents';
 import {
   WARD,
@@ -4295,6 +4295,32 @@ const gouffreWalkOnMap = computed(() => {
     };
   });
 });
+/** 🕳️🏠 Ceux qui rentrent du Gouffre (rappel, chute, disparition) : le Gouffre peut n'être
+ *  plus là, le trajet garde son point de départ. */
+const gouffreReturnOnMap = computed(() =>
+  gouffreReturns(char.row?.expedition_map?.archipel?.gouffre, now.value).map((r) => {
+    const poi: Poi = {
+      id: 'gouffre',
+      type: 'rift',
+      x: r.x,
+      y: r.y,
+      distNorm: 0,
+      level: 1,
+      spawnedAt: r.sentAt,
+      expiresAt: r.returnAt,
+      perilous: false,
+    };
+    const v = { poi, sentAt: r.sentAt, midAt: r.sentAt, returnAt: r.returnAt };
+    return {
+      id: `gr${r.sentAt}-${r.returnAt}`,
+      poi,
+      members: r.members,
+      origin: undefined as { x: number; y: number } | undefined,
+      at: drawnAt(v),
+      arriveAt: r.returnAt,
+    };
+  }),
+);
 /** 🎨 La clé (lieu + graine) d'une attaque combinée en préparation. */
 function comboOfAttack(id: string): string | undefined {
   const a = char.attackList.find((x) => x.id === id);
@@ -4433,6 +4459,15 @@ const travelersOnMap = computed(() =>
       ...w,
       tripKey: w.id,
       emo: '⚔️',
+      kind: 'reinf' as const,
+      recall: undefined as RecallTarget | undefined,
+      recallLabel: '',
+      recallInfo: null as RecallInfo | null,
+    })),
+    ...gouffreReturnOnMap.value.map((w) => ({
+      ...w,
+      tripKey: w.id,
+      emo: '🏠',
       kind: 'reinf' as const,
       recall: undefined as RecallTarget | undefined,
       recallLabel: '',

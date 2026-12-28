@@ -4,6 +4,7 @@ import {
   GOUFFRE,
   GOUFFRE_LOOT,
   changeGouffreTeam,
+  gouffreReturns,
   gouffreChest,
   gouffreChestId,
   gouffreFloorXp,
@@ -37,6 +38,7 @@ import { onIsland } from '@/lib/islandShape';
 import { normalizeCharacterRow, type CharacterRow } from '@/lib/characterRow';
 import { buildRiftStage, riftStageInputOf } from '@/lib/riftStage';
 import { planPushes, type PushContext } from '@/lib/push';
+import { TOWN } from '@/lib/islandShape';
 
 const H = 3600_000;
 const T0 = Date.UTC(2026, 11, 1, 8);
@@ -681,4 +683,38 @@ describe('⚖️ les hauts niveaux', () => {
       expect(r.last).toBeLessThanOrEqual(26);
     }
   }, 120_000);
+});
+
+// Signalé : « j'ai rappelé les 3, je ne les vois pas rentrer ».
+describe('🏠 le retour se dessine', () => {
+  const recall = (now: number, legMs = 2 * H) => {
+    const w = tick(send(start(), TEAM, T0, [], legMs), now);
+    const c = changeGouffreTeam(runOf(w.map), w.advs, TEAM, [], KIT, { now, ...CAPS });
+    return { run: runOf(w.map), advs: c.advs, map: withGouffre(w.map, c.run, c.back) };
+  };
+  it('un rappel depuis le camp laisse un trajet jusqu’à l’heure de retour', () => {
+    const now = T0 + 6 * H;
+    const r = recall(now);
+    const g = viaDb(r.map.archipel!.gouffre!);
+    expect(gouffreReturns(g, now)).toEqual([
+      { sentAt: now, returnAt: now + 2 * H, members: TEAM, x: r.run.x, y: r.run.y },
+    ]);
+    expect(r.advs.find((a) => a.id === 'a0')!.busyUntil).toBe(now + 2 * H);
+    expect(gouffreReturns(g, now + 2 * H)).toEqual([]);
+  });
+  it('rappelés en chemin, ils repartent d’où ils étaient', () => {
+    const now = T0 + H;
+    const r = recall(now);
+    const [back] = gouffreReturns(r.map.archipel!.gouffre!, now);
+    expect(back!.returnAt).toBe(now + H);
+    expect(back!.x).toBeCloseTo((TOWN + r.run.x) / 2);
+    expect(back!.y).toBeCloseTo((TOWN + r.run.y) / 2);
+  });
+  it('une disparition du Gouffre laisse aussi le retour visible', () => {
+    const w0 = send(start(), TEAM, T0);
+    const end = runOf(w0.map).expiresAt;
+    const g = tick(w0, end + 60_000).map.archipel!.gouffre!;
+    const members = gouffreReturns(g, end + 60_000).flatMap((b) => b.members);
+    expect(members.length).toBeGreaterThan(0);
+  });
 });

@@ -731,3 +731,4 @@ entrée plus récente marquée « SOURCE DE VÉRITÉ ».
   - Notifications (réglables) : ouvert, équipe arrêtée (sans dire si elle est tombée), se referme demain. L'équipe en route n'est pas dessinée sur la carte. Tests `gouffre`, `gouffreStore`, `mount`.
 
 - **🥾 LE TRAJET VERS LE GOUFFRE SE VOIT (v1.449.0)**. Signalé : équipe envoyée, rien ne bougeait sur la carte. Les champions en marche (`gouffreWalks`, un tracé par départ) sont des voyageurs de la carte, aller simple depuis la ville. Le retour d’une relève n’est pas dessiné.
+- **🕳️🏠 LE RETOUR DU GOUFFRE SE DESSINE (v1.453.3 ; signalé : « rappelés, je ne les vois pas rentrer »)**. Seul l’aller était tracé : la sortie ne posait que `busyUntil`. `GouffreState.returns` garde désormais départ, arrivée et position de chaque sortie (rappel, chute, disparition), lu par `gouffreReturns`. ⚠️ Non rétroactif.

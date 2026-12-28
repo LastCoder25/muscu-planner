@@ -35,6 +35,7 @@ import {
 import { mapPlayerLevel } from './archipelago';
 import { EMBER } from './islandConquest';
 import { interpolate } from './proceduralContent';
+import { TOWN } from './islandShape';
 import { fuseUnits, type SkirmishUnit } from './skirmish';
 import {
   bossReplaySteps,
@@ -206,6 +207,61 @@ export interface GouffreState {
   best: number;
   lastFaction?: RaidFaction;
   run?: GouffreRun;
+  /** 🏠 Les champions en chemin vers la ville : de quoi dessiner leur trajet. */
+  returns?: GouffreReturn[];
+}
+
+/** Un champion qui rentre : parti à `from` de (`x`, `y`), à la base à `at`. */
+export interface GouffreReturn {
+  id: string;
+  from: number;
+  at: number;
+  x: number;
+  y: number;
+}
+
+/** 🏠 Les retours de ces campeurs, partis à `at`. Rappelés en chemin, ils repartent d'où ils
+ *  étaient. */
+function returnsOf(
+  run: Pick<GouffreRun, 'x' | 'y'>,
+  out: readonly GouffreCamper[],
+  at: number,
+): GouffreReturn[] {
+  return out.flatMap((c) => {
+    const back = homeAt(c, at);
+    if (back <= at) return [];
+    const share = (back - at) / c.legMs;
+    const x = TOWN + (run.x - TOWN) * share;
+    const y = TOWN + (run.y - TOWN) * share;
+    return [{ id: c.id, from: at, at: back, x, y }];
+  });
+}
+
+/** Ajoute des retours, en oubliant ceux déjà arrivés à `now` et les précédents des mêmes. */
+function addReturns(g: GouffreState, more: readonly GouffreReturn[], now: number): GouffreState {
+  if (!more.length) return g;
+  const ids = new Set(more.map((r) => r.id));
+  const kept = (g.returns ?? []).filter((r) => r.at > now && !ids.has(r.id));
+  return { ...g, returns: [...kept, ...more] };
+}
+
+/** 🏠 Les équipes qui rentrent à `now`, une par départ et par arrivée. */
+export function gouffreReturns(
+  g: Pick<GouffreState, 'returns'> | undefined,
+  now: number,
+): { sentAt: number; returnAt: number; members: string[]; x: number; y: number }[] {
+  const trips = new Map<
+    string,
+    { sentAt: number; returnAt: number; members: string[]; x: number; y: number }
+  >();
+  for (const r of g?.returns ?? []) {
+    if (r.at <= now) continue;
+    const key = `${r.from}>${r.at}`;
+    const t = trips.get(key);
+    if (t) t.members.push(r.id);
+    else trips.set(key, { sentAt: r.from, returnAt: r.at, members: [r.id], x: r.x, y: r.y });
+  }
+  return [...trips.values()];
 }
 
 const rngOf = (text: string) => mulberry32(seedOf(text));
@@ -551,6 +607,7 @@ export function settleGouffre(g0: GouffreState, ctx: GouffreContext): GouffreSet
       spareInjured(roster, ids, fightSeed({ ...run, attempt: run.attempt - 1 }, run.floor + 1)),
     );
     advs = release(advs, run.id, f.here, at, ctx, { ids: hurt, ms: ctx.hurtMs });
+    g = addReturns(g, returnsOf(run, f.here, at), at);
     run = { ...run, team: run.team.filter((c) => !ids.includes(c.id)) };
   }
   if (ctx.now >= run.expiresAt) return close(g, run, advs, messages, run.expiresAt, ctx);
@@ -566,7 +623,7 @@ function close(
   at: number,
   caps: XpCaps,
 ): GouffreSettled {
-  const { run: _r, ...rest } = g;
+  const { run: _r, ...rest } = addReturns(g, returnsOf(run, run.team, at), at);
   void _r;
   return {
     g: {
@@ -611,7 +668,7 @@ export function changeGouffreTeam(
   add: readonly { adv: Adventurer; legMs: number }[],
   kit: EscortKit,
   { now, ...caps }: XpCaps & { now: number },
-): { run: GouffreRun; advs: Adventurer[] } {
+): { run: GouffreRun; advs: Adventurer[]; back: GouffreReturn[] } {
   // Une relève part : la dernière défaite n'est plus la nouvelle du jour.
   const { fell: _f, ...rest } = run;
   void _f;
@@ -635,6 +692,7 @@ export function changeGouffreTeam(
       const c = byId.get(a.id);
       return c ? { ...a, posted: run.id, busyUntil: c.at } : a;
     }),
+    back: returnsOf(run, leaving, now),
   };
 }
 
@@ -757,9 +815,16 @@ export function tickGouffre(
 }
 
 /** Remplacer l'état du Gouffre sur la carte. */
-export const withGouffre = (map: ExpeditionMap, run: GouffreRun): ExpeditionMap => ({
+export const withGouffre = (
+  map: ExpeditionMap,
+  run: GouffreRun,
+  back: readonly GouffreReturn[] = [],
+): ExpeditionMap => ({
   ...map,
-  archipel: { ...map.archipel!, gouffre: { ...map.archipel!.gouffre!, run } },
+  archipel: {
+    ...map.archipel!,
+    gouffre: { ...addReturns(map.archipel!.gouffre!, back, back[0]?.from ?? 0), run },
+  },
 });
 
 /**
@@ -772,7 +837,9 @@ export function takeGouffre(map: ExpeditionMap): {
   g: GouffreState | undefined;
 } {
   if (!map.archipel?.gouffre) return { map, g: undefined };
-  const { gouffre, ...archipel } = map.archipel;
+  const { gouffre: full, ...archipel } = map.archipel;
+  const { returns: _w, ...gouffre } = full;
+  void _w;
   return {
     map: { ...map, archipel },
     g: gouffre.run ? { ...gouffre, run: { ...gouffre.run, team: [] } } : gouffre,
