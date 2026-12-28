@@ -8,6 +8,9 @@ import StayStrongPage from '@/pages/StayStrongPage.vue';
 import { useProfileStore } from '@/stores/profile';
 import { useLogsStore } from '@/stores/logs';
 import { useAuthStore } from '@/stores/auth';
+import { useCardioStore } from '@/stores/cardio';
+import type { CardioLog } from '@/lib/types';
+import { supabase } from '@/lib/supabase';
 import { RESUME_PREFIX, packRun } from '@/lib/stayStrongResume';
 import { buildLog, type MoveResult } from '@/lib/stayStrong';
 import { STAY_STRONG_SESSIONS } from '@/data/stayStrong';
@@ -24,17 +27,38 @@ function past(result: Partial<MoveResult>, ago = 7) {
 }
 
 interface Options {
+  already?: string[];
+  walkError?: () => unknown;
   logs?: SessionLog[];
   loadFails?: boolean;
 }
 
-async function open(on = true, { logs, loadFails }: Options = {}) {
+async function open(on = true, { logs, loadFails, already, walkError }: Options = {}) {
   const pinia = createPinia();
   setActivePinia(pinia);
   (useProfileStore() as unknown as { profile: unknown }).profile = {
     identity: { name: 'Test', birth_year: 1950 },
-    preferences: { stay_strong: { on, place: 'maison' } },
+    experience: { level: 'debutant' },
+    availability: { sessions_per_week: 2 },
+    preferences: { stay_strong: { on, place: 'maison', ...(already ? { already } : {}) } },
   };
+  const cardio = useCardioStore();
+  const walks: CardioLog[] = [];
+  (cardio as unknown as { fetchLogs: unknown }).fetchLogs = async () => [];
+  (cardio as unknown as { addLog: unknown }).addLog = async (_: string, l: CardioLog) => {
+    walks.push(l);
+    if (walkError) throw walkError();
+  };
+  // La base est simulée, pas le store : c'est le vrai « setStayStrong » (fusion) qui tourne.
+  const prefs: unknown[] = [];
+  vi.spyOn(supabase, 'from').mockReturnValue({
+    update: (row: { payload: { preferences: { stay_strong: unknown } } }) => ({
+      eq: async () => {
+        prefs.push(row.payload.preferences.stay_strong);
+        return { error: null };
+      },
+    }),
+  } as never);
   (useAuthStore() as unknown as { user: unknown }).user = { id: 'u' };
   const store = useLogsStore();
   const calls = {
@@ -90,7 +114,7 @@ async function open(on = true, { logs, loadFails }: Options = {}) {
     for (let i = 0; i < 4; i++) await nextTick();
   };
   const q = (id: string) => host.querySelector<HTMLElement>(`[data-test="${id}"]`);
-  return { host, tap, q, calls, close: () => app.unmount() };
+  return { host, tap, q, calls, walks, prefs, close: () => app.unmount() };
 }
 
 describe('Rester fort : l’écran', () => {
@@ -1158,5 +1182,84 @@ describe('Rester fort : envois lents ou sans réponse', () => {
     expect(page.host.textContent).toContain('La douleur n’est pas enregistrée');
     page.close();
     done();
+  });
+});
+
+describe('Rester fort : équilibre, habitudes et marche', () => {
+  const clocked = async (options: Options = {}) => {
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    localStorage.clear();
+    return open(true, options);
+  };
+  it('la mini-séance d’équilibre se fait et s’enregistre à part', async () => {
+    const page = await clocked();
+    await page.tap('rf-balance-start');
+    expect(page.host.textContent).toContain('Exercice 1 sur 2');
+    for (let i = 0; i < 2; i++) {
+      await page.tap('rf-done');
+      await page.tap('rf-next-set');
+      await page.tap('rf-done');
+      await page.tap('rf-feel-bien');
+    }
+    expect(page.q('rf-short')).toBeNull();
+    await page.tap('rf-save');
+    expect(page.calls.insert[0]!.program!.session).toBe('E');
+    page.close();
+    vi.useRealTimers();
+  });
+  it('« je bouge peu » : une seule série, et changer de lieu ne l’efface pas', async () => {
+    const page = await clocked();
+    await page.tap('rf-already-marche');
+    await page.tap('rf-already-peu');
+    await page.tap('rf-already-ok');
+    expect(page.q('rf-already')).toBeNull();
+    await page.tap('rf-place-jardin');
+    expect(page.prefs.at(-1)).toEqual({ on: true, place: 'jardin', already: ['peu'] });
+    await page.tap('rf-start');
+    expect(page.host.textContent).toContain('1 sur 1');
+    page.close();
+    vi.useRealTimers();
+  });
+  it('« dehors » propose le jardin ; passer la question ne la repose pas', async () => {
+    const page = await clocked();
+    await page.tap('rf-already-dehors');
+    await page.tap('rf-already-ok');
+    expect(page.prefs.at(-1)).toEqual({ on: true, place: 'jardin', already: ['dehors'] });
+    for (let i = 0; i < 8; i++) await nextTick(); // fin de l’enregistrement
+    await page.tap('rf-already-edit');
+    await page.tap('rf-already-skip');
+    expect(page.prefs).toHaveLength(1);
+    page.close();
+    const skip = await clocked();
+    await skip.tap('rf-already-skip');
+    expect(skip.prefs.at(-1)).toEqual({ on: true, place: 'maison', already: [] });
+    skip.close();
+    vi.useRealTimers();
+  });
+  it('une marche : la durée suffit, un seul bouton jaune', async () => {
+    const page = await clocked({ already: ['marche'] });
+    await page.tap('rf-walk-add');
+    expect(page.host.querySelectorAll('.rf-go')).toHaveLength(1);
+    await page.tap('rf-walk-min-45');
+    await page.tap('rf-walk-plus');
+    await page.tap('rf-walk-save');
+    expect(page.walks[0]).toMatchObject({ activity: 'marche', duration_min: 50 });
+    expect(page.walks[0]).not.toHaveProperty('distance_km');
+    expect(page.q('rf-walk-ok')).not.toBeNull();
+    page.close();
+    vi.useRealTimers();
+  });
+  it('un envoi raté se réessaie sous le même identifiant ; déjà enregistré vaut réussite', async () => {
+    let code: string | undefined;
+    const page = await clocked({ walkError: () => ({ code }) });
+    await page.tap('rf-walk-add');
+    await page.tap('rf-walk-save');
+    expect(page.q('rf-walk-save')).not.toBeNull();
+    code = '23505';
+    await page.tap('rf-walk-save');
+    expect(page.q('rf-walk-save')).toBeNull();
+    expect(page.walks[1]!.id).toBe(page.walks[0]!.id);
+    page.close();
+    vi.useRealTimers();
   });
 });

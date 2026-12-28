@@ -78,7 +78,12 @@ export interface Profile {
     vma?: number; // Vitesse Maximale Aérobie (km/h) — base des allures cardio
     hills?: { length_m: number; grade_pct?: number; elevation_m?: number }[]; // côtes dispo (trail)
     /** « Rester fort » : accueil simplifié + programme de renforcement (maison ou jardin). */
-    stay_strong?: { on: boolean; place: 'maison' | 'jardin' };
+    stay_strong?: {
+      on: boolean;
+      place: 'maison' | 'jardin';
+      /** « Que faites-vous déjà ? » Absent : pas encore demandé ; vide : passé. */
+      already?: ('marche' | 'dehors' | 'peu')[];
+    };
     /** Défi mobilité de la semaine ; `area` absent = tout le corps (jamais de raison enregistrée). */
     mobility?: {
       sport: 'sportif' | 'douceur';
@@ -199,7 +204,8 @@ export interface SessionLog {
    *  l'étape suivante. Une douleur sans série faite n'a pas de ressenti. */
   program?: {
     id: string;
-    session: 'A' | 'B';
+    /** « E » : la mini-séance d'équilibre du 3ᵉ jour. */
+    session: 'A' | 'B' | 'E';
     place?: 'maison' | 'jardin';
     moves: Record<
       string,

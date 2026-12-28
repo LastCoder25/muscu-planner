@@ -64,7 +64,7 @@ export const DATA_ITEMS: readonly DataItem[] = [
     basis: 'Consentement (accepté à l’inscription)',
   },
   {
-    what: 'Séances, bilans, défis, sorties cardio, tennis',
+    what: 'Séances, bilans, défis, sorties cardio (dont les marches saisies dans « Rester fort » : durée, et si tu les donnes kilomètres et dénivelé), tennis, et la réponse facultative « ce que je fais déjà » de « Rester fort »',
     why: 'Suivre tes progrès et calculer ton XP',
     basis: 'Exécution du service',
   },

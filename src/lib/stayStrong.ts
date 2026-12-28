@@ -50,14 +50,27 @@ const programLogs = (logs: readonly SessionLog[]): SessionLog[] =>
     .sort((a, b) => (a.ended_at ?? '').localeCompare(b.ended_at ?? ''));
 
 /** Lundi (AAAA-MM-JJ, heure locale) de la semaine d'une date. */
-function weekOf(d: Date): string {
+export function weekOf(d: Date): string {
   const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
   return `${m.getFullYear()}-${m.getMonth() + 1}-${m.getDate()}`;
 }
 
-/** Les bilans où l'on a vraiment fait quelque chose (une douleur seule n'est pas une séance). */
+/** Les séances de force où l'on a vraiment fait quelque chose (une douleur seule n'est pas une
+ *  séance, et l'équilibre du 3ᵉ jour se compte à part). */
 export const doneLogs = (logs: readonly SessionLog[]): SessionLog[] =>
-  programLogs(logs).filter((l) => l.exercises.length > 0);
+  programLogs(logs).filter((l) => l.exercises.length > 0 && l.program!.session !== 'E');
+
+/** Mini-séances d'équilibre faites depuis lundi. */
+export function balanceWeek(logs: readonly SessionLog[], now: Date): number {
+  const week = weekOf(now);
+  return programLogs(logs).filter(
+    (l) =>
+      l.program!.session === 'E' &&
+      l.exercises.length > 0 &&
+      l.ended_at &&
+      weekOf(new Date(l.ended_at)) === week,
+  ).length;
+}
 
 /** En dessous, la séance est enregistrée mais ne compte pas pour la semaine. */
 export const WEEK_MIN_MOVES = 3;
@@ -199,8 +212,13 @@ export function timerAt(
 }
 
 /** 2 séries tant que CE mouvement n'a pas été fait 2 fois, puis 3 ; jamais de série en plus
- *  quand il était trop dur ou douloureux la dernière fois. */
-export function dose(move: Move, logs: readonly SessionLog[]): { sets: number; reps: string } {
+ *  quand il était trop dur ou douloureux la dernière fois. `small` (« je bouge peu ») : une
+ *  série les 2 premières fois, 2 les 2 suivantes, puis 3. */
+export function dose(
+  move: Move,
+  logs: readonly SessionLog[],
+  small = false,
+): { sets: number; reps: string } {
   const passes = programLogs(logs)
     .map((l) => l.program!.moves[move.key])
     .filter((m) => m !== undefined);
@@ -210,7 +228,8 @@ export function dose(move: Move, logs: readonly SessionLog[]): { sets: number; r
     (m) => m?.pain || m?.feel === 'dur',
   );
   const times = passes.filter((m) => m.feel && !m.soft).length;
-  const sets = times < 2 || gentle ? 2 : 3;
+  const usual = times < 2 || gentle ? 2 : 3;
+  const sets = small ? Math.min(usual, times < 2 ? 1 : times < 4 ? 2 : 3) : usual;
   const reps = move.unit === 'sec' ? '30 secondes' : '8 à 12';
   return { sets, reps };
 }
@@ -260,6 +279,7 @@ export function buildLog(
   end: Date,
   place: Place = 'maison',
   id: string = crypto.randomUUID(),
+  small = false,
 ): SessionLog {
   return {
     schema_version: SCHEMA_VERSION,
@@ -291,7 +311,7 @@ export function buildLog(
     exercises: results
       .filter((r) => r.feel)
       .map((r) => {
-        const sets = r.sets ?? dose(r.move, logs).sets;
+        const sets = r.sets ?? dose(r.move, logs, small).sets;
         const reps = r.move.unit === 'sec' ? 30 : 10;
         return {
           id: r.move.id,

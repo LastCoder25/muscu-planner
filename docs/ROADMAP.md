@@ -72,7 +72,9 @@ deux décors :
   de la fiche. On n'enregistre que les séances faites.
 - **Pas de test de lever de chaise** (avis de l'auteur) : le public est actif et n'a pas de perte
   d'autonomie, il ne fait simplement pas de renforcement.
-- Restent à faire : rappels par notification, suivi de la marche, suivi à distance par un proche.
+- Livrés en v1.453.0 : mini-séance d’équilibre du 3ᵉ jour, question « que faites-vous déjà ? »,
+  saisie de la marche, mise en garde pour les reins.
+- Restent à faire : rappels par notification, suivi à distance par un proche.
 - **Sécurité** : avis médical conseillé en cas de problème de cœur, d'équilibre ou de prothèse,
   arrêt en cas de douleur.
 

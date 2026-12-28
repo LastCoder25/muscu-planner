@@ -241,11 +241,14 @@ const balance: Move = {
   how: 'Gardez toujours un appui à portée de main.',
 };
 
-export type SessionKey = 'A' | 'B';
+/** « E » : le 3ᵉ jour, court, pour l'équilibre. Il n'entre ni dans l'alternance ni dans les
+ *  2 séances de force. */
+export type SessionKey = 'A' | 'B' | 'E';
 
 export const STAY_STRONG_SESSIONS: Record<SessionKey, { name: string; moves: readonly Move[] }> = {
   A: { name: 'Séance A', moves: [squat, push, row, hinge, carry, balance] },
   B: { name: 'Séance B', moves: [stepUp, press, row, bridge, calf, balance] },
+  E: { name: 'Équilibre', moves: [balance, calf] },
 };
 
 /** Matériel à préparer, par séance et par lieu (sans les marches, ajoutées selon l'étape). */
@@ -271,6 +274,10 @@ const NEEDS: Record<SessionKey, Record<Place, readonly string[]>> = {
     ],
     jardin: ['un banc', 'un seau', 'un sac à dos', 'deux petites bûches', 'un tapis', 'un mur'],
   },
+  E: {
+    maison: ['un appui solide'],
+    jardin: ['un mur', 'un appui solide'],
+  },
 };
 const MARCHE: Record<Place, string> = {
   maison: 'une marche avec rampe',
@@ -284,7 +291,9 @@ export function needsFor(
   place: Place,
   stepOf: (key: string) => number,
 ): string[] {
-  const marche = session === 'B' && (stepOf('stepup') < 2 || stepOf('calf') > 0);
+  const marche =
+    (session === 'B' && (stepOf('stepup') < 2 || stepOf('calf') > 0)) ||
+    (session === 'E' && stepOf('calf') > 0);
   return [...NEEDS[session][place], ...(marche ? [MARCHE[place]] : [])];
 }
 
@@ -297,7 +306,7 @@ export const TIPS: readonly string[] = [
   'Après 65 ans, l’OMS conseille aussi de travailler souvent l’équilibre : quelques minutes sur un pied les autres jours.',
   'Les deux dernières répétitions doivent être un peu difficiles. Trop facile : ajoutez de l’eau dans le seau.',
   'Jardiner, ranger le bois, porter les courses : tout cela compte, surtout quand ça devient un peu dur.',
-  'Des protéines à chaque repas aident le muscle : laitages, œufs, poisson, viande, lentilles avec du pain ou du riz.',
+  'Des protéines à chaque repas aident le muscle : laitages, œufs, poisson, viande, lentilles avec du pain ou du riz. Maladie des reins : demandez d’abord à votre médecin.',
   'Soufflez pendant l’effort, ne bloquez pas votre respiration.',
   'Laissez au moins un jour de repos entre deux séances.',
 ];

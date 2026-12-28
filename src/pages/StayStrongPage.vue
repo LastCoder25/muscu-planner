@@ -485,7 +485,10 @@
         <p v-if="!run.results.length">
           Rien n’a été enregistré. Vous pourrez la refaire quand vous voulez.
         </p>
-        <p v-if="rated.length && rated.length < WEEK_MIN_MOVES" data-test="rf-short">
+        <p
+          v-if="run.session !== 'E' && rated.length && rated.length < WEEK_MIN_MOVES"
+          data-test="rf-short"
+        >
           Elle sera bien enregistrée. Pour compter dans la semaine, il faut
           {{ WEEK_MIN_MOVES }} exercices faits.
         </p>
@@ -531,7 +534,7 @@
             {{ c.text }} <b>{{ c.label }}</b>
           </p>
           <p v-if="!changes.length && !offers.some((o) => o.up)">On garde le même niveau.</p>
-          <div class="rf-card rf-info">
+          <div v-if="run.session !== 'E'" class="rf-card rf-info">
             <q-icon name="event" aria-hidden="true" />
             <p>
               Prochaine séance à partir de <b>{{ nextDayName(run.start) }}</b
@@ -594,6 +597,115 @@
       >
         Revenir à l’application complète
       </button>
+    </template>
+
+    <!-- Saisir une marche : la durée suffit. -->
+    <template v-else-if="walk.form.value">
+      <h1 class="rf-title font-display">Ma marche</h1>
+      <div class="rf-grid" role="group" aria-label="Sorte de marche">
+        <button
+          v-for="k in WALK_KINDS"
+          :key="k.id"
+          class="rf-tile rf-line"
+          :class="{ on: walk.form.value.activity === k.id }"
+          :aria-pressed="walk.form.value.activity === k.id"
+          type="button"
+          :data-test="'rf-walk-' + k.id"
+          @click="walk.form.value.activity = k.id"
+        >
+          <q-icon :name="k.icon" aria-hidden="true" />{{ k.label }}
+        </button>
+      </div>
+      <h2 class="rf-h">Combien de temps ?</h2>
+      <div class="rf-three" role="group" aria-label="Durée en minutes">
+        <button
+          v-for="m in WALK_MINUTES"
+          :key="m"
+          class="rf-btn2"
+          :class="{ chosen: walk.form.value.minutes === m }"
+          :aria-pressed="walk.form.value.minutes === m"
+          type="button"
+          :data-test="'rf-walk-min-' + m"
+          @click="walk.form.value.minutes = m"
+        >
+          {{ minutesLabel(m) }}
+        </button>
+      </div>
+      <div class="rf-three rf-adjust">
+        <button
+          class="rf-btn2"
+          type="button"
+          aria-label="5 minutes de moins"
+          @click="walk.form.value.minutes = clampMinutes(walk.form.value.minutes - 5)"
+        >
+          − 5
+        </button>
+        <p class="rf-center" role="status">
+          <b class="font-display">{{ walk.form.value.minutes }}</b> min
+        </p>
+        <button
+          class="rf-btn2"
+          type="button"
+          aria-label="5 minutes de plus"
+          data-test="rf-walk-plus"
+          @click="walk.form.value.minutes = clampMinutes(walk.form.value.minutes + 5)"
+        >
+          + 5
+        </button>
+      </div>
+      <div class="rf-grid" role="group" aria-label="Quel jour">
+        <button
+          v-for="d in WALK_DAYS"
+          :key="d.ago"
+          class="rf-btn2"
+          :class="{ chosen: walk.form.value.ago === d.ago }"
+          :aria-pressed="walk.form.value.ago === d.ago"
+          type="button"
+          :data-test="'rf-walk-ago-' + d.ago"
+          @click="walk.form.value.ago = d.ago"
+        >
+          {{ d.label }}
+        </button>
+      </div>
+      <button
+        class="rf-fold"
+        type="button"
+        data-test="rf-walk-more"
+        :aria-expanded="walk.more.value"
+        @click="
+          walk.more.value = !walk.more.value;
+          reveal($event);
+        "
+      >
+        <q-icon name="straighten" aria-hidden="true" />
+        <span>Kilomètres, dénivelé (si vous les avez)</span>
+        <q-icon :name="walk.more.value ? 'expand_less' : 'expand_more'" aria-hidden="true" />
+      </button>
+      <section v-if="walk.more.value" class="rf-card">
+        <label class="rf-field">
+          Kilomètres
+          <input v-model="walk.form.value.km" inputmode="decimal" data-test="rf-walk-km" />
+        </label>
+        <label class="rf-field">
+          Dénivelé en montée (mètres)
+          <input v-model="walk.form.value.climb" inputmode="numeric" data-test="rf-walk-climb" />
+        </label>
+      </section>
+      <button class="rf-link" type="button" data-test="rf-walk-cancel" @click="closeWalk">
+        Revenir sans enregistrer
+      </button>
+      <div class="rf-dock rf-stack">
+        <p v-if="walk.error.value" class="rf-safety rf-red" role="alert">{{ walk.error.value }}</p>
+        <button
+          class="rf-go"
+          type="button"
+          :disabled="walk.busy.value"
+          data-test="rf-walk-save"
+          @click="saveWalk"
+        >
+          Enregistrer ma marche
+        </button>
+      </div>
     </template>
 
     <!-- L'accueil simple. -->
@@ -674,7 +786,7 @@
           :class="rest ? 'rf-btn2' : 'rf-go'"
           type="button"
           data-test="rf-start"
-          @click="start"
+          @click="start()"
         >
           {{ rest ? 'Faire une séance quand même' : 'Commencer ma séance' }}
         </button>
@@ -687,6 +799,123 @@
           {{ SAFETY }}<br /><b>{{ EMERGENCY }}</b>
         </p>
       </div>
+
+      <!-- « Que faites-vous déjà ? » : posée une fois, facultative, modifiable plus bas. -->
+      <section v-if="asking && !saved" class="rf-card" data-test="rf-already">
+        <h2 class="rf-h">Que faites-vous déjà ?</h2>
+        <p class="rf-note">Plusieurs réponses possibles.</p>
+        <button
+          v-for="a in ALREADY"
+          :key="a.id"
+          class="rf-btn2"
+          :class="{ chosen: picked.includes(a.id) }"
+          :aria-pressed="picked.includes(a.id)"
+          type="button"
+          :data-test="'rf-already-' + a.id"
+          @click="togglePick(a.id)"
+        >
+          <q-icon :name="a.icon" aria-hidden="true" />{{ a.label }}
+        </button>
+        <p v-if="picked.includes('peu')" class="rf-note">
+          On commencera plus petit : une seule série les deux premières fois.
+        </p>
+        <p v-if="picked.includes('dehors')" class="rf-note">
+          Les exercices vous seront proposés au jardin.
+        </p>
+        <button
+          class="rf-btn2"
+          type="button"
+          :disabled="saving || !picked.length"
+          data-test="rf-already-ok"
+          @click="answerAlready(picked)"
+        >
+          Valider
+        </button>
+        <button
+          class="rf-link"
+          type="button"
+          :disabled="saving"
+          data-test="rf-already-skip"
+          @click="already === undefined ? answerAlready([]) : (editing = false)"
+        >
+          {{ already === undefined ? 'Passer cette question' : 'Ne rien changer' }}
+        </button>
+      </section>
+
+      <section v-if="!saved" class="rf-card" data-test="rf-balance">
+        <h2 class="rf-h">3ᵉ jour : l’équilibre</h2>
+        <p class="rf-note">
+          {{
+            balanced
+              ? 'Fait cette semaine. Vous pouvez le refaire.'
+              : '5 minutes, un autre jour que vos deux séances.'
+          }}
+        </p>
+        <button class="rf-btn2" type="button" data-test="rf-balance-start" @click="start('E')">
+          <q-icon name="accessibility_new" aria-hidden="true" />Faire 5 min d’équilibre
+        </button>
+      </section>
+
+      <section class="rf-card" data-test="rf-walk">
+        <template v-if="already?.includes('marche') || walk.week.value.walks.length">
+          <h2 class="rf-h">Ma marche cette semaine</h2>
+          <p v-if="walk.unread.value" class="rf-note">Vos marches n’ont pas pu être relues.</p>
+          <p v-else class="rf-stat">
+            <b class="font-display">{{ walk.week.value.minutes }} min</b>
+            <span>Repère : {{ WALK_WEEK_GOAL }} min par semaine</span>
+          </p>
+        </template>
+        <p v-if="walk.saved.value" role="status" data-test="rf-walk-ok">
+          <b>Marche enregistrée.</b>
+        </p>
+        <button class="rf-btn2" type="button" data-test="rf-walk-add" @click="openWalk">
+          <q-icon name="directions_walk" aria-hidden="true" />J’ai marché
+        </button>
+        <template v-if="walk.week.value.walks.length">
+          <button
+            class="rf-link"
+            type="button"
+            data-test="rf-walk-list"
+            :aria-expanded="walk.listOpen.value"
+            @click="walk.listOpen.value = !walk.listOpen.value"
+          >
+            {{ walk.listOpen.value ? 'Cacher mes marches' : 'Voir ou effacer mes marches' }}
+          </button>
+          <template v-if="walk.listOpen.value">
+            <div v-for="w in walk.week.value.walks" :key="w.id" class="rf-walk-row">
+              <p>{{ walkLine(w) }}</p>
+              <template v-if="walk.removing.value === w.id">
+                <div class="rf-pair rf-even">
+                  <button class="rf-btn2" type="button" @click="walk.removing.value = null">
+                    La garder
+                  </button>
+                  <button
+                    class="rf-btn2"
+                    type="button"
+                    :disabled="walk.busy.value"
+                    data-test="rf-walk-remove-yes"
+                    @click="walk.remove()"
+                  >
+                    Effacer
+                  </button>
+                </div>
+              </template>
+              <button
+                v-else
+                class="rf-link"
+                type="button"
+                data-test="rf-walk-remove"
+                @click="walk.removing.value = w.id"
+              >
+                Effacer
+              </button>
+            </div>
+            <p v-if="walk.error.value" class="rf-safety rf-red" role="alert">
+              {{ walk.error.value }}
+            </p>
+          </template>
+        </template>
+      </section>
 
       <h2 class="rf-h">{{ weekTitle }}</h2>
       <div class="rf-grid" data-test="rf-week">
@@ -801,6 +1030,15 @@
       </button>
       <p v-if="tipOpen" class="rf-card">{{ tip }}</p>
 
+      <button
+        v-if="!asking"
+        class="rf-link"
+        type="button"
+        data-test="rf-already-edit"
+        @click="editAlready"
+      >
+        Changer « ce que je fais déjà »
+      </button>
       <button class="rf-link" type="button" data-test="rf-off" @click="goLeave">
         Revenir à l’application complète
       </button>
@@ -863,11 +1101,15 @@ import {
   weekDone,
   type Feel,
   type MoveResult,
+  balanceWeek,
 } from '@/lib/stayStrong';
+import { WALK_KINDS, WALK_MINUTES, WALK_WEEK_GOAL, clampMinutes } from '@/lib/stayStrongWalk';
+import { useStayStrongWalk } from '@/composables/useStayStrongWalk';
+import { within } from '@/lib/within';
 import { useAuthStore } from '@/stores/auth';
 import { useProfileStore } from '@/stores/profile';
 import { useLogsStore } from '@/stores/logs';
-import type { SessionLog } from '@/lib/types';
+import type { CardioLog, Profile, SessionLog } from '@/lib/types';
 
 defineProps<{ embedded?: boolean }>();
 
@@ -922,6 +1164,7 @@ const place = computed<Place>(
 );
 const logs = computed(() => logsStore.every.map((r) => r.payload));
 const done = computed(() => weekDone(logs.value, new Date()));
+const balanced = computed(() => balanceWeek(logs.value, new Date()) > 0);
 const next = computed(() => nextSession(logs.value));
 const tip = tipOfDay(new Date());
 const whyOpen = ref(false);
@@ -1003,7 +1246,7 @@ const current = computed(() => {
   // Douleur effacée en cours d'exercice : on ne le change pas sous les yeux.
   const frozen = r.frozen?.key === move.key ? r.frozen : null;
   const step = frozen?.step ?? stepFor(logs.value, move.key);
-  const d = frozen ?? dose(move, logs.value);
+  const d = frozen ?? dose(move, logs.value, small.value);
   const label = move.steps[place.value][step]!;
   const soft = softFor(move.key, place.value);
   // La version douce choisie est un autre geste : titre, appui et précautions sont les siens.
@@ -1088,15 +1331,6 @@ async function sendLog(userId: string, log: SessionLog) {
 /** On perd la séance, pas la douleur notée : elle part, sous SON identifiant, avant que la
  *  séance soit effacée. `remember` garde cet identifiant avant l'envoi : une réponse perdue se
  *  rattrape au même endroit. */
-/** Un envoi sans réponse ne doit pas bloquer l'écran : au bout de ce délai, on rend la main.
- *  S'il aboutit quand même plus tard, le réessai retombe sur le même identifiant. */
-const SEND_TIMEOUT_MS = 15_000;
-function within<T>(sent: Promise<T>): Promise<T> {
-  return new Promise<T>((ok, ko) => {
-    const late = setTimeout(() => ko(new Error('sans réponse')), SEND_TIMEOUT_MS);
-    sent.then(ok, ko).finally(() => clearTimeout(late));
-  });
-}
 async function keepPain(r: SavedRun | Run, end: Date, remember: () => void): Promise<boolean> {
   const pains = painOnly(r.results);
   if (!pains.length && !r.painId) return true;
@@ -1266,14 +1500,85 @@ async function load(force = false) {
     loadError.value = true;
   }
 }
-onMounted(() => load());
+onMounted(() => {
+  void load();
+  void walk.load();
+});
 
-async function savePreference(enabled: boolean, where: Place) {
+// ── La marche ──
+const walk = useStayStrongWalk();
+const WALK_DAYS = [
+  { ago: 0, label: 'Aujourd’hui' },
+  { ago: 1, label: 'Hier' },
+];
+const minutesLabel = (m: number) =>
+  m < 90 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`;
+function walkLine(w: CardioLog) {
+  const day = new Date(w.performed_at!).toLocaleDateString('fr-FR', { weekday: 'long' });
+  const kind = WALK_KINDS.find((k) => k.id === w.activity)!.label;
+  return [
+    `${kind} de ${day}`,
+    `${w.duration_min ?? 0} min`,
+    ...(w.distance_km ? [`${String(w.distance_km).replace('.', ',')} km`] : []),
+    ...(w.elevation_m ? [`${w.elevation_m} m de montée`] : []),
+  ].join(' · ');
+}
+async function openWalk() {
+  walk.open();
+  await toTop();
+}
+async function closeWalk() {
+  walk.close();
+  await toTop();
+}
+async function saveWalk() {
+  await walk.save();
+  if (!walk.form.value) await toTop();
+}
+
+// ── « Que faites-vous déjà ? » ──
+type Already = NonNullable<
+  NonNullable<NonNullable<Profile['preferences']>['stay_strong']>['already']
+>[number];
+const ALREADY: { id: Already; label: string; icon: string }[] = [
+  { id: 'marche', label: 'Je marche souvent', icon: 'directions_walk' },
+  { id: 'dehors', label: 'Je jardine ou travaille dehors', icon: 'yard' },
+  { id: 'peu', label: 'Je bouge peu', icon: 'chair' },
+];
+const already = computed(() => profileStore.profile?.preferences?.stay_strong?.already);
+const small = computed(() => !!already.value?.includes('peu'));
+const picked = ref<Already[]>([]);
+const editing = ref(false);
+const asking = computed(() => already.value === undefined || editing.value);
+/** « Je bouge peu » ne va pas avec les deux autres. */
+function togglePick(id: Already) {
+  if (picked.value.includes(id)) picked.value = picked.value.filter((x) => x !== id);
+  else if (id === 'peu') picked.value = ['peu'];
+  else picked.value = [...picked.value.filter((x) => x !== 'peu'), id];
+}
+function editAlready() {
+  picked.value = [...(already.value ?? [])];
+  editing.value = true;
+  void toTop();
+}
+async function answerAlready(answers: Already[]) {
+  const userId = auth.user?.id;
+  if (!userId) return;
+  const newOutdoor = answers.includes('dehors') && !already.value?.includes('dehors');
+  const ok = await savePreference(true, newOutdoor ? 'jardin' : place.value, answers);
+  if (ok) editing.value = false;
+}
+
+async function savePreference(enabled: boolean, where: Place, answers?: Already[]) {
   const userId = auth.user?.id;
   if (!userId) return false;
   saving.value = true;
   try {
-    await profileStore.setStayStrong(userId, { on: enabled, place: where });
+    await profileStore.setStayStrong(userId, {
+      on: enabled,
+      place: where,
+      ...(answers ? { already: answers } : {}),
+    });
     return true;
   } catch {
     $q.notify({
@@ -1293,8 +1598,7 @@ async function setPlace(where: Place) {
   await savePreference(true, where);
 }
 
-function start() {
-  const session = next.value;
+function start(session: SessionKey = next.value) {
   stopping = false;
   restLeft = null;
   bravo.value = null;
@@ -1537,7 +1841,16 @@ async function saveRun() {
   error.value = '';
   try {
     const end = r.past ? (r.last ?? r.start) : new Date();
-    const log = buildLog(r.session, r.results, logs.value, r.start, end, place.value, r.id);
+    const log = buildLog(
+      r.session,
+      r.results,
+      logs.value,
+      r.start,
+      end,
+      place.value,
+      r.id,
+      small.value,
+    );
     await sendLog(userId, log);
     // La séance porte la douleur : le bilan « douleur seule » d'un essai d'arrêt ferait double.
     // Sans attendre : la séance est écrite, et un bilan resté là ne compte nulle part.
@@ -1759,6 +2072,39 @@ async function saveRun() {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+.rf-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: center;
+}
+.rf-adjust b {
+  font-size: 32px;
+}
+.rf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+  input {
+    min-height: 56px;
+    width: 100%;
+    padding: 8px 14px;
+    border: 2px solid var(--rf-edge);
+    border-radius: 14px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 22px;
+  }
+}
+.rf-walk-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
 }
 .rf-tile {
   display: flex;

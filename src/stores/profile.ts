@@ -71,7 +71,11 @@ export const useProfileStore = defineStore('profile', () => {
     if (!profile.value) return;
     await update(userId, {
       ...profile.value,
-      preferences: { ...profile.value.preferences, stay_strong: value },
+      preferences: {
+        ...profile.value.preferences,
+        // Fusion : changer de lieu ou quitter ne doit pas effacer « ce que je fais déjà ».
+        stay_strong: { ...profile.value.preferences?.stay_strong, ...value },
+      },
     });
   }
 
