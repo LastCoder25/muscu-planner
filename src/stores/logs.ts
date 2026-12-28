@@ -1,6 +1,7 @@
 // Store logs — bilans de séance (`session_logs`).
 import { defineStore, acceptHMRUpdate } from 'pinia';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { countsAsActivity } from '@/lib/countedLog';
 import type { SessionLog } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/auth';
@@ -14,7 +15,13 @@ export interface LogRow {
 
 export const useLogsStore = defineStore('logs', () => {
   const recent = ref<LogRow[]>([]);
-  const all = ref<LogRow[]>([]); // tous les bilans (pour l'XP / niveau d'athlète)
+  const every = ref<LogRow[]>([]); // tous les bilans, douleurs seules comprises
+  const counted = (rows: LogRow[]) => rows.filter((r) => countsAsActivity(r.payload));
+  /** Les séances qui comptent (XP, niveau d’athlète, listes) : la seule vue à lire. */
+  const all = computed({
+    get: () => counted(every.value),
+    set: (rows: LogRow[]) => (every.value = rows),
+  });
   const allLoaded = ref(false);
   let allPromise: Promise<LogRow[]> | null = null;
 
@@ -29,7 +36,7 @@ export const useLogsStore = defineStore('logs', () => {
         .select('id, name, performed_at, payload')
         .order('performed_at', { ascending: false });
       if (error) throw error;
-      all.value = data ?? [];
+      every.value = data ?? [];
       allLoaded.value = true;
       return all.value;
     })();
@@ -60,7 +67,7 @@ export const useLogsStore = defineStore('logs', () => {
       performed_at: log.ended_at ?? new Date().toISOString(),
       payload: log,
     };
-    if (allLoaded.value) all.value.unshift(row);
+    if (allLoaded.value) every.value = [row, ...every.value];
   }
 
   /** Complète un bilan déjà enregistré (défi mobilité : un bilan par jour). RLS : own. */
@@ -73,7 +80,7 @@ export const useLogsStore = defineStore('logs', () => {
       .select('id');
     if (error) throw error;
     if (!data?.length) throw new Error('Bilan introuvable');
-    all.value = all.value.map((r) => (r.id === log.id ? { ...r, payload: log } : r));
+    every.value = every.value.map((r) => (r.id === log.id ? { ...r, payload: log } : r));
   }
 
   async function fetchRecent(limit = 12) {
@@ -83,7 +90,7 @@ export const useLogsStore = defineStore('logs', () => {
       .order('performed_at', { ascending: false })
       .limit(limit);
     if (error) throw error;
-    recent.value = data ?? [];
+    recent.value = counted(data ?? []);
     return recent.value;
   }
 
@@ -107,7 +114,9 @@ export const useLogsStore = defineStore('logs', () => {
       .order('performed_at', { ascending: false })
       .limit(Math.max(1, depth));
     if (error) throw error;
-    return ((data ?? []) as { payload: SessionLog }[]).map((r) => r.payload);
+    return ((data ?? []) as { payload: SessionLog }[])
+      .map((r) => r.payload)
+      .filter(countsAsActivity);
   }
 
   // Supprime un bilan (séance passée). RLS : own.
@@ -123,12 +132,13 @@ export const useLogsStore = defineStore('logs', () => {
     recent.value = recent.value.filter((r) => r.id !== id);
     // Le cache complet aussi : c'est lui que lit l'XP (`useProgress`), qui ne recharge plus
     // à chaque écran (2026-10-14).
-    all.value = all.value.filter((r) => r.id !== id);
+    every.value = every.value.filter((r) => r.id !== id);
   }
 
   return {
     recent,
     all,
+    every,
     allLoaded,
     insert,
     update,

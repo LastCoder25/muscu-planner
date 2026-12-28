@@ -64,11 +64,11 @@ async function open(on = true, { logs, loadFails }: Options = {}) {
   };
   (store as unknown as { update: unknown }).update = async (_: string, l: SessionLog) => {
     calls.update.push(l);
-    store.all = store.all.map((r) => (r.id === l.id ? { ...r, payload: l } : r));
+    store.every = store.every.map((r) => (r.id === l.id ? { ...r, payload: l } : r));
   };
   (store as unknown as { remove: unknown }).remove = async (id: string) => {
     calls.remove.push(id);
-    store.all = store.all.filter((r) => r.id !== id);
+    store.every = store.every.filter((r) => r.id !== id);
   };
   const router = createRouter({
     history: createMemoryHistory(),
@@ -1005,5 +1005,137 @@ describe('Rester fort : la semaine à partir de 3 exercices', () => {
       page.close();
     }
     vi.useRealTimers();
+  });
+});
+
+describe('Rester fort : envois lents ou sans réponse', () => {
+  const clock = () => {
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    localStorage.clear();
+    history.replaceState(null, '');
+  };
+  const done = () => vi.useRealTimers();
+  type Store = {
+    insert: unknown;
+    update: unknown;
+    remove: unknown;
+    fetchAll: unknown;
+  };
+  /** Un serveur qui écrit, et dont la réponse se perd au premier envoi. */
+  function server(lost = 1) {
+    const rows = new Map<string, SessionLog>();
+    const store = useLogsStore() as unknown as Store;
+    store.insert = async (_: string, l: SessionLog) => {
+      if (rows.has(l.id!)) throw Object.assign(new Error('doublon'), { code: '23505' });
+      rows.set(l.id!, l);
+      if (lost-- > 0) throw new Error('réponse perdue');
+    };
+    store.update = async (_: string, l: SessionLog) => void rows.set(l.id!, l);
+    store.remove = async (id: string) => void rows.delete(id);
+    store.fetchAll = async () => [];
+    return rows;
+  }
+
+  it('douleur écrite, réponse perdue, puis séance finie : la séance n’est pas perdue', async () => {
+    clock();
+    const page = await open();
+    const rows = server();
+    await page.tap('rf-start');
+    await page.tap('rf-pain');
+    await page.tap('rf-pain-next');
+    await page.tap('rf-stop');
+    await page.tap('rf-drop');
+    expect(rows.size).toBe(1);
+    const runId = JSON.parse(localStorage.getItem(RESUME_PREFIX + 'u')!).id;
+    expect(rows.has(runId)).toBe(false);
+    await page.tap('rf-continue');
+    await page.tap('rf-done');
+    await page.tap('rf-next-set');
+    await page.tap('rf-done');
+    await page.tap('rf-feel-bien');
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    await page.tap('rf-save');
+    // Un seul bilan : la séance, qui porte aussi la douleur.
+    expect([...rows.keys()]).toEqual([runId]);
+    expect(rows.get(runId)!.exercises).toHaveLength(1);
+    expect(rows.get(runId)!.program!.moves.squat).toMatchObject({ pain: true });
+    page.close();
+    done();
+  });
+
+  it('un nouvel essai d’arrêt, même après fermeture, met à jour le même bilan', async () => {
+    clock();
+    const page = await open();
+    const rows = server();
+    await page.tap('rf-start');
+    await page.tap('rf-pain');
+    await page.tap('rf-pain-next');
+    await page.tap('rf-stop');
+    await page.tap('rf-drop');
+    page.close();
+    const again = await open();
+    const kept = server(0);
+    for (const [id, l] of rows) kept.set(id, l);
+    await again.tap('rf-forget');
+    await again.tap('rf-forget-yes');
+    expect([...kept.keys()]).toEqual([...rows.keys()]);
+    expect(localStorage.getItem(RESUME_PREFIX + 'u')).toBeNull();
+    again.close();
+    done();
+  });
+
+  it('envoi lent : « Continuer » attend, rien de repris n’est effacé', async () => {
+    clock();
+    const page = await open();
+    let reply = () => {};
+    (useLogsStore() as unknown as Store).insert = () => new Promise<void>((ok) => (reply = ok));
+    await page.tap('rf-start');
+    await page.tap('rf-pain');
+    await page.tap('rf-pain-next');
+    await page.tap('rf-stop');
+    await page.tap('rf-drop');
+    await page.tap('rf-continue');
+    expect(page.host.textContent).toContain('Arrêter la séance');
+    expect((page.q('rf-stop-save') as HTMLButtonElement).disabled).toBe(true);
+    reply();
+    for (let i = 0; i < 6; i++) await nextTick();
+    expect(page.q('rf-start')).not.toBeNull();
+    page.close();
+    done();
+  });
+
+  it('envoi lent : « La garder » attend aussi', async () => {
+    clock();
+    const first = await open();
+    await first.tap('rf-start');
+    await first.tap('rf-pain');
+    await first.tap('rf-pain-next');
+    first.close();
+    const page = await open();
+    let reply = () => {};
+    (useLogsStore() as unknown as Store).insert = () => new Promise<void>((ok) => (reply = ok));
+    await page.tap('rf-forget');
+    await page.tap('rf-forget-yes');
+    await page.tap('rf-keep');
+    expect(page.host.textContent).toContain('Abandonner la séance');
+    reply();
+    for (let i = 0; i < 6; i++) await nextTick();
+    expect(page.q('rf-start')).not.toBeNull();
+    page.close();
+    done();
+  });
+
+  it('en version douce, série 1, « Comment faire » n’ouvre pas un second dessin', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    await page.tap('rf-soft');
+    await page.tap('rf-soft-pick');
+    await page.tap('rf-how-open');
+    expect(page.host.querySelectorAll('[data-test="rf-legend"]')).toHaveLength(1);
+    expect(page.host.querySelectorAll('[data-test="rf-figure"]')).toHaveLength(1);
+    page.close();
+    done();
   });
 });

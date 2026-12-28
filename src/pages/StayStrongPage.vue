@@ -67,13 +67,20 @@
         <p v-if="run.results.some((r) => r.pain)" data-test="rf-pain-kept">
           {{ PAIN_KEPT }}
         </p>
-        <button class="rf-go" type="button" data-test="rf-continue" @click="keepGoing">
+        <button
+          class="rf-go"
+          type="button"
+          :disabled="saving"
+          data-test="rf-continue"
+          @click="keepGoing"
+        >
           Continuer la séance
         </button>
         <button
           v-if="!confirmDrop && (run.results.length || setsDone() > 0)"
           class="rf-btn2"
           type="button"
+          :disabled="saving"
           data-test="rf-stop-save"
           @click="finishEarly"
         >
@@ -558,7 +565,9 @@
       <h1 class="rf-title font-display">Abandonner la séance&nbsp;?</h1>
       <p>Ce que vous avez fait ne sera pas enregistré.</p>
       <p v-if="saved?.results.some((r) => r.pain)" data-test="rf-pain-kept">{{ PAIN_KEPT }}</p>
-      <button class="rf-go" type="button" @click="keep">La garder</button>
+      <button class="rf-go" type="button" :disabled="saving" data-test="rf-keep" @click="keep">
+        La garder
+      </button>
       <button
         class="rf-btn2"
         type="button"
@@ -911,7 +920,7 @@ const name = computed(() => profileStore.profile?.identity.name ?? '');
 const place = computed<Place>(
   () => profileStore.profile?.preferences?.stay_strong?.place ?? 'maison',
 );
-const logs = computed(() => logsStore.all.map((r) => r.payload));
+const logs = computed(() => logsStore.every.map((r) => r.payload));
 const done = computed(() => weekDone(logs.value, new Date()));
 const next = computed(() => nextSession(logs.value));
 const tip = tipOfDay(new Date());
@@ -983,6 +992,7 @@ interface Run {
   full?: boolean;
   soft?: boolean;
   frozen?: SavedRun['frozen'];
+  painId?: string;
 }
 const run = ref<Run | null>(null);
 
@@ -1075,19 +1085,33 @@ async function sendLog(userId: string, log: SessionLog) {
     await logsStore.fetchAll(true);
   }
 }
-/** On perd la séance, pas la douleur notée : elle part avant que la séance soit effacée. */
-async function keepPain(
-  r: Pick<SavedRun, 'session' | 'results' | 'start' | 'id'>,
-  end: Date,
-): Promise<boolean> {
+/** On perd la séance, pas la douleur notée : elle part, sous SON identifiant, avant que la
+ *  séance soit effacée. `remember` garde cet identifiant avant l'envoi : une réponse perdue se
+ *  rattrape au même endroit. */
+async function keepPain(r: SavedRun | Run, end: Date, remember: () => void): Promise<boolean> {
   const pains = painOnly(r.results);
-  if (!pains.length) return true;
+  if (!pains.length && !r.painId) return true;
   const userId = auth.user?.id;
   if (!userId) return false;
   saving.value = true;
   error.value = '';
   try {
-    await sendLog(userId, buildLog(r.session, pains, logs.value, r.start, end, place.value, r.id));
+    // Plus aucune douleur (annulée après un premier essai) : rien n'en reste.
+    if (!pains.length) {
+      await logsStore.remove(r.painId!);
+      return true;
+    }
+    r.painId ??= crypto.randomUUID();
+    remember();
+    const log = buildLog(r.session, pains, logs.value, r.start, end, place.value, r.painId);
+    try {
+      await logsStore.insert(userId, log);
+    } catch (e) {
+      if ((e as { code?: string }).code !== '23505') throw e;
+      // Écrit au premier essai : on le met à jour, la douleur notée a pu changer.
+      await logsStore.update(userId, log);
+      await logsStore.fetchAll(true);
+    }
     return true;
   } catch {
     error.value = 'La douleur n’est pas enregistrée. Vérifiez la connexion, puis réessayez.';
@@ -1106,7 +1130,7 @@ async function drop() {
     await toTop();
     return;
   }
-  if (!(await keepPain(r, new Date()))) return;
+  if (!(await keepPain(r, new Date(), persist))) return;
   clearRun();
   await toTop();
 }
@@ -1160,7 +1184,8 @@ async function keep() {
 async function abandon() {
   const s = saved.value;
   if (saving.value) return;
-  if (s && !(await keepPain(s, s.last ?? s.start))) return;
+  const remember = () => localStorage.setItem(resumeKey(), packRun(s!));
+  if (s && !(await keepPain(s, s.last ?? s.start, remember))) return;
   forget();
   await keep();
 }
@@ -1491,6 +1516,7 @@ async function saveRun() {
   const userId = auth.user?.id;
   if (!r || !userId) return;
   if (!r.results.length) {
+    if (!(await keepPain(r, new Date(), persist))) return;
     clearRun();
     await toTop();
     return;
@@ -1501,6 +1527,8 @@ async function saveRun() {
     const end = r.past ? (r.last ?? r.start) : new Date();
     const log = buildLog(r.session, r.results, logs.value, r.start, end, place.value, r.id);
     await sendLog(userId, log);
+    // La séance porte la douleur : le bilan « douleur seule » d'un essai d'arrêt ferait double.
+    if (r.painId) await logsStore.remove(r.painId);
     bravo.value = log.exercises.length
       ? [...new Set(rated.value.map((x) => STAY_STRONG_GUIDE[x.move.key]!.gain))]
       : null;

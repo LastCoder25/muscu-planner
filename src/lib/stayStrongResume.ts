@@ -28,6 +28,9 @@ export interface SavedRun {
   soft?: boolean;
   /** Étape et séries gardées jusqu'à l'exercice suivant (douleur effacée en cours de route). */
   frozen?: { key: string; step: number; sets: number };
+  /** Identifiant du bilan « douleur seule », posé au premier essai d'envoi : jamais celui de
+   *  la séance, qui serait alors prise pour déjà enregistrée. */
+  painId?: string;
 }
 
 export function packRun(run: SavedRun): string {
@@ -88,6 +91,7 @@ export function unpackRun(raw: string | null, now: Date): SavedRun | null {
       ...(o.full === true ? { full: true } : {}),
       ...(o.soft === true ? { soft: true } : {}),
       ...(o.frozen ? { frozen: o.frozen } : {}),
+      ...(typeof o.painId === 'string' ? { painId: o.painId } : {}),
     };
   } catch {
     return null;
