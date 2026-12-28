@@ -1,7 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { useLogsStore } from '@/stores/logs';
+import { supabase } from '@/lib/supabase';
+import { retentionLines } from '@/lib/privacy';
 import {
   buildLog,
   dose,
+  forgetPain,
+  weekHeading,
   stepAfter,
   weeksWon,
   lastMove,
@@ -19,10 +25,11 @@ import {
   nextDayName,
   nextChange,
 } from '@/lib/stayStrong';
-import { STAY_STRONG_SESSIONS, type SessionKey } from '@/data/stayStrong';
-import { STAY_STRONG_GUIDE, gestureFor } from '@/data/stayStrongGuide';
+import { STAY_STRONG_SESSIONS, needsFor, type SessionKey } from '@/data/stayStrong';
+import { birthYearError } from '@/lib/profileForm';
+import { STAY_STRONG_GUIDE, gestureFor, supportFor } from '@/data/stayStrongGuide';
 import { stayStrongPose } from '@/data/stayStrongPoses';
-import { packRun, unpackRun } from '@/lib/stayStrongResume';
+import { isPastRun, packRun, unpackRun } from '@/lib/stayStrongResume';
 import { emptyProfileForm, formToProfile } from '@/lib/profileForm';
 import type { Profile, SessionLog } from '@/lib/types';
 import { existsSync } from 'node:fs';
@@ -320,8 +327,22 @@ describe('Rester fort : reprendre une séance', () => {
   it('se retrouve telle quelle le jour même', () => {
     expect(unpackRun(packRun(run), new Date(2026, 11, 21, 18))).toEqual(run);
   });
-  it('rien le lendemain, rien d’illisible, rien si rien n’était commencé', () => {
-    expect(unpackRun(packRun(run), new Date(2026, 11, 22, 8))).toBeNull();
+  it('proposée jusqu’au lendemain soir, effacée ensuite', () => {
+    const next = new Date(2026, 11, 22, 23, 50);
+    expect(unpackRun(packRun(run), next)).toEqual(run);
+    expect(isPastRun(run, next)).toBe(true);
+    expect(isPastRun(run, new Date(2026, 11, 21, 23))).toBe(false);
+    expect(unpackRun(packRun(run), new Date(2026, 11, 23, 0, 1))).toBeNull();
+    // La veille, il faut quelque chose à enregistrer ; le jour même, on peut reprendre.
+    const skipped = packRun({ ...run, set: 1, results: [] });
+    expect(unpackRun(skipped, next)).toBeNull();
+    expect(unpackRun(skipped, start)).not.toBeNull();
+  });
+  it('tout passé sans rien faire : rien à proposer', () => {
+    const all = { ...run, index: STAY_STRONG_SESSIONS.A.moves.length, set: 1, results: [] };
+    expect(unpackRun(packRun(all), start)).toBeNull();
+  });
+  it('rien d’illisible, rien si rien n’était commencé', () => {
     for (const bad of [null, '', '{', '{"session":"Z"}', packRun({ ...run, index: 99 })])
       expect(unpackRun(bad, start)).toBeNull();
     expect(unpackRun(packRun({ ...run, index: 0, set: 1, results: [] }), start)).toBeNull();
@@ -345,5 +366,121 @@ describe('Rester fort : durée', () => {
       new Date(2026, 11, 21, 18),
     );
     expect(log.duration_min).toBe(60);
+  });
+});
+
+describe('Rester fort : retours de recette', () => {
+  const at = (day: number) => new Date(2026, 11, day, 12);
+  const push = STAY_STRONG_SESSIONS.A.moves[1]!;
+
+  it('la 3e série se compte par exercice, pas par séance', () => {
+    const logs = [done(14), done(16)];
+    expect(dose(squat, logs).sets).toBe(3);
+    expect(dose(push, logs).sets).toBe(2);
+    // Une douleur seule n'est pas « fait ».
+    const hurt = buildLog('A', [{ move: push, step: 0, pain: true }], [], at(10), at(10));
+    const once = buildLog('A', [{ move: push, step: 0, feel: 'bien' }], [], at(12), at(12));
+    expect(dose(push, [hurt, once]).sets).toBe(2);
+    expect(dose(push, [once, once]).sets).toBe(3);
+  });
+
+  it('un seul seau ou bidon : une main puis l’autre, et le minuteur le dit', () => {
+    const carry = STAY_STRONG_SESSIONS.A.moves[4]!;
+    for (const place of ['maison', 'jardin'] as const) {
+      expect(bothSides(carry, carry.steps[place][2])).toBe(true);
+      expect(bothSides(carry, carry.steps[place][1])).toBe(false);
+    }
+    expect(holdPlan(true, true)[2]!.label).toBe('Changez de main');
+    expect(holdPlan(true)[2]!.label).toBe('Changez de côté');
+  });
+
+  it('le grand pas en arrière demande un appui, pas une marche', () => {
+    for (const place of ['maison', 'jardin'] as const) {
+      expect(supportFor('stepup', place, 2)).toMatch(/appui fixe/i);
+      expect(supportFor('stepup', place, 2)).not.toMatch(/marche/i);
+      expect(supportFor('stepup', place, 0)).toMatch(/marche/i);
+    }
+    const steps = (stepup: number, calf: number) => (key: string) =>
+      key === 'stepup' ? stepup : calf;
+    expect(needsFor('B', 'maison', steps(2, 0)).join()).not.toMatch(/marche/);
+    expect(needsFor('B', 'maison', steps(2, 1)).join()).toMatch(/marche/);
+    expect(needsFor('B', 'jardin', steps(0, 0)).join()).toMatch(/marche/);
+    expect(needsFor('A', 'maison', steps(0, 1)).join()).not.toMatch(/marche/);
+  });
+
+  it('chaque mouvement signalé hanche/genou a sa version douce, aux deux lieux', () => {
+    const joint = [...STAY_STRONG_SESSIONS.A.moves, ...STAY_STRONG_SESSIONS.B.moves].filter(
+      (m) => m.joint,
+    );
+    expect(new Set(joint.map((m) => m.key)).size).toBe(8);
+    for (const m of joint)
+      for (const place of ['maison', 'jardin'] as const) {
+        const text = STAY_STRONG_GUIDE[m.key]!.soft?.[place];
+        expect(text, `${m.key} ${place}`).toBeTruthy();
+        expect(text, m.key).not.toMatch(/allongé|à genoux|sans risque|soigne|sûr/i);
+      }
+  });
+
+  it('le dimanche, plus d’« encore 1 séance »', () => {
+    expect(weekHeading(1, at(27))).toBe('1 séance sur 2 cette semaine');
+    expect(weekHeading(1, at(26))).toBe('Encore 1 séance cette semaine');
+    expect(weekHeading(0, at(27))).toBe('Cette semaine : 2 séances à faire');
+    expect(weekHeading(2, at(27))).toBe('Bravo, semaine réussie');
+  });
+
+  it('« C’était une erreur » efface la dernière douleur, et seulement elle', () => {
+    const only = buildLog('A', [{ move: squat, step: 1, pain: true }], [], at(14), at(14));
+    expect(forgetPain([only], 'squat')).toMatchObject({ empty: true });
+    expect(forgetPain([only], 'squat')!.log.program!.moves.squat).toEqual({ step: 1 });
+    const both = buildLog(
+      'A',
+      [
+        { move: squat, step: 1, feel: 'bien', pain: true },
+        { move: push, step: 0, pain: true },
+      ],
+      [],
+      at(16),
+      at(16),
+    );
+    const found = forgetPain([only, both], 'squat')!;
+    expect(found.empty).toBe(false);
+    expect(found.log.id).toBe(both.id);
+    expect(found.log.program!.moves).toEqual({
+      squat: { step: 1, feel: 'bien' },
+      push: { step: 0, pain: true },
+    });
+    expect(forgetPain([done(20)], 'squat')).toBeNull();
+  });
+
+  it('une année de naissance impossible est refusée, le vide accepté', () => {
+    for (const ok of [undefined, '', 1900, 1950, 2016])
+      expect(birthYearError(ok, 2026), String(ok)).toBeNull();
+    for (const bad of [1856, 1899, 2017, 2030, 19.5])
+      expect(birthYearError(bad, 2026), String(bad)).toBe('Vérifiez l’année');
+  });
+});
+
+describe('Rester fort : la veille, côté données', () => {
+  it('Confidentialité dit la proposition du lendemain', () => {
+    expect(retentionLines().join(' ')).toContain('jusqu’au lendemain soir');
+  });
+  it('le bilan part avec SA date, et une correction ne vise que ses propres bilans', async () => {
+    setActivePinia(createPinia());
+    const sent: unknown[] = [];
+    const eqs: string[][] = [];
+    const chain = {
+      eq: (k: string, v: string) => (eqs.push([k, v]), chain),
+      select: async () => ({ data: [{ id: 'x' }], error: null }),
+    };
+    const from = vi.spyOn(supabase, 'from').mockReturnValue({
+      insert: async (row: unknown) => (sent.push(row), { error: null }),
+      update: () => chain,
+    } as never);
+    const log = done(21);
+    await useLogsStore().insert('moi', log);
+    await useLogsStore().update('moi', log);
+    expect(sent[0]).toMatchObject({ performed_at: log.ended_at, user_id: 'moi' });
+    expect(eqs).toContainEqual(['user_id', 'moi']);
+    from.mockRestore();
   });
 });

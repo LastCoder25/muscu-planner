@@ -6,16 +6,69 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createRouter, createMemoryHistory } from 'vue-router';
 import StayStrongPage from '@/pages/StayStrongPage.vue';
 import { useProfileStore } from '@/stores/profile';
-import { RESUME_PREFIX } from '@/lib/stayStrongResume';
+import { useLogsStore } from '@/stores/logs';
+import { useAuthStore } from '@/stores/auth';
+import { RESUME_PREFIX, packRun } from '@/lib/stayStrongResume';
+import { buildLog, type MoveResult } from '@/lib/stayStrong';
+import { STAY_STRONG_SESSIONS } from '@/data/stayStrong';
+import type { SessionLog } from '@/lib/types';
 
 vi.mock('quasar', () => ({ useQuasar: () => ({ notify: () => {} }) }));
 
-async function open(on = true) {
+const [squat] = STAY_STRONG_SESSIONS.A.moves;
+const FAKE = ['performance', 'Date', 'setInterval', 'clearInterval'] as const;
+/** Un bilan d'il y a `ago` jours (séance B : l'accueil propose la A, qui commence au squat). */
+function past(result: Partial<MoveResult>, ago = 7) {
+  const at = new Date(Date.now() - ago * 86_400_000);
+  return buildLog('B', [{ move: squat!, step: 0, ...result }], [], at, at);
+}
+
+interface Options {
+  logs?: SessionLog[];
+  loadFails?: boolean;
+}
+
+async function open(on = true, { logs, loadFails }: Options = {}) {
   const pinia = createPinia();
   setActivePinia(pinia);
   (useProfileStore() as unknown as { profile: unknown }).profile = {
     identity: { name: 'Test', birth_year: 1950 },
     preferences: { stay_strong: { on, place: 'maison' } },
+  };
+  (useAuthStore() as unknown as { user: unknown }).user = { id: 'u' };
+  const store = useLogsStore();
+  const calls = {
+    insert: [] as SessionLog[],
+    update: [] as SessionLog[],
+    remove: [] as string[],
+    fetch: 0,
+  };
+  let fail = !!loadFails;
+  const rows = (logs ?? []).map((l) => ({
+    id: l.id!,
+    name: null,
+    performed_at: l.ended_at!,
+    payload: l,
+  }));
+  (store as unknown as { fetchAll: unknown }).fetchAll = async () => {
+    calls.fetch++;
+    if (fail) {
+      fail = false;
+      throw new Error('hors ligne');
+    }
+    store.all = rows;
+    return rows;
+  };
+  (store as unknown as { insert: unknown }).insert = async (_: string, l: SessionLog) => {
+    calls.insert.push(l);
+  };
+  (store as unknown as { update: unknown }).update = async (_: string, l: SessionLog) => {
+    calls.update.push(l);
+    store.all = store.all.map((r) => (r.id === l.id ? { ...r, payload: l } : r));
+  };
+  (store as unknown as { remove: unknown }).remove = async (id: string) => {
+    calls.remove.push(id);
+    store.all = store.all.filter((r) => r.id !== id);
   };
   const router = createRouter({
     history: createMemoryHistory(),
@@ -27,7 +80,7 @@ async function open(on = true) {
   app.config.warnHandler = () => {};
   const host = document.createElement('div');
   app.mount(host);
-  await nextTick();
+  for (let i = 0; i < 4; i++) await nextTick();
   const tap = async (id: string) => {
     // La page ignore un toucher trop rapproché du précédent changement d'écran.
     vi.advanceTimersByTime(1000);
@@ -36,7 +89,8 @@ async function open(on = true) {
     el.click();
     for (let i = 0; i < 4; i++) await nextTick();
   };
-  return { host, tap, close: () => app.unmount() };
+  const q = (id: string) => host.querySelector<HTMLElement>(`[data-test="${id}"]`);
+  return { host, tap, q, calls, close: () => app.unmount() };
 }
 
 describe('Rester fort : l’écran', () => {
@@ -57,7 +111,7 @@ describe('Rester fort : l’écran', () => {
     vi.useRealTimers();
   });
   it('une séance de la veille est effacée du téléphone', async () => {
-    const key = RESUME_PREFIX;
+    const key = RESUME_PREFIX + 'u';
     localStorage.setItem(key, JSON.stringify({ session: 'A', start: '2020-01-01T10:00:00Z' }));
     const page = await open();
     expect(localStorage.getItem(key)).toBeNull();
@@ -184,6 +238,292 @@ describe('Rester fort : l’écran', () => {
     expect(page.host.textContent).toContain('C’est fini !');
     await page.tap('rf-done');
     expect(page.host.textContent).toContain('Repos');
+    page.close();
+    vi.useRealTimers();
+  });
+});
+
+describe('Rester fort : retours de recette', () => {
+  const clock = (now?: Date) => {
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    if (now) vi.setSystemTime(now);
+    localStorage.clear();
+    history.replaceState(null, '');
+  };
+  const done = () => vi.useRealTimers();
+  const stored = () => localStorage.getItem(RESUME_PREFIX + 'u');
+  const seed = (start: Date, set: number, results: MoveResult[], index = 0) =>
+    localStorage.setItem(
+      RESUME_PREFIX + 'u',
+      packRun({ session: 'A', index, set, results, start, id: 'x' }),
+    );
+
+  it('une séance en attente ne se remplace pas, et ne s’efface qu’après confirmation', async () => {
+    clock(new Date(2026, 11, 22, 15));
+    seed(new Date(2026, 11, 22, 10), 2, []);
+    const page = await open();
+    expect(page.q('rf-start')).toBeNull();
+    await page.tap('rf-forget');
+    expect(page.host.textContent).toContain('Abandonner la séance');
+    expect(page.host.querySelector('.rf-go')!.textContent).toContain('La garder');
+    expect(stored()).not.toBeNull();
+    await page.tap('rf-forget-yes');
+    expect(stored()).toBeNull();
+    expect(page.q('rf-start')).not.toBeNull();
+    page.close();
+    done();
+  });
+
+  it('la séance d’hier s’enregistre à sa date, sans se reprendre', async () => {
+    clock(new Date(2026, 11, 22, 15));
+    const start = new Date(2026, 11, 21, 10);
+    localStorage.setItem(
+      RESUME_PREFIX + 'u',
+      packRun({
+        session: 'A',
+        index: 1,
+        set: 2,
+        results: [{ move: squat!, step: 0, feel: 'bien' }],
+        start,
+        last: new Date(2026, 11, 21, 10, 12),
+        id: 'x',
+      }),
+    );
+    const page = await open();
+    expect(page.q('rf-resume-yes')!.textContent).toContain('Enregistrer ce que j’ai fait hier');
+    await page.tap('rf-resume-yes');
+    // La série faite sur le 2e exercice : on en demande le ressenti.
+    await page.tap('rf-feel-bien');
+    await page.tap('rf-save');
+    const log = page.calls.insert[0]!;
+    expect(new Date(log.ended_at!).getDate()).toBe(21);
+    expect(log.duration_min).toBe(12);
+    expect(log.exercises.map((e) => e.performed.length)).toEqual([2, 1]);
+    expect(stored()).toBeNull();
+    page.close();
+    done();
+  });
+
+  it('« Précédent » garde la douleur, qui se voit et s’annule', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    await page.tap('rf-pain');
+    await page.tap('rf-pain-next');
+    await page.tap('rf-prev');
+    expect(page.q('rf-noted')).not.toBeNull();
+    await page.tap('rf-done');
+    await page.tap('rf-next-set');
+    await page.tap('rf-done');
+    await page.tap('rf-feel-bien');
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    await page.tap('rf-save');
+    expect(page.calls.insert[0]!.program!.moves.squat).toMatchObject({ feel: 'bien', pain: true });
+    page.close();
+    done();
+  });
+
+  it('« Annuler » et « Passer sans le noter » ne gardent aucune douleur', async () => {
+    clock();
+    const page = await open();
+    const back = () => page.tap('rf-prev');
+    await page.tap('rf-start');
+    await page.tap('rf-pain');
+    await page.tap('rf-pain-next');
+    await back();
+    await page.tap('rf-pain');
+    await page.tap('rf-pain-forget');
+    await back();
+    expect(page.q('rf-noted')).toBeNull();
+    await page.tap('rf-pain');
+    await page.tap('rf-pain-next');
+    await back();
+    await page.tap('rf-pain-undo');
+    expect(page.q('rf-noted')).toBeNull();
+    page.close();
+    done();
+  });
+
+  it('une douleur à la première étape propose la version facile', async () => {
+    clock();
+    const page = await open(true, { logs: [past({ pain: true })] });
+    await page.tap('rf-start');
+    // La même que la version douce de l'alerte, pas une deuxième consigne.
+    expect(page.q('rf-hurt')!.textContent).toContain(
+      'Ou essayez : Asseyez-vous puis relevez-vous d’un siège haut',
+    );
+    page.close();
+    done();
+  });
+
+  it('« C’était une erreur » efface la note du bilan', async () => {
+    clock();
+    const page = await open(true, { logs: [past({ step: 0, feel: 'bien', pain: true })] });
+    await page.tap('rf-start');
+    await page.tap('rf-hurt-wrong');
+    expect(page.q('rf-hurt')).toBeNull();
+    expect(page.calls.update[0]!.program!.moves.squat).toEqual({ step: 0, feel: 'bien' });
+    page.close();
+    done();
+  });
+
+  it('la version douce se lit dans l’alerte, avec « Passer celui-ci »', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    expect(page.q('rf-soft-text')).toBeNull();
+    await page.tap('rf-soft');
+    expect(page.q('rf-soft-text')!.closest('.rf-joint')).not.toBeNull();
+    expect(page.q('rf-soft-text')!.textContent).toContain('siège haut');
+    expect(page.q('rf-skip-top')).not.toBeNull();
+    page.close();
+    done();
+  });
+
+  it('un double toucher à 0,6 s ne saute pas le repos', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    await page.tap('rf-done');
+    vi.advanceTimersByTime(600);
+    page.q('rf-next-set')!.click();
+    for (let i = 0; i < 4; i++) await nextTick();
+    expect(page.host.textContent).toContain('Soufflez');
+    page.close();
+    done();
+  });
+
+  it('au repos aussi : « J’ai eu mal » et « Arrêter »', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    await page.tap('rf-done');
+    expect(page.q('rf-pain')).not.toBeNull();
+    await page.tap('rf-stop');
+    expect(page.host.textContent).toContain('Arrêter la séance ?');
+    page.close();
+    done();
+  });
+
+  it('séances illisibles : un bandeau reste, et « Réessayer » relit', async () => {
+    clock();
+    const page = await open(true, { loadFails: true });
+    expect(page.q('rf-load-error')).not.toBeNull();
+    await page.tap('rf-reload');
+    expect(page.q('rf-load-error')).toBeNull();
+    expect(page.calls.fetch).toBe(2);
+    page.close();
+    done();
+  });
+
+  it('le « retour » du téléphone demande avant d’arrêter', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    expect(history.state?.rf).toBe(true);
+    history.replaceState(null, '');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    for (let i = 0; i < 4; i++) await nextTick();
+    expect(page.host.textContent).toContain('Arrêter la séance ?');
+    expect(history.state?.rf).toBe(true);
+    page.close();
+    done();
+  });
+
+  it('tout passé : on le dit, rien n’est enregistré', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    for (let i = 0; i < 6; i++) await page.tap('rf-skip');
+    expect(page.host.textContent).toContain('Rien n’a été enregistré');
+    page.close();
+    done();
+  });
+
+  it('séance finie mais pas envoyée : on le dit, sans « pas finie »', async () => {
+    clock(new Date(2026, 11, 22, 15));
+    seed(new Date(2026, 11, 22, 10), 1, [{ move: squat!, step: 0, feel: 'bien' }], 6);
+    const page = await open();
+    expect(page.q('rf-resume')!.textContent).toContain('n’est pas enregistrée');
+    expect(page.q('rf-resume-yes')!.textContent!.trim()).toBe('Enregistrer');
+    page.close();
+    done();
+  });
+
+  it('la tuile « Facile » dit la règle, et l’offre dit que les répétitions ne changent pas', async () => {
+    clock();
+    const page = await open(true, { logs: [past({ step: 0, feel: 'facile' })] });
+    await page.tap('rf-start');
+    await page.tap('rf-done');
+    await page.tap('rf-next-set');
+    await page.tap('rf-done');
+    expect(page.q('rf-feel-facile')!.textContent).toContain('Deux fois de suite');
+    await page.tap('rf-feel-facile');
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    expect(page.q('rf-offer')!.textContent).toContain('Mêmes répétitions');
+    page.close();
+    done();
+  });
+
+  it('le récap dit quel exercice sera plus doux', async () => {
+    clock();
+    const page = await open(true, { logs: [past({ step: 1, feel: 'bien' })] });
+    await page.tap('rf-start');
+    await page.tap('rf-done');
+    await page.tap('rf-next-set');
+    await page.tap('rf-done');
+    await page.tap('rf-feel-dur');
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    expect(page.host.textContent).toContain(
+      `${squat!.steps.maison[1]} : la prochaine fois, plus doux`,
+    );
+    page.close();
+    done();
+  });
+});
+
+describe('Rester fort : les volets', () => {
+  it('un volet ouvert est amené à l’écran', async () => {
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    localStorage.clear();
+    const shown: string[] = [];
+    const proto = HTMLElement.prototype as { scrollIntoView?: () => void };
+    const before = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: HTMLElement) {
+      shown.push(this.getAttribute('data-test') ?? '');
+    };
+    const page = await open();
+    await page.tap('rf-start');
+    await page.tap('rf-why');
+    await page.tap('rf-why');
+    await page.tap('rf-how-open');
+    expect(shown).toEqual(['rf-why', 'rf-how-open']);
+    page.close();
+    proto.scrollIntoView = before;
+    vi.useRealTimers();
+  });
+});
+
+describe('Rester fort : après une douleur', () => {
+  it('le récap promet la même version douce que l’alerte', async () => {
+    vi.useFakeTimers({ toFake: [...FAKE] });
+    localStorage.clear();
+    const page = await open();
+    await page.tap('rf-start');
+    await page.tap('rf-pain');
+    await page.tap('rf-pain-next');
+    // Le récap ne dit « la prochaine fois » que s'il reste un exercice fait.
+    await page.tap('rf-done');
+    await page.tap('rf-next-set');
+    await page.tap('rf-done');
+    await page.tap('rf-feel-bien');
+    await page.tap('rf-stop');
+    await page.tap('rf-stop-save');
+    expect(page.host.textContent).toContain('au plus doux');
+    expect(page.host.textContent).toContain('d’un siège haut et stable');
     page.close();
     vi.useRealTimers();
   });

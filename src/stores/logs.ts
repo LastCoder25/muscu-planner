@@ -45,6 +45,8 @@ export const useLogsStore = defineStore('logs', () => {
       user_id: userId,
       session_id: log.session_id ?? null,
       name: log.name ?? null,
+      // La date du bilan, pas celle de l'envoi (séance de la veille enregistrée le lendemain).
+      ...(log.ended_at ? { performed_at: log.ended_at } : {}),
       duration_min: log.duration_min ?? null,
       global_difficulty: log.global_difficulty ?? null,
       payload: log,
@@ -61,11 +63,12 @@ export const useLogsStore = defineStore('logs', () => {
   }
 
   /** Complète un bilan déjà enregistré (défi mobilité : un bilan par jour). RLS : own. */
-  async function update(log: SessionLog) {
+  async function update(userId: string, log: SessionLog) {
     const { data, error } = await supabase
       .from('session_logs')
       .update({ duration_min: log.duration_min ?? null, payload: log })
       .eq('id', log.id)
+      .eq('user_id', userId)
       .select('id');
     if (error) throw error;
     if (!data?.length) throw new Error('Bilan introuvable');

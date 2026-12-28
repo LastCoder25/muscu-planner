@@ -21,8 +21,6 @@ export interface Move {
   how: string;
   /** Consigne propre à une étape (0 à 2), à la place de `how`. */
   stepHow?: Partial<Record<number, string>>;
-  /** Matériel à préparer. */
-  need: Record<Place, string>;
   /** Sollicite la hanche ou le genou : précaution affichée. */
   joint?: boolean;
 }
@@ -30,7 +28,6 @@ export interface Move {
 const squat: Move = {
   key: 'squat',
   joint: true,
-  need: { maison: 'une chaise stable, un sac à dos', jardin: 'un banc, un seau' },
   id: 'ex_goblet_squat_db',
   muscle: 'quadriceps',
   why: 'Se relever, monter, porter sans forcer sur le dos',
@@ -55,10 +52,6 @@ const squat: Move = {
 const stepUp: Move = {
   key: 'stepup',
   joint: true,
-  need: {
-    maison: 'une marche avec rampe, un sac à dos',
-    jardin: 'une marche ou un muret bas, un sac à dos',
-  },
   id: 'ex_lunge_walking',
   muscle: 'quadriceps',
   why: 'Escaliers, chemins en pente, trottoirs',
@@ -80,7 +73,6 @@ const stepUp: Move = {
 
 const push: Move = {
   key: 'push',
-  need: { maison: 'le plan de travail, une table bien calée', jardin: 'un muret, un banc solide' },
   id: 'ex_pushup_incline',
   muscle: 'pectoraux',
   why: 'Pousser, se rattraper, se relever du sol',
@@ -102,7 +94,6 @@ const push: Move = {
 const row: Move = {
   key: 'row',
   joint: true,
-  need: { maison: 'une table, un sac à provisions', jardin: 'un banc, un seau' },
   id: 'ex_row_dumbbell',
   muscle: 'dos',
   why: 'Tirer, porter, se tenir droit',
@@ -125,7 +116,6 @@ const row: Move = {
 const hinge: Move = {
   key: 'hinge',
   joint: true,
-  need: { maison: 'un sac, une chaise', jardin: 'un seau, une bûche' },
   id: 'ex_romanian_deadlift',
   muscle: 'ischio-jambiers',
   why: 'Ramasser au sol sans se faire mal au dos',
@@ -146,7 +136,6 @@ const hinge: Move = {
 
 const press: Move = {
   key: 'press',
-  need: { maison: 'deux petites bouteilles', jardin: 'deux petites bûches' },
   id: 'ex_shoulder_press_db',
   muscle: 'épaules',
   why: 'Ranger en hauteur, lever les bras chargés',
@@ -168,10 +157,6 @@ const press: Move = {
 const carry: Move = {
   key: 'carry',
   joint: true,
-  need: {
-    maison: 'des sacs avec 2 bouteilles d’un litre chacun',
-    jardin: 'deux seaux à moitié pleins',
-  },
   id: 'ex_farmer_hold',
   muscle: 'abdominaux',
   why: 'Les courses, les seaux, les valises',
@@ -194,7 +179,6 @@ const carry: Move = {
 const bridge: Move = {
   key: 'bridge',
   joint: true,
-  need: { maison: 'un tapis', jardin: 'un tapis, un sac' },
   id: 'ex_glute_bridge',
   muscle: 'ischio-jambiers',
   why: 'Fessiers : la marche en côte et le bas du dos',
@@ -216,7 +200,6 @@ const bridge: Move = {
 const calf: Move = {
   key: 'calf',
   joint: true,
-  need: { maison: 'un appui, une marche', jardin: 'un muret, une marche' },
   id: 'ex_calf_raise_bw',
   muscle: 'mollets',
   why: 'Une marche sûre et des chevilles solides',
@@ -238,7 +221,6 @@ const calf: Move = {
 const balance: Move = {
   key: 'balance',
   joint: true,
-  need: { maison: 'un appui solide', jardin: 'un mur' },
   id: 'ex_calf_raise_hold',
   muscle: 'mollets',
   why: 'L’équilibre, pour éviter les chutes',
@@ -265,6 +247,46 @@ export const STAY_STRONG_SESSIONS: Record<SessionKey, { name: string; moves: rea
   A: { name: 'Séance A', moves: [squat, push, row, hinge, carry, balance] },
   B: { name: 'Séance B', moves: [stepUp, press, row, bridge, calf, balance] },
 };
+
+/** Matériel à préparer, par séance et par lieu (sans les marches, ajoutées selon l'étape). */
+const NEEDS: Record<SessionKey, Record<Place, readonly string[]>> = {
+  A: {
+    maison: [
+      'une chaise stable',
+      'une table ou un plan de travail',
+      'un sac à dos',
+      'deux sacs',
+      'des bouteilles d’un litre',
+    ],
+    jardin: ['un banc', 'un muret', 'un mur', 'deux seaux', 'une bûche'],
+  },
+  B: {
+    maison: [
+      'une table bien calée',
+      'un sac à provisions',
+      'un sac à dos',
+      'deux petites bouteilles',
+      'un tapis',
+      'un appui solide',
+    ],
+    jardin: ['un banc', 'un seau', 'un sac à dos', 'deux petites bûches', 'un tapis', 'un mur'],
+  },
+};
+const MARCHE: Record<Place, string> = {
+  maison: 'une marche avec rampe',
+  jardin: 'une marche ou un muret bas',
+};
+
+/** La liste à préparer. La marche ne sert ni au grand pas en arrière (étape 3) ni à la pointe
+ *  des pieds de l'étape 1. */
+export function needsFor(
+  session: SessionKey,
+  place: Place,
+  stepOf: (key: string) => number,
+): string[] {
+  const marche = session === 'B' && (stepOf('stepup') < 2 || stepOf('calf') > 0);
+  return [...NEEDS[session][place], ...(marche ? [MARCHE[place]] : [])];
+}
 
 /** Les rappels, un par jour. Chaque affirmation chiffrée a sa source dans `SOURCES`. */
 export const TIPS: readonly string[] = [

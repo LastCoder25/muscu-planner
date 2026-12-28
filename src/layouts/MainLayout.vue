@@ -120,7 +120,7 @@
           </q-menu>
         </q-btn>
         <q-btn v-if="!simple" flat round dense icon="group" aria-label="Amis" @click="goFriends" />
-        <q-btn flat round dense icon="more_vert" aria-label="Menu">
+        <q-btn flat round dense icon="more_vert" aria-label="Menu" :class="{ 'menu-big': simple }">
           <q-menu anchor="bottom right" self="top right">
             <q-list class="app-menu" style="min-width: 180px">
               <q-item v-if="!simple" v-close-popup clickable @click="goChallenges">
@@ -409,7 +409,13 @@ async function logout() {
 
 .app-header {
   background: var(--bg);
+  color: var(--text);
   border-bottom: 1px solid var(--line);
+}
+/* « Rester fort » : cibles de 56 px, l'en-tête compris. */
+.menu-big {
+  min-width: 56px;
+  min-height: 56px;
 }
 .brand {
   font-weight: 700;

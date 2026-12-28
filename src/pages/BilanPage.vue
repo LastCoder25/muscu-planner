@@ -109,11 +109,11 @@
               <template v-if="ex.planned.unit === 'time'">{{
                 holdSetLabel(s.load_kg, s.reps)
               }}</template>
-              <template v-else>{{ s.load_kg }}×{{ s.reps }}</template>
+              <template v-else>{{ s.load_kg ? `${s.load_kg}×${s.reps}` : s.reps }}</template>
               <span class="dot" :class="'d' + s.difficulty" />
             </span>
           </div>
-          <div v-if="ex.performed.length && !isTimeExercise(ex)" class="ex-e1rm">
+          <div v-if="bestE1RM(ex.performed) > 0 && !isTimeExercise(ex)" class="ex-e1rm">
             Max estimé : <b>{{ bestE1RM(ex.performed) }} kg</b>
           </div>
           <!-- Ce que cet exercice valait la dernière fois. ⚠️ Distinct des records : passer
@@ -121,7 +121,7 @@
                part, alors que c'est exactement ce qu'on veut savoir en sortant de séance. -->
           <div v-for="(p, k) in prevOf(ex.id)" :key="k" class="ex-prev">
             <span class="exp-lbl">Il y a {{ p.daysSince }} j :</span>
-            {{ p.load }} kg × {{ p.reps }}
+            {{ p.load ? `${p.load} kg × ${p.reps}` : `${p.reps} répétitions` }}
             <span class="exp-d" :class="p.d.tone">{{ p.d.text }}</span>
           </div>
           <div v-if="ex.exercise_comment" class="ex-comment">« {{ ex.exercise_comment }} »</div>

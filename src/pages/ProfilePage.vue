@@ -13,6 +13,15 @@
         <section class="block">
           <div class="block-h">Identité</div>
           <q-input v-model="form.name" label="Prénom" filled />
+          <q-input
+            v-model.number="form.birth_year"
+            type="number"
+            label="Année de naissance"
+            filled
+            class="q-mt-md"
+            :error="!!yearError"
+            :error-message="yearError ?? ''"
+          />
         </section>
 
         <section class="block">
@@ -351,6 +360,7 @@ import {
   emptyProfileForm,
   profileToForm,
   formToProfile,
+  birthYearError,
 } from '@/lib/profileForm';
 import {
   LEVELS,
@@ -469,9 +479,14 @@ function setSportIntensity(name: string, v: NonNullable<SportPractice['intensity
 }
 
 // ── Actions ─────────────────────────────────────────────
+const yearError = computed(() => birthYearError(form.birth_year, new Date().getFullYear()));
 async function save() {
   const userId = auth.user?.id;
   if (!userId) return;
+  if (yearError.value) {
+    $q.notify({ type: 'negative', message: 'Vérifiez l’année de naissance.' });
+    return;
+  }
   saving.value = true;
   try {
     await profileStore.update(userId, formToProfile(form, profileStore.profile));

@@ -36,7 +36,7 @@ async function mount(preferences: NonNullable<Profile['preferences']>) {
   };
   logs.fetchById = async (id: string) => server.get(id) ?? null;
   const server = new Map<string, SessionLog>();
-  logs.update = async (l: SessionLog) => {
+  logs.update = async (_userId: string, l: SessionLog) => {
     server.set(l.id, l);
     saved[saved.findIndex((s) => s.id === l.id)] = l;
     logs.all = logs.all.map((r) => (r.id === l.id ? row(l) : r));

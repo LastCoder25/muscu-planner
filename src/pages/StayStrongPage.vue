@@ -69,7 +69,7 @@
           data-test="rf-stop-save"
           @click="finishEarly"
         >
-          Enregistrer et arrêter
+          Arrêter et garder ce que j’ai fait
         </button>
         <button class="rf-btn2" type="button" @click="drop">Arrêter sans enregistrer</button>
       </template>
@@ -87,7 +87,12 @@
         <button class="rf-go" type="button" data-test="rf-pain-next" @click="passPain">
           Oui, et passer à la suite
         </button>
-        <button class="rf-btn2" type="button" data-test="rf-pain-forget" @click="answer(null)">
+        <button
+          class="rf-btn2"
+          type="button"
+          data-test="rf-pain-forget"
+          @click="answer(null, true)"
+        >
           Passer sans le noter
         </button>
         <button class="rf-btn2" type="button" data-test="rf-pain-back" @click="toWork">
@@ -114,8 +119,13 @@
             {{ f.help }}
           </span>
         </button>
-        <button class="rf-link" type="button" data-test="rf-back" @click="toWork">
-          Revenir à l’exercice
+        <button
+          class="rf-link"
+          type="button"
+          data-test="rf-back"
+          @click="run.past ? leavePast() : toWork()"
+        >
+          {{ run.past ? 'Revenir à l’accueil' : 'Revenir à l’exercice' }}
         </button>
       </template>
 
@@ -128,6 +138,14 @@
         <p class="rf-center">Série {{ set - 1 }} faite. Soufflez.</p>
         <StayStrongRing v-if="clock?.left" :left="clock.left" :total="clock.total" />
         <p v-else class="rf-h rf-center" role="status">C’est reparti !</p>
+        <div class="rf-pair rf-even">
+          <button class="rf-btn2 rf-pain" type="button" data-test="rf-pain" @click="goPain">
+            <q-icon name="healing" aria-hidden="true" />J’ai eu mal
+          </button>
+          <button class="rf-btn2" type="button" data-test="rf-stop" @click="goStop">
+            <q-icon name="stop_circle" aria-hidden="true" />Arrêter
+          </button>
+        </div>
         <section class="rf-card rf-next">
           <div>
             <p class="rf-kicker">Ensuite : série {{ set }} sur {{ current.sets }}</p>
@@ -161,12 +179,7 @@
         <h1 class="rf-title rf-center font-display" role="status">{{ clock.label }}</h1>
         <StayStrongRing :left="clock.left" :total="clock.total" />
         <!-- Toujours là, même une fois « C’est fini ! » : c'est la seule sortie sans compter la série. -->
-        <button
-          class="rf-link"
-          type="button"
-          data-test="rf-timer-back"
-          @click="leaveTimer"
-        >
+        <button class="rf-link" type="button" data-test="rf-timer-back" @click="leaveTimer">
           Revenir à l’exercice
         </button>
         <div class="rf-dock rf-stack">
@@ -191,15 +204,14 @@
             <span v-for="(m, i) in run.moves" :key="m.key" :class="{ on: i <= run.index }" />
           </div>
           <h1 class="rf-title font-display" data-test="rf-move">{{ current.label }}</h1>
-          <div class="rf-grid">
-            <div class="rf-stat">
-              <span>Série</span>
-              <b class="font-display">{{ set }} sur {{ current.sets }}</b>
-            </div>
-            <div class="rf-stat">
-              <span>{{ current.move.unit === 'sec' ? 'Secondes' : 'Mouvements' }}</span>
+          <div class="rf-tags">
+            <p class="rf-tag">
+              Série <b class="font-display">{{ set }} sur {{ current.sets }}</b>
+            </p>
+            <p class="rf-tag">
+              {{ current.move.unit === 'sec' ? 'Secondes' : 'Mouvements' }}
               <b class="font-display">{{ current.amount }}</b>
-            </div>
+            </p>
           </div>
           <!-- L’avertissement d’abord, les phrases d’aide après : à 344 × 700 il tient avec son
                bouton au-dessus de la barre, même quand le titre prend trois lignes. -->
@@ -212,13 +224,45 @@
                 Si vous mettre au sol ou vous relever est difficile, passez-le.
               </template>
             </p>
-            <button class="rf-btn2" type="button" data-test="rf-skip-top" @click="answer(null)">
-              <q-icon name="skip_next" aria-hidden="true" />Passer celui-ci
+            <div class="rf-pair rf-even">
+              <button
+                class="rf-btn2"
+                :class="{ chosen: softOpen }"
+                type="button"
+                data-test="rf-soft"
+                :aria-expanded="softOpen"
+                @click="softOpen = !softOpen"
+              >
+                Version douce
+              </button>
+              <button class="rf-btn2" type="button" data-test="rf-skip-top" @click="answer(null)">
+                Passer celui-ci
+              </button>
+            </div>
+            <p v-if="softOpen" data-test="rf-soft-text">{{ current.soft }}</p>
+          </div>
+          <div v-if="noted" class="rf-safety rf-red rf-note-box" data-test="rf-noted">
+            <p><b>Douleur notée</b> pour cet exercice.</p>
+            <button class="rf-btn2" type="button" data-test="rf-pain-undo" @click="unnote">
+              Annuler
             </button>
           </div>
-          <div v-if="current.hurt" class="rf-safety rf-red" data-test="rf-hurt">
-            <q-icon name="healing" aria-hidden="true" />
-            <p>La dernière fois, vous avez eu mal sur cet exercice. Vous pouvez le passer.</p>
+          <div v-else-if="current.hurt" class="rf-safety rf-red rf-note-box" data-test="rf-hurt">
+            <p>
+              La dernière fois, vous avez eu mal sur cet exercice. Vous pouvez le passer.
+              <template v-if="current.hurtAtFirst">
+                Ou essayez : {{ current.soft ?? current.easier }}
+              </template>
+            </p>
+            <button
+              class="rf-btn2"
+              type="button"
+              :disabled="saving"
+              data-test="rf-hurt-wrong"
+              @click="forgetHurt"
+            >
+              C’était une erreur
+            </button>
           </div>
           <div v-else-if="current.hard" class="rf-safety" data-test="rf-hard">
             <q-icon name="info" aria-hidden="true" />
@@ -226,9 +270,11 @@
           </div>
           <p v-if="current.side" class="rf-note">
             {{
-              current.move.unit === 'sec'
-                ? 'D’un côté, puis de l’autre : le minuteur vous prévient.'
-                : 'À droite, puis à gauche. Touchez le bouton après les deux côtés.'
+              current.hands
+                ? 'D’une main, puis de l’autre : le minuteur vous prévient.'
+                : current.move.unit === 'sec'
+                  ? 'D’un côté, puis de l’autre : le minuteur vous prévient.'
+                  : 'À droite, puis à gauche. Touchez le bouton après les deux côtés.'
             }}
           </p>
         </div>
@@ -259,7 +305,10 @@
           type="button"
           data-test="rf-how-open"
           :aria-expanded="how"
-          @click="how = !how"
+          @click="
+            how = !how;
+            reveal($event);
+          "
         >
           <q-icon name="menu_book" aria-hidden="true" />
           <span>Comment faire</span>
@@ -302,7 +351,10 @@
             type="button"
             data-test="rf-why"
             :aria-expanded="moveWhy"
-            @click="moveWhy = !moveWhy"
+            @click="
+              moveWhy = !moveWhy;
+              reveal($event);
+            "
           >
             <q-icon name="help_outline" aria-hidden="true" />Pourquoi cet exercice ?
           </button>
@@ -312,7 +364,10 @@
             type="button"
             data-test="rf-other"
             :aria-expanded="moveOther"
-            @click="moveOther = !moveOther"
+            @click="
+              moveOther = !moveOther;
+              reveal($event);
+            "
           >
             <q-icon name="swap_horiz" aria-hidden="true" />Autres façons de le faire
           </button>
@@ -333,7 +388,13 @@
         </div>
 
         <div class="rf-nav" :class="{ two: run.index === 0 }">
-          <button v-if="run.index > 0" class="rf-btn2" type="button" @click="back">
+          <button
+            v-if="run.index > 0"
+            class="rf-btn2"
+            type="button"
+            data-test="rf-prev"
+            @click="back"
+          >
             <q-icon name="arrow_back" aria-hidden="true" />Précédent
           </button>
           <button class="rf-btn2" type="button" data-test="rf-skip" @click="answer(null)">
@@ -372,6 +433,9 @@
         <h1 class="rf-title font-display">
           {{ rated.length ? 'Bravo, c’est fait !' : 'Séance arrêtée' }}
         </h1>
+        <p v-if="!run.results.length">
+          Rien n’a été enregistré. Vous pourrez la refaire quand vous voulez.
+        </p>
         <button
           v-if="rated.length"
           class="rf-fold"
@@ -381,7 +445,9 @@
           @click="doneOpen = !doneOpen"
         >
           <q-icon name="check_circle" aria-hidden="true" />
-          <span>{{ rated.length }} {{ rated.length > 1 ? 'exercices faits' : 'exercice fait' }}</span>
+          <span
+            >{{ rated.length }} {{ rated.length > 1 ? 'exercices faits' : 'exercice fait' }}</span
+          >
           <q-icon :name="doneOpen ? 'expand_less' : 'expand_more'" aria-hidden="true" />
         </button>
         <ul v-if="doneOpen && rated.length" class="rf-recap">
@@ -393,6 +459,7 @@
         <section v-for="o in offers" :key="o.move.key" class="rf-card rf-hero" data-test="rf-offer">
           <p class="rf-kicker">Deux fois « Facile ». Voulez-vous essayer plus dur ?</p>
           <h2 class="rf-h">{{ o.move.steps[place][o.step + 1] }}</h2>
+          <p class="rf-note">{{ o.move.unit === 'sec' ? 'Même durée' : 'Mêmes répétitions' }}</p>
           <button
             class="rf-btn2"
             :class="{ chosen: o.up }"
@@ -440,6 +507,16 @@
       </template>
     </template>
 
+    <!-- Abandonner une séance : « La garder » est le gros bouton. -->
+    <template v-else-if="abandoning">
+      <h1 class="rf-title font-display">Abandonner la séance&nbsp;?</h1>
+      <p>Ce que vous avez fait ne sera pas enregistré.</p>
+      <button class="rf-go" type="button" @click="keep">La garder</button>
+      <button class="rf-btn2" type="button" data-test="rf-forget-yes" @click="abandon">
+        Abandonner
+      </button>
+    </template>
+
     <!-- Quitter l'accueil simple : « Rester » est le gros bouton. -->
     <template v-else-if="leaving">
       <h1 class="rf-title font-display">Quitter l’accueil simple&nbsp;?</h1>
@@ -459,6 +536,13 @@
     <!-- L'accueil simple. -->
     <template v-else>
       <h1 class="rf-title font-display">Bonjour {{ name }}</h1>
+
+      <section v-if="loadError" class="rf-card rf-alert" data-test="rf-load-error" role="alert">
+        <p><b>Vos séances n’ont pas pu être relues.</b> Les douleurs notées manquent.</p>
+        <button class="rf-btn2" type="button" data-test="rf-reload" @click="load(true)">
+          Réessayer
+        </button>
+      </section>
 
       <section v-if="bravo" class="rf-card rf-hero rf-center" data-test="rf-bravo" role="status">
         <q-icon class="rf-trophy" name="emoji_events" color="primary" aria-hidden="true" />
@@ -480,11 +564,13 @@
       </section>
 
       <section v-if="saved" class="rf-card rf-hero" data-test="rf-resume">
-        <h2 class="rf-h">Votre séance n’est pas finie</h2>
+        <h2 class="rf-h">{{ savedText.title }}</h2>
         <button class="rf-go" type="button" data-test="rf-resume-yes" @click="resume">
-          Reprendre ma séance
+          {{ savedText.action }}
         </button>
-        <button class="rf-btn2" type="button" @click="forget">L’abandonner</button>
+        <button class="rf-btn2" type="button" data-test="rf-forget" @click="goForget">
+          L’abandonner
+        </button>
       </section>
 
       <section class="rf-card rf-hero">
@@ -518,9 +604,11 @@
               : 'Séance faite hier : mieux vaut attendre demain.'
           }}
         </p>
-        <!-- Un seul bouton jaune : la reprise passe devant, et un jour de repos n'en a pas. -->
+        <!-- Une séance en attente se reprend ou s'abandonne d'abord ; un jour de repos n'a
+             pas de bouton jaune. -->
         <button
-          :class="rest || saved ? 'rf-btn2' : 'rf-go'"
+          v-if="!saved"
+          :class="rest ? 'rf-btn2' : 'rf-go'"
           type="button"
           data-test="rf-start"
           @click="start"
@@ -576,7 +664,10 @@
           type="button"
           data-test="rf-list"
           :aria-expanded="listOpen"
-          @click="listOpen = !listOpen"
+          @click="
+            listOpen = !listOpen;
+            reveal($event);
+          "
         >
           <q-icon name="checklist" aria-hidden="true" />Exercices et matériel
         </button>
@@ -586,7 +677,10 @@
           type="button"
           data-test="rf-program"
           :aria-expanded="whyOpen"
-          @click="whyOpen = !whyOpen"
+          @click="
+            whyOpen = !whyOpen;
+            reveal($event);
+          "
         >
           <q-icon name="lightbulb" aria-hidden="true" />Pourquoi ces exercices ?
         </button>
@@ -633,7 +727,10 @@
         type="button"
         data-test="rf-tip"
         :aria-expanded="tipOpen"
-        @click="tipOpen = !tipOpen"
+        @click="
+          tipOpen = !tipOpen;
+          reveal($event);
+        "
       >
         <q-icon name="tips_and_updates" aria-hidden="true" />
         <span>Le rappel du jour</span>
@@ -649,7 +746,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import {
@@ -657,18 +754,27 @@ import {
   WHY,
   LOAD_TIP,
   SOURCES,
+  needsFor,
   type Move,
   type Place,
   type SessionKey,
 } from '@/data/stayStrong';
 import { STAY_STRONG_GUIDE, gestureFor, supportFor } from '@/data/stayStrongGuide';
-import { RESUME_PREFIX, packRun, unpackRun, type SavedRun } from '@/lib/stayStrongResume';
+import {
+  RESUME_PREFIX,
+  isPastRun,
+  packRun,
+  unpackRun,
+  type SavedRun,
+} from '@/lib/stayStrongResume';
 import { useCountdown } from '@/composables/useCountdown';
 import StayStrongFigure from '@/components/StayStrongFigure.vue';
 import StayStrongRing from '@/components/StayStrongRing.vue';
 import {
   WEEK_GOAL,
   bothSides,
+  forgetPain,
+  weekHeading,
   buildLog,
   holdPlan,
   nextChange,
@@ -705,7 +811,7 @@ const FEELS: { id: Feel; label: string; help: string; icon: string }[] = [
   {
     id: 'facile',
     label: 'Facile',
-    help: 'J’aurais pu en faire beaucoup plus',
+    help: 'J’aurais pu en faire beaucoup plus. Deux fois de suite, on vous propose plus dur.',
     icon: 'sentiment_very_satisfied',
   },
   {
@@ -746,9 +852,12 @@ const whyOpen = ref(false);
 /** Les deux volets de l'exercice en cours : refermés à chaque nouvel exercice. */
 const moveWhy = ref(false);
 const moveOther = ref(false);
+const softOpen = ref(false);
 const sourcesOpen = ref(false);
 const listOpen = ref(false);
 const leaving = ref(false);
+const abandoning = ref(false);
+const loadError = ref(false);
 const phase = ref<'work' | 'rest' | 'rate' | 'pain' | 'stop'>('work');
 const set = ref(1);
 const rest = computed(() => restNeeded(logs.value, new Date()));
@@ -764,7 +873,7 @@ const moreOpen = ref(false);
 /** On s'arrête au milieu d'un mouvement : on demande le ressenti, puis on termine. */
 let stopping = false;
 const needs = computed(() =>
-  [...new Set(STAY_STRONG_SESSIONS[next.value].moves.map((m) => m.need[place.value]))].join(' · '),
+  needsFor(next.value, place.value, (key) => stepFor(logs.value, key)).join(' · '),
 );
 /** Les mouvements vraiment faits (une douleur seule n'en est pas un). */
 const rated = computed(() => (run.value?.results ?? []).filter((r) => r.feel));
@@ -774,22 +883,22 @@ const changes = computed(() =>
     const c = nextChange(r);
     if (!c || c.up) return [];
     const gesture = gestureFor(r.move.key, place.value, c.step);
+    const name = r.move.steps[place.value][r.step]!;
     return [
       {
         ...c,
-        text: c.easy ? 'La prochaine fois, au plus doux :' : 'La prochaine fois, plus doux :',
+        text: `${name} : la prochaine fois, ${c.easy ? 'au plus doux' : 'plus doux'} :`,
+        // Après une douleur, sur la hanche ou le genou : la version douce, comme dans l'alerte.
         label: c.easy
-          ? (gesture.easier ?? STAY_STRONG_GUIDE[r.move.key]!.easier)
+          ? ((r.pain ? STAY_STRONG_GUIDE[r.move.key]!.soft?.[place.value] : undefined) ??
+            gesture.easier ??
+            STAY_STRONG_GUIDE[r.move.key]!.easier)
           : r.move.steps[place.value][c.step]!,
       },
     ];
   }),
 );
-const weekTitle = computed(() => {
-  const n = WEEK_GOAL - done.value;
-  if (n <= 0) return 'Bravo, semaine réussie';
-  return done.value ? `Encore ${n} séance cette semaine` : `Cette semaine : ${n} séances à faire`;
-});
+const weekTitle = computed(() => weekHeading(done.value, new Date()));
 const saving = ref(false);
 const error = ref('');
 
@@ -801,6 +910,9 @@ interface Run {
   start: Date;
   /** Fixé au départ : un nouvel essai d'enregistrement ne crée pas un second bilan. */
   id: string;
+  /** Séance de la veille : on ne fait plus qu'enregistrer, à la date d'alors. */
+  past?: boolean;
+  last?: Date;
 }
 const run = ref<Run | null>(null);
 
@@ -819,6 +931,9 @@ const current = computed(() => {
     step,
     label,
     hurt: !!last?.pain,
+    hurtAtFirst: !!last?.pain && last.step === 0,
+    soft: guide.soft?.[place.value],
+    hands: move.key === 'carry' && bothSides(move, label),
     hard: !last?.pain && last?.feel === 'dur',
     easier: gesture.easier ?? guide.easier,
     support: supportFor(move.key, place.value, step),
@@ -850,7 +965,8 @@ watch(
   () => {
     const r = run.value;
     if (!r) return;
-    localStorage.setItem(resumeKey(), packRun({ ...r, set: set.value }));
+    const last = r.past ? r.last : new Date();
+    localStorage.setItem(resumeKey(), packRun({ ...r, set: set.value, last }));
   },
   { deep: false },
 );
@@ -862,16 +978,87 @@ function drop() {
   run.value = null;
   forget();
 }
+/** Ce que la carte d'une séance en attente propose. */
+const savedText = computed(() => {
+  const s = saved.value;
+  if (s && isPastRun(s, new Date()))
+    return {
+      title: 'Votre séance d’hier n’a pas été enregistrée',
+      action: 'Enregistrer ce que j’ai fait hier',
+    };
+  if (s && s.index === STAY_STRONG_SESSIONS[s.session].moves.length)
+    return { title: 'Votre séance n’est pas enregistrée', action: 'Enregistrer' };
+  return { title: 'Votre séance n’est pas finie', action: 'Reprendre ma séance' };
+});
 async function resume() {
   const s = saved.value;
   if (!s) return;
   saved.value = null;
   error.value = '';
   bravo.value = null;
+  stopping = false;
   set.value = s.set;
-  run.value = { ...s, moves: STAY_STRONG_SESSIONS[s.session].moves };
-  await show('work');
+  const past = isPastRun(s, new Date());
+  run.value = { ...s, moves: STAY_STRONG_SESSIONS[s.session].moves, past };
+  // La veille : on va droit à ce qu'il faut pour enregistrer.
+  if (past) await finishEarly();
+  else await show('work');
 }
+/** Quitter l'enregistrement d'hier sans rien perdre : la proposition revient à l'accueil. */
+async function leavePast() {
+  stopping = false;
+  run.value = null;
+  set.value = 1;
+  reread();
+  await toTop();
+}
+async function goForget() {
+  abandoning.value = true;
+  await toTop();
+}
+async function keep() {
+  abandoning.value = false;
+  await toTop();
+}
+async function abandon() {
+  forget();
+  await keep();
+}
+
+// ── Le « retour » du téléphone ouvre « Arrêter la séance ? » au lieu de quitter ──
+let armed = false;
+let ignorePop = false;
+function arm() {
+  if (!history.state?.rf) history.pushState({ ...history.state, rf: true }, '');
+  armed = true;
+}
+/** Fin de séance : l'entrée ajoutée est consommée, sinon le premier « retour » ne fait rien. */
+function disarm() {
+  if (!armed) return;
+  armed = false;
+  if (history.state?.rf) {
+    ignorePop = true;
+    history.back();
+  }
+}
+function onPop() {
+  if (ignorePop) {
+    ignorePop = false;
+    return;
+  }
+  const r = run.value;
+  if (!r) return;
+  armed = false;
+  if (r.past) return void leavePast();
+  arm();
+  if (current.value) void goStop();
+}
+watch(
+  () => !!run.value,
+  (on) => (on ? arm() : disarm()),
+);
+window.addEventListener('popstate', onPop);
+onUnmounted(() => window.removeEventListener('popstate', onPop));
 
 // Un nouvel exercice repart volets fermés : on ne lit pas le « pourquoi » du précédent.
 watch(
@@ -879,6 +1066,7 @@ watch(
   () => {
     moveWhy.value = false;
     moveOther.value = false;
+    softOpen.value = false;
   },
 );
 watch([() => current.value?.move.key, set], () => {
@@ -888,13 +1076,15 @@ watch(run, () => {
   doneOpen.value = false;
 });
 
-onMounted(async () => {
+async function load(force = false) {
   try {
-    await logsStore.fetchAll();
+    await logsStore.fetchAll(force);
+    loadError.value = false;
   } catch {
-    $q.notify({ type: 'negative', message: 'Impossible de relire vos séances.' });
+    loadError.value = true;
   }
-});
+}
+onMounted(() => load());
 
 async function savePreference(enabled: boolean, where: Place) {
   const userId = auth.user?.id;
@@ -904,7 +1094,11 @@ async function savePreference(enabled: boolean, where: Place) {
     await profileStore.setStayStrong(userId, { on: enabled, place: where });
     return true;
   } catch {
-    $q.notify({ type: 'negative', message: 'Le réglage n’a pas été enregistré.' });
+    $q.notify({
+      type: 'negative',
+      position: 'top',
+      message: 'Pas enregistré. Vérifiez la connexion, puis réessayez.',
+    });
     return false;
   } finally {
     saving.value = false;
@@ -940,6 +1134,40 @@ const { clock, runTimer, stopTimer } = useCountdown();
 const holding = computed(
   () => phase.value === 'work' && current.value?.move.unit === 'sec' && !!clock.value,
 );
+/** La douleur notée à l'instant, quand on revient sur l'exercice. */
+const noted = computed(() =>
+  run.value?.results.some((r) => r.pain && r.move.key === current.value?.move.key),
+);
+function unnote() {
+  const r = run.value;
+  if (r) r.results = r.results.filter((x) => x.move.key !== current.value?.move.key);
+}
+/** « C'était une erreur » : la note d'une séance passée est effacée. */
+async function forgetHurt() {
+  const userId = auth.user?.id;
+  const found = current.value && forgetPain(logs.value, current.value.move.key);
+  if (!userId || !found) return;
+  saving.value = true;
+  try {
+    if (found.empty) await logsStore.remove(found.log.id);
+    else await logsStore.update(userId, found.log);
+  } catch {
+    $q.notify({
+      type: 'negative',
+      position: 'top',
+      message: 'Pas effacé. Vérifiez la connexion, puis réessayez.',
+    });
+  } finally {
+    saving.value = false;
+  }
+}
+/** Un volet ouvert se voit : on remonte son bouton en haut de l'écran. */
+async function reveal(e: Event) {
+  const el = e.currentTarget as HTMLElement;
+  await nextTick();
+  if (el.getAttribute('aria-expanded') === 'true')
+    el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+}
 /** Le premier mouvement de la prochaine séance, dessiné sur l'accueil. */
 const firstMove = computed(() => {
   const m = STAY_STRONG_SESSIONS[next.value].moves[0]!;
@@ -947,7 +1175,7 @@ const firstMove = computed(() => {
 });
 function startHold() {
   // D'abord le minuteur : le son n'est permis que pendant le toucher.
-  runTimer(holdPlan(!!current.value?.side));
+  runTimer(holdPlan(!!current.value?.side, current.value?.hands));
   void toTop();
 }
 async function leaveTimer() {
@@ -957,7 +1185,7 @@ async function leaveTimer() {
 
 /** Quand l'écran a changé pour la dernière fois. */
 let shownAt = 0;
-const TAP_GRACE_MS = 500;
+const TAP_GRACE_MS = 1000;
 function guard(e: Event) {
   if (performance.now() - shownAt < TAP_GRACE_MS) e.stopPropagation();
 }
@@ -1013,16 +1241,20 @@ async function setDone() {
   await show('rest');
   runTimer([{ label: 'Repos', sec: 60 }]);
 }
-async function answer(feel: Feel | null) {
+/** `forget` : « Passer sans le noter » ne garde aucune douleur de cet exercice. */
+async function answer(feel: Feel | null, forget = false) {
   const r = run.value;
   const c = current.value;
   if (!r || !c) return;
   shownAt = performance.now();
+  const pain = !forget && !!noted.value;
+  if (feel || forget) r.results = r.results.filter((x) => x.move.key !== c.move.key);
   if (feel)
     r.results.push({
       move: c.move,
       step: c.step,
       feel,
+      ...(pain ? { pain: true } : {}),
       ...(stopping ? { sets: set.value - 1 } : {}),
     });
   r.index = stopping ? r.moves.length : r.index + 1;
@@ -1034,7 +1266,11 @@ async function back() {
   const r = run.value;
   if (!r || !r.index) return;
   r.index--;
-  r.results = r.results.filter((x) => x.move.key !== r.moves[r.index]!.key);
+  // Refaire un exercice oublie son ressenti, jamais une douleur.
+  const key = r.moves[r.index]!.key;
+  r.results = r.results.flatMap((x) =>
+    x.move.key !== key ? [x] : x.pain ? [{ move: x.move, step: x.step, pain: true }] : [],
+  );
   set.value = 1;
   await show('work');
 }
@@ -1061,7 +1297,8 @@ async function saveRun() {
   saving.value = true;
   error.value = '';
   try {
-    const log = buildLog(r.session, r.results, logs.value, r.start, new Date(), place.value, r.id);
+    const end = r.past ? (r.last ?? r.start) : new Date();
+    const log = buildLog(r.session, r.results, logs.value, r.start, end, place.value, r.id);
     try {
       await logsStore.insert(userId, log);
     } catch (e) {
@@ -1364,6 +1601,45 @@ async function saveRun() {
   margin: 0 8px 0 0;
   color: var(--d3);
 }
+.rf-tags {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px;
+}
+.rf-tag {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 2px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  b {
+    color: var(--accent);
+    font-size: 23px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.rf-note-box {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 12px;
+  .rf-btn2 {
+    min-height: 56px;
+  }
+}
+.rf-alert {
+  border: 2px solid var(--d4);
+}
+.rf-fold,
+.rf-tile {
+  scroll-margin-top: 60px;
+}
 /* L'icône flotte : le texte prend toute la largeur dessous, et le bouton reste à l'écran. */
 .rf-joint {
   flex-direction: column;
@@ -1377,6 +1653,10 @@ async function saveRun() {
   }
   .rf-btn2 {
     min-height: 56px;
+  }
+  /* « Passer celui-ci » sur une ligne à 344 px. */
+  .rf-pair.rf-even {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
   }
 }
 .rf-step {
@@ -1516,6 +1796,11 @@ async function saveRun() {
     gap: 4px;
     padding: 6px;
     font-size: 18px;
+    min-height: 56px;
+  }
+  &.rf-even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 }
 .rf-feel {

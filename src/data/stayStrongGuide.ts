@@ -22,6 +22,8 @@ export interface MoveGuide extends Gesture {
   goal: string;
   /** Si c'est trop difficile aujourd'hui. */
   easier: string;
+  /** Mouvement qui sollicite la hanche ou le genou : la version douce, dite dans l'alerte. */
+  soft?: Record<Place, string>;
   /** Un geste différent pour une étape (0 à 2), pour les deux lieux ou un seul. */
   variants?: Partial<Record<`${Place}-${number}`, Gesture>>;
   /** Ce que le titre de l'étape ajoute au geste : comment tenir la charge, le rythme. */
@@ -106,6 +108,12 @@ const headTurn: Gesture = {
 
 export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
   squat: {
+    soft: {
+      maison:
+        'Asseyez-vous puis relevez-vous d’un siège haut et stable, en vous aidant des mains. Ne descendez pas plus bas.',
+      jardin:
+        'Asseyez-vous puis relevez-vous d’un siège haut et stable, en vous aidant des mains. Ne descendez pas plus bas.',
+    },
     gain: 'Des cuisses plus fortes',
     muscles: 'vos cuisses et vos fesses',
     goal: 'Cuisses et fesses sont vos plus gros muscles. Les renforcer entretient la masse musculaire, soutient les genoux et aide le corps à bien utiliser le sucre. Au fil des mois, marcher et monter demandent moins d’effort.',
@@ -146,6 +154,12 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   stepup: {
+    soft: {
+      maison:
+        'Assis sur une chaise stable, tendez doucement une jambe devant vous, tenez 2 secondes, reposez. Puis l’autre.',
+      jardin:
+        'Assis sur un banc, tendez doucement une jambe devant vous, tenez 2 secondes, reposez. Puis l’autre.',
+    },
     gain: 'Des jambes solides',
     muscles: 'vos cuisses et vos fesses, une jambe à la fois',
     goal: 'Travailler une jambe à la fois rééquilibre les deux côtés. Vous gagnez en puissance et en stabilité, au profit de vos longues marches.',
@@ -223,6 +237,12 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   row: {
+    soft: {
+      maison:
+        'Assis sur une chaise stable, dos droit, sans charge ou avec une petite bouteille : ramenez les coudes vers l’arrière.',
+      jardin:
+        'Assis sur un banc, dos droit, sans charge ou avec une petite bouteille : ramenez les coudes vers l’arrière.',
+    },
     gain: 'Un dos plus fort',
     muscles: 'votre dos et le devant de vos bras',
     goal: 'Tirer renforce les muscles qui vous tiennent droit et équilibre le travail de la poitrine. Avec le temps, la posture y gagne.',
@@ -255,6 +275,12 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   hinge: {
+    soft: {
+      maison:
+        'Debout, une main sur un appui, sans charge : penchez le buste de quelques centimètres seulement, puis redressez-vous.',
+      jardin:
+        'Debout, une main sur un appui, sans charge : penchez le buste de quelques centimètres seulement, puis redressez-vous.',
+    },
     gain: 'Un dos bien soutenu',
     muscles: 'l’arrière de vos cuisses, vos fesses et le bas du dos',
     goal: 'Ce geste renforce tout l’arrière du corps. À la longue, des hanches et un dos plus forts encaissent mieux les efforts, du jardinage au bricolage.',
@@ -306,6 +332,12 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   carry: {
+    soft: {
+      maison:
+        'Assis sur une chaise, une bouteille dans chaque main, bras le long du corps : serrez fort et tenez-vous droit.',
+      jardin:
+        'Assis sur un banc, une bouteille dans chaque main, bras le long du corps : serrez fort et tenez-vous droit.',
+    },
     gain: 'Poigne et gainage',
     muscles: 'vos mains, vos épaules, votre ventre et vos jambes',
     goal: 'Porter en marchant fait travailler tout le corps à la fois : mains, ventre, dos et jambes. Vous gagnez en endurance de force.',
@@ -319,8 +351,10 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     easier: 'Portez moins lourd et restez près d’un plan de travail ou d’un mur.',
     notes: {
       'maison-1': 'Vous pouvez commencer avec des bidons à moitié pleins.',
-      'maison-2': 'Un seul côté chargé : restez bien droit, puis changez de main à mi-temps.',
-      'jardin-2': 'Un seul côté chargé : restez bien droit, puis changez de main à mi-temps.',
+      'maison-2':
+        'Un seul côté chargé : restez bien droit, et changez de main quand le minuteur le dit.',
+      'jardin-2':
+        'Un seul côté chargé : restez bien droit, et changez de main quand le minuteur le dit.',
     },
     others: {
       maison: [
@@ -339,6 +373,11 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   bridge: {
+    soft: {
+      maison:
+        'Sans aller au sol : assis sur une chaise stable, serrez les fesses 3 secondes, puis relâchez.',
+      jardin: 'Sans aller au sol : assis sur un banc, serrez les fesses 3 secondes, puis relâchez.',
+    },
     gain: 'Des fessiers forts',
     muscles: 'vos fesses et l’arrière de vos cuisses',
     goal: 'Des fesses solides stabilisent le bassin et soulagent le bas du dos. Elles sont aussi un moteur de la marche en côte.',
@@ -372,6 +411,10 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   calf: {
+    soft: {
+      maison: 'Assis, pieds à plat : levez seulement les talons, les pointes restent au sol.',
+      jardin: 'Assis, pieds à plat : levez seulement les talons, les pointes restent au sol.',
+    },
     gain: 'Des chevilles toniques',
     muscles: 'vos mollets et vos chevilles',
     goal: 'Les mollets propulsent chaque pas et stabilisent les chevilles. Les entretenir garde une foulée dynamique sur tous les terrains.',
@@ -409,6 +452,10 @@ export const STAY_STRONG_GUIDE: Record<string, MoveGuide> = {
     },
   },
   balance: {
+    soft: {
+      maison: 'Les deux pieds au sol, une main sur l’appui : rapprochez les pieds et tenez.',
+      jardin: 'Les deux pieds au sol, une main sur l’appui : rapprochez les pieds et tenez.',
+    },
     gain: 'Un meilleur équilibre',
     muscles: 'vos chevilles, vos hanches et votre sens de l’équilibre',
     goal: 'L’équilibre progresse avec la pratique, à tout âge. Des appuis plus sûrs sur les chemins, et moins de risques de chute.',
@@ -479,6 +526,9 @@ const SUPPORTS: Record<string, Record<Place, string>> = {
 export function supportFor(key: string, place: Place, step: number): string | null {
   // On ne pose la charge en hauteur qu'à la première étape : ensuite elle part du sol.
   if (key === 'hinge' && step > 0) return null;
+  // Le grand pas en arrière se fait au sol : il lui faut un appui, pas une marche.
+  if (key === 'stepup' && step === 2)
+    return 'Un appui fixe à côté de vous : meuble, mur ou rambarde.';
   return SUPPORTS[key]?.[place] ?? null;
 }
 

@@ -131,6 +131,14 @@ function migrateEquipment(items: readonly string[]): EquipmentItem[] {
   return [...out];
 }
 
+/** Année de naissance saisie : vide accepté (facultative), sinon entre 1900 et il y a 10 ans.
+ *  Rend le message à afficher, ou null. */
+export function birthYearError(value: unknown, year: number): string | null {
+  if (value === undefined || value === null || value === '') return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1900 && n <= year - 10 ? null : 'Vérifiez l’année';
+}
+
 // Construit l'objet Profile (contrat v1.0) depuis le formulaire.
 /** `base` = le profil en place : les réglages que le formulaire ne connaît pas (programme
  *  « Rester fort », suivi, VMA, côtes, matériel de tennis) sont gardés. Sans lui, chaque

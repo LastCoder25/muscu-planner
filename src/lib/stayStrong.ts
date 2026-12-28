@@ -125,7 +125,7 @@ export function upOffers(
  *  quand le mouvement ne le demande pas ; la marche talon contre pointe, jamais. */
 export function bothSides(move: Move, label: string): boolean {
   if (/talon contre pointe/.test(label)) return false;
-  return !!move.side || /une jambe|un seul pied/.test(label);
+  return !!move.side || /une jambe|un seul (pied|seau|bidon)/.test(label);
 }
 
 /** Une séance par jour de repos : faite aujourd'hui ou hier, mieux vaut attendre. */
@@ -161,10 +161,11 @@ export interface TimerPart {
 }
 
 /** Le minuteur d'une tenue : le temps de se placer, puis 30 secondes (et l'autre côté). */
-export function holdPlan(sides: boolean): TimerPart[] {
+export function holdPlan(sides: boolean, hands = false): TimerPart[] {
   const hold = { label: 'C’est parti', sec: 30 };
   const ready = { label: 'Posez le téléphone et placez-vous', sec: 10 };
-  return sides ? [ready, hold, { label: 'Changez de côté', sec: 10 }, hold] : [ready, hold];
+  const change = { label: hands ? 'Changez de main' : 'Changez de côté', sec: 10 };
+  return sides ? [ready, hold, change, hold] : [ready, hold];
 }
 
 /** Où en est le minuteur après `elapsed` secondes ; null quand il est fini. */
@@ -180,14 +181,49 @@ export function timerAt(
   return null;
 }
 
-/** 2 séries tant qu'on n'a pas fait 2 séances, puis 3 ; jamais de série en plus sur un
- *  mouvement qui était trop dur ou douloureux la dernière fois. */
+/** 2 séries tant que CE mouvement n'a pas été fait 2 fois, puis 3 ; jamais de série en plus
+ *  quand il était trop dur ou douloureux la dernière fois. */
 export function dose(move: Move, logs: readonly SessionLog[]): { sets: number; reps: string } {
   const last = lastMove(logs, move.key);
   const gentle = !!last && (!!last.pain || last.feel === 'dur');
-  const sets = doneLogs(logs).length < 2 || gentle ? 2 : 3;
+  const times = programLogs(logs).filter((l) => l.program!.moves[move.key]?.feel).length;
+  const sets = times < 2 || gentle ? 2 : 3;
   const reps = move.unit === 'sec' ? '30 secondes' : '8 à 12';
   return { sets, reps };
+}
+
+/** Le titre de la semaine. Le dimanche, plus question d'« encore 1 séance » : il faudrait
+ *  attendre demain, qui est une autre semaine. */
+export function weekHeading(done: number, now: Date): string {
+  const n = WEEK_GOAL - done;
+  if (n <= 0) return 'Bravo, semaine réussie';
+  if (!done) return `Cette semaine : ${n} séances à faire`;
+  return now.getDay() === 0
+    ? `${done} séance sur ${WEEK_GOAL} cette semaine`
+    : `Encore ${n} séance cette semaine`;
+}
+
+/** « C'était une erreur » : la dernière note de douleur de ce mouvement, effacée. Rend le bilan
+ *  corrigé, `empty` s'il ne garde plus rien (ni série ni douleur), ou null sans note. */
+export function forgetPain(
+  logs: readonly SessionLog[],
+  key: string,
+): { log: SessionLog; empty: boolean } | null {
+  const last = programLogs(logs)
+    .filter((l) => l.program!.moves[key])
+    .at(-1);
+  const note = last?.program!.moves[key];
+  if (!last || !note?.pain) return null;
+  const kept = { ...note };
+  delete kept.pain;
+  const moves: NonNullable<SessionLog['program']>['moves'] = {
+    ...last.program!.moves,
+    [key]: kept,
+  };
+  return {
+    log: { ...last, program: { ...last.program!, moves } },
+    empty: !last.exercises.length && !Object.values(moves).some((m) => m.pain),
+  };
 }
 
 export const tipOfDay = (d: Date): string =>

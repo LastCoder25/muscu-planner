@@ -27,7 +27,10 @@
             type="number"
             label="Année de naissance"
             filled
-            class="col-6"
+            class="col-12"
+            hint="Sert à proposer la version simple après 60 ans"
+            :error="!!yearError"
+            :error-message="yearError ?? ''"
           />
           <q-input
             v-model.number="form.height_cm"
@@ -62,8 +65,8 @@
         <div v-if="offerStayStrong" class="stay-offer q-mt-lg">
           <b>Plus simple : « Rester fort »</b>
           <p>
-            Deux séances courtes par semaine, à la maison ou au jardin, pour garder son muscle. Gros
-            boutons, pas de jeu. En cas de problème de santé, demande d’abord à ton médecin.
+            Deux séances courtes par semaine, à la maison ou au jardin, pour garder votre muscle.
+            Gros boutons, pas de jeu. En cas de problème de santé, demandez d’abord à votre médecin.
           </p>
           <q-btn
             no-caps
@@ -438,7 +441,12 @@ import { deriveLevelConfig } from '@/lib/levelConfig';
 import { buildProgram, type ExerciseDef } from '@/lib/programBuilder';
 import { splitsFor, defaultSplit, type SplitOption } from '@/data/splits';
 import { validateImportedSession } from '@/lib/coach';
-import { type ProfileForm, emptyProfileForm, formToProfile } from '@/lib/profileForm';
+import {
+  type ProfileForm,
+  emptyProfileForm,
+  formToProfile,
+  birthYearError,
+} from '@/lib/profileForm';
 import { shouldOffer } from '@/lib/stayStrong';
 import {
   SEXES,
@@ -564,7 +572,7 @@ function tryImport() {
 
 // ── Validation par étape ────────────────────────────────
 const canProceed = computed(() => {
-  if (step.value === 0) return form.name.trim().length > 0;
+  if (step.value === 0) return form.name.trim().length > 0 && !yearError.value;
   if (step.value === 3) return form.sessions_per_week >= 2 && form.sessions_per_week <= 6;
   if (step.value === 4) return form.available_equipment.length > 0;
   return true;
@@ -586,10 +594,13 @@ function toggleArr<T>(arr: T[], v: T) {
 }
 
 /** 60 ans et plus : on PROPOSE le programme simple, sans les étapes techniques qui suivent. */
-const offerStayStrong = computed(() => shouldOffer(form.birth_year, new Date().getFullYear()));
+const yearError = computed(() => birthYearError(form.birth_year, new Date().getFullYear()));
+const offerStayStrong = computed(
+  () => !yearError.value && shouldOffer(form.birth_year, new Date().getFullYear()),
+);
 async function startStayStrong() {
   const userId = auth.user?.id;
-  if (!userId || !form.name.trim()) return;
+  if (!userId || !form.name.trim() || yearError.value) return;
   saving.value = true;
   try {
     const profile = formToProfile(form);

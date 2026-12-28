@@ -577,7 +577,7 @@ async function save() {
         log = mobilityLog(fresh ? [fresh, ...others] : others, r.challenge, r, end);
         exists = !!fresh;
       }
-      if (exists) await logsStore.update(log);
+      if (exists) await logsStore.update(userId, log);
       else await logsStore.insert(userId, log);
     } catch (e) {
       // Relire les bilans : le prochain essai verra ce qui est vraiment enregistré.

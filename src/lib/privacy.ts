@@ -139,7 +139,7 @@ export function retentionLines(): string[] {
     `Journaux techniques : effacés après ${RETENTION.jobLogDays} jours.`,
     `Rapports de l’Aventure (boîte 📬) : effacés après ${RETENTION.reportDays * 24} h, notes de récolte comprises — jamais tant qu’un butin reste à prendre.`,
     'Préférences d’affichage (thème, filtres) : stockées dans ton navigateur seulement.',
-    '« Rester fort » : une séance interrompue (avec l’éventuelle douleur signalée) est gardée sur ton appareil seulement, le temps de la reprendre le jour même ; effacée ensuite, à la déconnexion et à la suppression du compte.',
+    '« Rester fort » : une séance interrompue (avec l’éventuelle douleur signalée) est gardée sur ton appareil seulement : tu peux la reprendre le jour même, ou enregistrer ce que tu avais fait jusqu’au lendemain soir ; effacée ensuite, à la déconnexion et à la suppression du compte.',
   ];
 }
 

@@ -1,6 +1,7 @@
-// « Rester fort » : une séance interrompue (autre écran, retour, page rechargée) se reprend.
-// Gardée sur le téléphone seulement, par utilisateur, le jour même, effacée à l'enregistrement,
-// à l'abandon et à la déconnexion.
+// « Rester fort » : une séance interrompue (autre écran, retour, page rechargée) se reprend le
+// jour même ; le lendemain, on peut seulement enregistrer ce qui avait été fait. Gardée sur le
+// téléphone seulement, par utilisateur, effacée à l'enregistrement, à l'abandon, à la
+// déconnexion, et passé le lendemain.
 import { STAY_STRONG_SESSIONS, type SessionKey } from '@/data/stayStrong';
 import type { MoveResult } from './stayStrong';
 
@@ -19,25 +20,35 @@ export interface SavedRun {
   results: MoveResult[];
   start: Date;
   id: string;
+  /** Dernier geste : c'est l'heure de fin d'une séance enregistrée le lendemain. */
+  last?: Date;
 }
 
 export function packRun(run: SavedRun): string {
   return JSON.stringify({
     ...run,
     start: run.start.toISOString(),
+    last: run.last?.toISOString(),
     results: run.results.map((r) => ({ ...r, move: r.move.key })),
   });
 }
 
-/** La séance à reprendre, ou null : illisible, d'un autre jour, ou rien n'y était commencé. */
+/** Commencée un jour précédent : elle ne se reprend plus, elle s'enregistre. */
+export const isPastRun = (run: SavedRun, now: Date): boolean =>
+  run.start.toDateString() !== now.toDateString();
+
+/** La séance interrompue, ou null : illisible, plus ancienne que la veille, ou sans rien à
+ *  reprendre (ni à enregistrer, pour celle de la veille). */
 export function unpackRun(raw: string | null, now: Date): SavedRun | null {
   if (!raw) return null;
   try {
     const o = JSON.parse(raw);
     const moves = STAY_STRONG_SESSIONS[o.session as SessionKey]?.moves;
     const start = new Date(o.start);
-    if (!moves || start.toDateString() !== now.toDateString() || typeof o.id !== 'string')
-      return null;
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const past = start.toDateString() === yesterday.toDateString();
+    if (!moves || (!past && start.toDateString() !== now.toDateString())) return null;
+    if (typeof o.id !== 'string') return null;
     const index = Number(o.index);
     const set = Number(o.set);
     if (!Number.isInteger(index) || index < 0 || index > moves.length) return null;
@@ -48,8 +59,19 @@ export function unpackRun(raw: string | null, now: Date): SavedRun | null {
       if (!move || ![0, 1, 2].includes(r.step)) return null;
       results.push({ ...r, move });
     }
-    if (!index && set === 1 && !results.length) return null;
-    return { session: o.session, index, set, results, start, id: o.id };
+    // Rien de commencé, tout passé, ou (la veille) rien de fait : rien à proposer.
+    const nothing = !results.length && set === 1;
+    if (nothing && (past || !index || index === moves.length)) return null;
+    const last = o.last ? new Date(o.last) : null;
+    return {
+      session: o.session,
+      index,
+      set,
+      results,
+      start,
+      id: o.id,
+      ...(last && !Number.isNaN(last.getTime()) ? { last } : {}),
+    };
   } catch {
     return null;
   }

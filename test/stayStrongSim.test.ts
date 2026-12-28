@@ -131,7 +131,8 @@ describe('Rester fort : 100 années simulées', () => {
       for (const res of results) {
         const last = lastMove(logs, res.move.key);
         const gentle = !!last && (!!last.pain || last.feel === 'dur');
-        expect(dose(res.move, logs).sets).toBe(done.length < 2 || gentle ? 2 : 3);
+        const times = logs.filter((l) => l.program!.moves[res.move.key]?.feel).length;
+        expect(dose(res.move, logs).sets).toBe(times < 2 || gentle ? 2 : 3);
       }
       expect(log.exercises).toHaveLength(results.filter((r) => r.feel).length);
     });
