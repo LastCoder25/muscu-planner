@@ -65,7 +65,7 @@
       <ComboOffDays :combo="c" />
 
       <!-- 💡 Ma journée (défi « par groupe ») : la part du jour, répartie sur des exos précis. -->
-      <ComboDayPlan v-if="isGroupMode && c.status === 'active'" :combo="c" @add="(l: ComboLeg) => openSet(l, 1)" />
+      <ComboDayPlan v-if="isGroupMode && c.status === 'active'" :combo="c" @add="addFromPlan" />
 
       <!-- 🧩 Défi « par groupe » : un bloc par groupe (jauge + exos au menu, sans cible par exo). -->
       <ComboGroupBlock
@@ -260,6 +260,7 @@
       :combo-id="id"
       :leg="holdEditLeg"
       :index="holdEditIndex"
+      @add="(sec: number, lest: number) => holdEditLeg && doAddSeconds(holdEditLeg, sec, lest)"
     />
     <ComboSwapSheet
       v-model="swapOpen"
@@ -659,7 +660,14 @@ function fmtDurShort(sec: number): string {
 }
 // Mode DURÉE (gainage) : ajoute directement une « série » de N secondes (stockées dans
 // le champ reps ; pas de poids) → pas de dialogue reps+poids inadapté au gainage.
-function doAddSeconds(leg: ComboLeg, sec: number) {
+/** « Ma journée » : une tenue se saisit en secondes (et lest), le reste en répétitions. */
+function addFromPlan(leg: ComboLeg) {
+  if (!legIsHold(leg)) return openSet(leg, 1);
+  holdEditLeg.value = leg;
+  holdEditIndex.value = null;
+  holdEditOpen.value = true;
+}
+function doAddSeconds(leg: ComboLeg, sec: number, lest = legHoldLest(leg)) {
   if (!auth.user?.id || !c.value) return;
   const before = comboCompleteInTime(c.value);
   combo.addSet(
@@ -671,7 +679,7 @@ function doAddSeconds(leg: ComboLeg, sec: number) {
     false,
     null,
     undefined,
-    legHoldLest(leg),
+    lest,
   );
   if (!before && comboCompleteInTime(c.value)) celebrateObjective(c.value);
 }

@@ -81,8 +81,8 @@ const plan = computed(() => comboDayPlan(props.combo, logicalToday(), demanding.
 
 function pick(leg: ComboLeg) {
   open.value = false;
-  // Une tenue au chrono se lance depuis son groupe ; les autres ouvrent la saisie d'une série.
-  if (!legIsHold(leg)) emit('add', leg);
+  // La page ouvre la saisie qui convient : répétitions, ou secondes pour une tenue.
+  emit('add', leg);
 }
 </script>
 

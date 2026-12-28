@@ -3,10 +3,12 @@
        la retirer. Les tenues n'ont pas de cases à toucher comme les séries : on y entre par la
        puce de la série (fiche du 360) ou par sa ligne d'historique. -->
   <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
-    <q-card v-if="leg && set" class="hse-card">
+    <q-card v-if="leg && (set || adding)" class="hse-card">
       <header class="hse-head">
         <div class="hse-title font-display">{{ leg.exercise_name }}</div>
-        <div class="hse-desc">Série {{ (index ?? 0) + 1 }} · corriger</div>
+        <div class="hse-desc">
+          {{ adding ? 'Une série · durée tenue' : `Série ${(index ?? 0) + 1} · corriger` }}
+        </div>
       </header>
 
       <section class="hse-block" aria-label="Durée">
@@ -81,7 +83,13 @@
       </section>
 
       <div class="hse-actions">
-        <button type="button" class="hse-remove" data-test="hold-edit-remove" @click="remove">
+        <button
+          v-if="!adding"
+          type="button"
+          class="hse-remove"
+          data-test="hold-edit-remove"
+          @click="remove"
+        >
           🗑 Retirer
         </button>
         <button type="button" class="hse-save" data-test="hold-edit-save" @click="save">
@@ -99,6 +107,7 @@ import {
   HOLD_LEST_MAX,
   HOLD_LEST_STEP,
   HOLD_SEC_STEP,
+  legHoldLest,
   legHoldLoadable,
   legSets,
   type ComboLeg,
@@ -109,16 +118,17 @@ const props = defineProps<{
   modelValue: boolean;
   comboId: string;
   leg: ComboLeg | null;
-  /** Rang de la série dans `legSets(leg)`. */
+  /** Rang de la série dans `legSets(leg)` ; null : une série de plus. */
   index: number | null;
 }>();
-const emit = defineEmits<{ 'update:modelValue': [boolean] }>();
+const emit = defineEmits<{ 'update:modelValue': [boolean]; add: [sec: number, lest: number] }>();
 
 const $q = useQuasar();
 const combo = useComboStore();
 const set = computed(() =>
   props.leg && props.index != null ? legSets(props.leg)[props.index] : undefined,
 );
+const adding = computed(() => props.index === null);
 const lestable = computed(() => !!props.leg && legHoldLoadable(props.leg));
 const sec = ref(30);
 const lest = ref(0);
@@ -126,11 +136,13 @@ const fmt = (w: number) => String(Math.round(w * 10) / 10).replace('.', ',');
 
 // Reseed à chaque ouverture : les valeurs de la série touchée.
 watch(
-  () => [props.modelValue, props.index] as const,
+  () => [props.modelValue, props.index, props.leg] as const,
   ([open]) => {
-    if (!open || !set.value) return;
-    sec.value = Math.max(1, Math.round(set.value.reps || 0));
-    lest.value = set.value.lest ?? 0;
+    if (!open || !props.leg) return;
+    // Ajout : on repart de la dernière tenue de l'exo.
+    const from = set.value ?? (adding.value ? legSets(props.leg).at(-1) : undefined);
+    sec.value = from ? Math.max(1, Math.round(from.reps || 0)) : 30;
+    lest.value = adding.value ? legHoldLest(props.leg) : (from?.lest ?? 0);
   },
   { immediate: true },
 );
@@ -142,11 +154,16 @@ function bumpSec(d: 1 | -1) {
   sec.value = Math.max(1, Math.round((sec.value || 0) + d * HOLD_SEC_STEP));
 }
 function bumpLest(d: 1 | -1) {
-  lest.value = Math.min(HOLD_LEST_MAX, Math.max(0, Math.round((lest.value + d * HOLD_LEST_STEP) * 10) / 10));
+  lest.value = Math.min(
+    HOLD_LEST_MAX,
+    Math.max(0, Math.round((lest.value + d * HOLD_LEST_STEP) * 10) / 10),
+  );
 }
 function save() {
-  if (!props.leg || props.index == null) return;
-  combo.updateHoldSet(props.comboId, props.leg.exercise_id, props.index, sec.value, lest.value);
+  if (!props.leg) return;
+  if (props.index === null) emit('add', Math.max(1, Math.round(sec.value || 0)), lest.value);
+  else
+    combo.updateHoldSet(props.comboId, props.leg.exercise_id, props.index, sec.value, lest.value);
   emit('update:modelValue', false);
 }
 function remove() {
