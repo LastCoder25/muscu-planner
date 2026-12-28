@@ -699,6 +699,22 @@ describe('Rester fort : second contrôle', () => {
     done();
   });
 
+  it('« Comment faire » déjà ouvert se ferme quand on choisit la version douce', async () => {
+    clock();
+    const page = await open();
+    await page.tap('rf-start');
+    await page.tap('rf-done');
+    await page.tap('rf-next-set');
+    await page.tap('rf-how-open');
+    expect(page.q('rf-support')).not.toBeNull();
+    await page.tap('rf-soft');
+    await page.tap('rf-soft-pick');
+    expect(page.q('rf-support')).toBeNull();
+    expect(page.q('rf-figure')).toBeNull();
+    page.close();
+    done();
+  });
+
   it('en version douce, pas de 3ᵉ série', async () => {
     clock();
     const page = await open(true, { logs: [past({ feel: 'bien' }, 14), past({ feel: 'bien' })] });
