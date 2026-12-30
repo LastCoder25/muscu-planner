@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 //
-// 🗂️ Défi 360 « PAR GROUPE » : un groupe bouclé est REPLIÉ par défaut (et grisé), un toucher sur
-// son en-tête le rouvre ; les groupes en cours restent ouverts.
-import { afterEach, describe, expect, it } from 'vitest';
+// 🗂️ Défi 360 « PAR GROUPE » : les groupes sont repliés par défaut, et chacun dit ses séries du jour.
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import ComboGroupBlock from '@/components/ComboGroupBlock.vue';
@@ -56,31 +55,41 @@ async function mountBlock(c: ComboChallenge) {
   await nextTick();
   const body = (slot: string) => host.querySelector(`#cgb-body-${slot}`) as HTMLElement;
   const toggle = (slot: string) => host.querySelector(`[data-test="toggle-${slot}"]`) as HTMLElement;
-  return { body, toggle };
+  const today = (slot: string) =>
+    host.querySelector(`[data-test="today-${slot}"]`)?.textContent?.trim() ?? null;
+  return { body, toggle, today };
 }
 
-describe('🗂️ bloc « par groupe » : groupe bouclé replié', () => {
-  it('un groupe bouclé est replié par défaut, un groupe en cours reste ouvert', async () => {
+describe('🗂️ bloc « par groupe » : replié par défaut', () => {
+  it('tous les groupes sont repliés, bouclés ou non', async () => {
     const m = await mountBlock(combo({ crunch: 3 }));
-    expect(m.toggle('core').getAttribute('aria-expanded')).toBe('false');
-    expect(m.body('core').style.display).toBe('none');
-    expect(m.toggle('biceps').getAttribute('aria-expanded')).toBe('true');
-    expect(m.body('biceps').style.display).not.toBe('none');
+    for (const slot of ['core', 'biceps']) {
+      expect(m.toggle(slot).getAttribute('aria-expanded')).toBe('false');
+      expect(m.body(slot).style.display).toBe('none');
+    }
   });
-  it('un toucher sur l’en-tête rouvre le groupe bouclé, un second le referme', async () => {
-    const m = await mountBlock(combo({ crunch: 3 }));
-    m.toggle('core').click();
-    await nextTick();
-    expect(m.toggle('core').getAttribute('aria-expanded')).toBe('true');
-    expect(m.body('core').style.display).not.toBe('none');
-    m.toggle('core').click();
-    await nextTick();
-    expect(m.body('core').style.display).toBe('none');
-  });
-  it('on peut aussi replier un groupe en cours', async () => {
+  it('un toucher sur l’en-tête ouvre le groupe, un second le referme', async () => {
     const m = await mountBlock(combo({}));
     m.toggle('biceps').click();
     await nextTick();
+    expect(m.toggle('biceps').getAttribute('aria-expanded')).toBe('true');
+    expect(m.body('biceps').style.display).not.toBe('none');
+    m.toggle('biceps').click();
+    await nextTick();
     expect(m.body('biceps').style.display).toBe('none');
+  });
+  it('chaque groupe porte ses séries du jour, ✓ une fois faites', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(`${D}T12:00:00`));
+    try {
+      // 7 séries sur 7 jours : 1 ce soir. Le gainage est fait, les biceps non.
+      const m = await mountBlock(combo({ crunch: 1 }));
+      expect(m.today('core')).toBe('✓ jour');
+      expect(m.today('biceps')).toBeNull();
+      const n = await mountBlock(combo({}));
+      expect(n.today('biceps')).toBe('1 auj.');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

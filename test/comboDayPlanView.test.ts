@@ -74,3 +74,31 @@ describe('ComboDayPlan : le reste d’abord', () => {
     expect(todo()).toEqual([]);
   });
 });
+
+describe('ComboDayPlan : au choix, des exos précis ou des séries par groupe', () => {
+  const q = (host: HTMLElement, id: string) => host.querySelector<HTMLElement>(`[data-test="${id}"]`);
+  afterEach(() => localStorage.clear());
+
+  it('par groupe : replié, avec le nombre du jour ; ouvert, tous les exos du groupe', async () => {
+    const { host } = await show([leg('a'), leg('b'), leg('c'), leg('d'), leg('e'), leg('f')]);
+    q(host, 'dayplan-view-groups')!.click();
+    await nextTick();
+    const head = q(host, 'dayplan-group-push')!;
+    expect(head.getAttribute('aria-expanded')).toBe('false');
+    expect(q(host, 'dayplan-count-push')!.textContent!.trim()).toBe('4');
+    expect(q(host, 'dayplan-f')).toBeNull();
+    head.click();
+    await nextTick();
+    // Au libre choix : même un exo que la liste conseillée ne portait pas.
+    expect(q(host, 'dayplan-f')).not.toBeNull();
+  });
+  it('le format choisi est retenu', async () => {
+    const first = await show([leg('a')]);
+    q(first.host, 'dayplan-view-groups')!.click();
+    await nextTick();
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+    const again = await show([leg('a')]);
+    expect(q(again.host, 'dayplan-group-push')).not.toBeNull();
+  });
+});

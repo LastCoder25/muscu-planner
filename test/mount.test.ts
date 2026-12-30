@@ -6289,6 +6289,8 @@ describe('🧩 Défi 360 par groupe : les écrans se montent', () => {
           undefined,
           '/',
           (h) => (out = h),
+          // Les groupes sont repliés au départ : on les ouvre pour lire leur repère.
+          (host) => host.querySelectorAll<HTMLElement>('.cgb-head').forEach((b) => b.click()),
         ),
       ).toBeNull();
       const host = document.createElement('div');

@@ -15,7 +15,7 @@
       :style="{ '--mc': g.color }"
       :data-test="'group-' + g.key"
     >
-      <!-- Groupe bouclé : replié par défaut (grisé), un toucher le rouvre ; les autres sont ouverts. -->
+      <!-- Tous repliés par défaut (demandé) : un toucher ouvre le groupe. Bouclé : grisé. -->
       <button
         type="button"
         class="cgb-head"
@@ -26,6 +26,14 @@
       >
         <span class="cgb-emo">{{ g.emoji }}</span>
         <span class="cgb-name font-display">{{ g.label }}</span>
+        <!-- Ce que ce groupe doit encore AUJOURD'HUI (même calcul que « Ma journée »). -->
+        <span
+          v-if="today[g.key] !== undefined"
+          class="cgb-today"
+          :class="{ ok: !today[g.key] }"
+          :data-test="'today-' + g.key"
+          >{{ today[g.key] ? today[g.key] + ' auj.' : '✓ jour' }}</span
+        >
         <span class="cgb-count" :data-test="'count-' + g.key"
           >{{ g.done }} / {{ g.target }} séries<template v-if="g.complete"> ✓</template></span
         >
@@ -116,6 +124,8 @@ import {
   type ComboChallenge,
   type ComboLeg,
 } from '@/lib/combo';
+import { comboDayPlan } from '@/lib/comboDayPlan';
+import { logicalToday } from '@/lib/challenges';
 import { comboSlot, comboSlotRank, COMBO_OBJECTIVES } from '@/data/combo';
 import { repRangeLabel } from '@/lib/repScheme';
 import { comboLegColor } from '@/lib/volume';
@@ -147,15 +157,20 @@ function nLabel(l: ComboLeg): string {
   return `${n} série${n > 1 ? 's' : ''}`;
 }
 
-/** Ouverture choisie par le joueur, par groupe. Sans choix : ouvert tant que le groupe n'est pas
- *  bouclé, replié une fois bouclé. */
+/** Ouverture choisie par le joueur, par groupe. Sans choix : replié. */
 const toggled = reactive<Record<string, boolean>>({});
-function isOpen(g: { key: string; complete: boolean }): boolean {
-  return toggled[g.key] ?? !g.complete;
+function isOpen(g: { key: string }): boolean {
+  return toggled[g.key] ?? false;
 }
-function toggle(g: { key: string; complete: boolean }): void {
+function toggle(g: { key: string }): void {
   toggled[g.key] = !isOpen(g);
 }
+
+/** Les séries qu'il reste à chaque groupe aujourd'hui (absent : rien de prévu pour lui). */
+const today = computed<Record<string, number>>(() => {
+  const plan = props.editable ? comboDayPlan(props.combo, logicalToday()) : null;
+  return Object.fromEntries((plan?.groups ?? []).map((g) => [g.slot, g.need - g.done]));
+});
 
 /** Les groupes dans l'ordre des emplacements, ceux qui sont BOUCLÉS en bas (comme les exos finis
  *  du mode exo) ; dans chaque groupe, les exos par ordre alphabétique (`legsByGroup`). */
@@ -195,6 +210,20 @@ const rows = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.cgb-today {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent, #ffd23f);
+  color: var(--accent, #ffd23f);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cgb-today.ok {
+  border-color: var(--d1, #7bc86c);
+  color: var(--d1, #7bc86c);
 }
 .cgb-objective {
   align-self: flex-start;

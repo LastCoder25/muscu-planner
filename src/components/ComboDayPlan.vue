@@ -17,7 +17,67 @@
           <div class="cdp-hsub">{{ summary }}</div>
         </header>
 
-        <div class="cdp-pills" role="list" aria-label="Séries restantes par groupe">
+        <!-- Deux formats au choix (retenu) : des exos précis, ou le nombre de séries par groupe. -->
+        <div class="cdp-views" role="group" aria-label="Format de la liste">
+          <button
+            type="button"
+            :class="{ on: view === 'exos' }"
+            :aria-pressed="view === 'exos'"
+            data-test="dayplan-view-exos"
+            @click="setView('exos')"
+          >
+            Exercices
+          </button>
+          <button
+            type="button"
+            :class="{ on: view === 'groups' }"
+            :aria-pressed="view === 'groups'"
+            data-test="dayplan-view-groups"
+            @click="setView('groups')"
+          >
+            Par groupe
+          </button>
+        </div>
+
+        <ul v-if="view === 'groups'" class="cdp-list">
+          <li v-for="g in plan.groups" :key="g.slot">
+            <button
+              type="button"
+              class="cdp-row cdp-group"
+              :aria-expanded="!!opened[g.slot]"
+              :data-test="'dayplan-group-' + g.slot"
+              @click="opened[g.slot] = !opened[g.slot]"
+            >
+              <span aria-hidden="true">{{ g.emoji }}</span>
+              <span class="cdp-name">{{ g.label }}</span>
+              <span
+                class="cdp-n font-display"
+                :class="{ ok: g.done >= g.need }"
+                :data-test="'dayplan-count-' + g.slot"
+                >{{ g.done >= g.need ? '✓' : g.need - g.done }}</span
+              >
+              <span aria-hidden="true">{{ opened[g.slot] ? '▾' : '▸' }}</span>
+            </button>
+            <ul v-if="opened[g.slot]" class="cdp-list cdp-sublist">
+              <li v-for="leg in legsOf(g.slot)" :key="leg.exercise_id">
+                <button
+                  type="button"
+                  class="cdp-row"
+                  :data-test="'dayplan-' + leg.exercise_id"
+                  @click="pick(leg)"
+                >
+                  <span class="cdp-name">
+                    {{ leg.exercise_name }}
+                    <span v-if="legIsHold(leg)" class="cdp-flag" title="Se fait au chrono">⏱</span>
+                  </span>
+                  <span class="cdp-plus" aria-hidden="true">＋</span>
+                </button>
+              </li>
+            </ul>
+          </li>
+        </ul>
+
+        <div v-if="view === 'exos'" class="cdp-pills" role="list" aria-label="Séries restantes par groupe">
           <span
             v-for="g in plan.groups"
             :key="g.slot"
@@ -29,7 +89,7 @@
           </span>
         </div>
 
-        <ul class="cdp-list cdp-todo">
+        <ul v-if="view === 'exos'" class="cdp-list cdp-todo">
           <li v-for="it in todo" :key="it.leg.exercise_id">
             <button
               type="button"
@@ -49,7 +109,7 @@
           </li>
         </ul>
 
-        <template v-if="finished.length">
+        <template v-if="view === 'exos' && finished.length">
           <button
             type="button"
             class="cdp-fold"
@@ -76,8 +136,11 @@
         </template>
 
         <p class="cdp-note">
-          Un conseil, rien n'est enregistré : touche un exo pour saisir sa série. Les exos exigeants
-          passent en premier, tant que tu es frais.
+          Un conseil, rien n'est enregistré : touche un exo pour saisir sa série.<template
+            v-if="view === 'exos'"
+          >
+            Les exos exigeants passent en premier, tant que tu es frais.</template
+          >
         </p>
         <q-btn flat no-caps class="cdp-close" label="Fermer" @click="open = false" />
       </q-card>
@@ -86,9 +149,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { comboDayPlan } from '@/lib/comboDayPlan';
-import { legIsHold, type ComboChallenge, type ComboLeg } from '@/lib/combo';
+import {
+  comboLegBlocked,
+  legIsHold,
+  legsByGroup,
+  type ComboChallenge,
+  type ComboLeg,
+} from '@/lib/combo';
 import { useDemanding } from '@/composables/useDemanding';
 import { logicalToday } from '@/lib/challenges';
 
@@ -100,6 +169,27 @@ const open = ref(false);
 const plan = computed(() => comboDayPlan(props.combo, logicalToday(), demanding.ids.value));
 
 const showDone = ref(false);
+const VIEW_KEY = 'muscu:dayplan:view';
+const view = ref<'exos' | 'groups'>(readView());
+function readView(): 'exos' | 'groups' {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'groups' ? 'groups' : 'exos';
+  } catch {
+    return 'exos';
+  }
+}
+function setView(v: 'exos' | 'groups') {
+  view.value = v;
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    /* stockage indisponible : le format n'est retenu que pour cette visite */
+  }
+}
+/** Groupes ouverts dans la vue « par groupe » (tous repliés au départ). */
+const opened = reactive<Record<string, boolean>>({});
+const legsOf = (slot: string): ComboLeg[] =>
+  legsByGroup(props.combo.legs.filter((l) => l.slot === slot && !comboLegBlocked(props.combo, l)));
 const todo = computed(() => plan.value?.items.filter((i) => i.done < i.sets) ?? []);
 const finished = computed(() => plan.value?.items.filter((i) => i.done >= i.sets) ?? []);
 // Le reste d'abord : c'est la question qu'on se pose en rouvrant la liste.
@@ -175,6 +265,39 @@ function pick(leg: ComboLeg) {
   font-size: 13px;
   color: var(--dim);
   margin-bottom: 10px;
+}
+.cdp-views {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.cdp-views button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--dim);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cdp-views button.on {
+  background: var(--accent, #ffd23f);
+  color: #15120e;
+}
+.cdp-sublist {
+  margin: 6px 0 4px 14px;
+}
+.cdp-n.ok {
+  color: var(--d1, #7bc86c);
+}
+.cdp-plus {
+  flex: none;
+  color: var(--dim);
 }
 .cdp-pills {
   display: flex;
