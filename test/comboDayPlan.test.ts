@@ -216,3 +216,64 @@ describe('les séries en plus réduisent le total du jour (v1.421.0)', () => {
     expect(comboDayPlan(c, D2)!.total).toBe(4);
   });
 });
+
+// Signalé : « 15 séries à faire, 2 hors liste : la liste doit m'en reproposer 13 ».
+describe('ce qu’il reste à faire', () => {
+  const groups = [
+    { slot: 'push', target: 35 },
+    { slot: 'pull', target: 35 },
+    { slot: 'squat', target: 35 },
+    { slot: 'core', target: 7 },
+  ];
+  const make = (done: Record<string, string[]> = {}) =>
+    combo(
+      groups,
+      [
+        ...['push', 'pull', 'squat'].flatMap((s) =>
+          [1, 2, 3, 4, 5, 6].map((n) => leg(`${s}${n}`, s, done[`${s}${n}`])),
+        ),
+        // Gainage en avance : sa part de la semaine est déjà faite, il n'a rien au programme du jour.
+        leg('core1', 'core', [D1, D1, D1, ...(done.core1 ?? [])]),
+      ],
+    );
+  const left = (c: ComboChallenge) =>
+    comboDayPlan(c, D1 === D2 ? D1 : D2)!.items.reduce((a, i) => a + i.sets - i.done, 0);
+  const before = make();
+  const start = left(before);
+
+  it('le reste annoncé est la somme de ce que la liste propose encore', () => {
+    const p = comboDayPlan(before, D2)!;
+    expect(p.remaining).toBe(start);
+    expect(p.doneToday).toBe(0);
+  });
+  it.each([
+    ['un exo non listé d’un groupe au programme', { push6: [D2, D2] }],
+    ['un groupe sans part aujourd’hui', { core1: [D2, D2] }],
+    ['au-delà de la part d’un exo', { push1: [D2, D2, D2] }, 3],
+  ] as [string, Record<string, string[]>, number?][])('%s : chaque série retire une série', (_, done, n = 2) => {
+    const c = make(done);
+    const p = comboDayPlan(c, D2)!;
+    expect(left(c)).toBe(start - n);
+    expect(p.remaining).toBe(start - n);
+    expect(p.doneToday).toBe(n);
+  });
+  it('tout couvert par des séries hors liste : la journée est dite bouclée, pas effacée', () => {
+    const c = combo(
+      [
+        { slot: 'triceps', target: 7 },
+        { slot: 'core', target: 7 },
+      ],
+      [leg('a', 'triceps'), leg('core1', 'core', [D1, D1, D1, D1, D1, D1, D2])],
+    );
+    const p = comboDayPlan(c, D2)!;
+    expect(p.remaining).toBe(1);
+    const fini = combo(
+      [
+        { slot: 'triceps', target: 7 },
+        { slot: 'core', target: 14 },
+      ],
+      [leg('a', 'triceps', [D1]), leg('core1', 'core', [D1, D1, D1, D1, D2])],
+    );
+    expect(comboDayPlan(fini, D2)).toMatchObject({ remaining: 0, doneToday: 1 });
+  });
+});

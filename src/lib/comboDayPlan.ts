@@ -47,6 +47,10 @@ export interface DayPlan {
   /** Total conseillé aujourd'hui, et ce qui en est fait. */
   total: number;
   done: number;
+  /** Ce qu'il reste à faire aujourd'hui : la somme de ce que la liste propose encore. */
+  remaining: number;
+  /** Toutes les séries saisies aujourd'hui, qu'elles aient été conseillées ou non. */
+  doneToday: number;
 }
 
 /** Tolérance des flottants (7 × 3 ÷ 7 ne doit pas valoir 3,0000000000000004). */
@@ -170,16 +174,15 @@ export function comboDayPlan(
       done: Math.min(need, doneToday),
     });
   }
-  if (!items.length) return null;
+  const logged = all.reduce((a, r) => a + r.doneToday, 0);
+  // Tout a pu être couvert par des séries hors liste : la journée est bouclée, la tuile reste.
+  if (!items.length && !logged) return null;
 
   items.sort(
     (a, b) => Number(b.demanding) - Number(a.demanding) || comboSlotRank(a.slot) - comboSlotRank(b.slot),
   );
   groups.sort((a, b) => comboSlotRank(a.slot) - comboSlotRank(b.slot));
-  return {
-    items,
-    groups,
-    total: groups.reduce((a, g) => a + g.need, 0),
-    done: groups.reduce((a, g) => a + g.done, 0),
-  };
+  const total = groups.reduce((a, g) => a + g.need, 0);
+  const done = groups.reduce((a, g) => a + g.done, 0);
+  return { items, groups, total, done, remaining: total - done, doneToday: logged };
 }

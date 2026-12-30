@@ -5,9 +5,7 @@
       <span class="cdp-emo" aria-hidden="true">💡</span>
       <span class="cdp-txt">
         <span class="cdp-title font-display">Ma journée</span>
-        <span class="cdp-sub"
-          >{{ plan.done }} / {{ plan.total }} séries · {{ plan.items.length }} exos conseillés</span
-        >
+        <span class="cdp-sub">{{ summary }}</span>
       </span>
       <span class="cdp-chev" aria-hidden="true">›</span>
     </button>
@@ -16,12 +14,10 @@
       <q-card class="cdp-card" data-test="dayplan-sheet">
         <header class="cdp-head">
           <div class="cdp-h font-display">💡 Ma journée</div>
-          <div class="cdp-hsub">
-            {{ plan.total }} séries pour rester dans les temps — {{ plan.done }} {{ plan.done > 1 ? 'faites' : 'faite' }}.
-          </div>
+          <div class="cdp-hsub">{{ summary }}</div>
         </header>
 
-        <div class="cdp-pills" role="list" aria-label="Séries par groupe">
+        <div class="cdp-pills" role="list" aria-label="Séries restantes par groupe">
           <span
             v-for="g in plan.groups"
             :key="g.slot"
@@ -29,20 +25,18 @@
             :class="{ done: g.done >= g.need }"
             role="listitem"
           >
-            {{ g.emoji }} {{ g.label }} {{ g.done }}/{{ g.need }}
+            {{ g.emoji }} {{ g.label }} {{ g.done >= g.need ? '✓' : g.need - g.done }}
           </span>
         </div>
 
-        <ul class="cdp-list">
-          <li v-for="it in plan.items" :key="it.leg.exercise_id">
+        <ul class="cdp-list cdp-todo">
+          <li v-for="it in todo" :key="it.leg.exercise_id">
             <button
               type="button"
               class="cdp-row"
-              :class="{ done: it.done >= it.sets }"
               :data-test="'dayplan-' + it.leg.exercise_id"
               @click="pick(it.leg)"
             >
-              <span class="cdp-check" aria-hidden="true">{{ it.done >= it.sets ? '✓' : '' }}</span>
               <span class="cdp-name">
                 {{ it.leg.exercise_name }}
                 <span v-if="it.demanding" class="cdp-flag" title="Exo exigeant : fais-le en premier"
@@ -50,10 +44,36 @@
                 >
                 <span v-if="legIsHold(it.leg)" class="cdp-flag" title="Se fait au chrono">⏱</span>
               </span>
-              <span class="cdp-n font-display">{{ it.done }}/{{ it.sets }}</span>
+              <span class="cdp-n font-display">× {{ it.sets - it.done }}</span>
             </button>
           </li>
         </ul>
+
+        <template v-if="finished.length">
+          <button
+            type="button"
+            class="cdp-fold"
+            data-test="dayplan-done"
+            :aria-expanded="showDone"
+            @click="showDone = !showDone"
+          >
+            <span>✓ Exos bouclés ({{ finished.length }})</span>
+            <span aria-hidden="true">{{ showDone ? '▾' : '▸' }}</span>
+          </button>
+          <ul v-if="showDone" class="cdp-list">
+            <li v-for="it in finished" :key="it.leg.exercise_id">
+              <button
+                type="button"
+                class="cdp-row done"
+                :data-test="'dayplan-' + it.leg.exercise_id"
+                @click="pick(it.leg)"
+              >
+                <span class="cdp-check" aria-hidden="true">✓</span>
+                <span class="cdp-name">{{ it.leg.exercise_name }}</span>
+              </button>
+            </li>
+          </ul>
+        </template>
 
         <p class="cdp-note">
           Un conseil, rien n'est enregistré : touche un exo pour saisir sa série. Les exos exigeants
@@ -78,6 +98,18 @@ const emit = defineEmits<{ add: [leg: ComboLeg] }>();
 const demanding = useDemanding();
 const open = ref(false);
 const plan = computed(() => comboDayPlan(props.combo, logicalToday(), demanding.ids.value));
+
+const showDone = ref(false);
+const todo = computed(() => plan.value?.items.filter((i) => i.done < i.sets) ?? []);
+const finished = computed(() => plan.value?.items.filter((i) => i.done >= i.sets) ?? []);
+// Le reste d'abord : c'est la question qu'on se pose en rouvrant la liste.
+const summary = computed(() => {
+  const p = plan.value;
+  if (!p) return '';
+  const left = p.remaining ? `Reste ${p.remaining} série${p.remaining > 1 ? 's' : ''}` : 'Journée bouclée ✓';
+  if (!p.doneToday) return left;
+  return `${left} · ${p.doneToday} faite${p.doneToday > 1 ? 's' : ''} aujourd’hui`;
+});
 
 function pick(leg: ComboLeg) {
   open.value = false;
@@ -186,6 +218,21 @@ function pick(leg: ComboLeg) {
 }
 .cdp-row.done {
   opacity: 0.55;
+}
+.cdp-fold {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
 }
 .cdp-check {
   flex: none;
