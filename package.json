@@ -1,6 +1,6 @@
 {
   "name": "muscu-planner",
-  "version": "1.453.6",
+  "version": "1.454.0",
   "description": "Appli de suivi de musculation (Quasar + Supabase)",
   "productName": "Muscu Planner",
   "author": "Alban Martinez",

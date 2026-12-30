@@ -143,6 +143,16 @@
           <button v-if="canAgain" type="button" class="rr-btn" :disabled="busy" @click="again">
             🪬 Ouvrir encore
           </button>
+          <button
+            v-if="canLot && !isLot"
+            type="button"
+            class="rr-btn"
+            data-test="reveal-lot"
+            :disabled="busy"
+            @click="lot"
+          >
+            🪬 Ouvrir ×10
+          </button>
           <button type="button" class="rr-btn ghost" @click="close">Au stock</button>
         </div>
       </div>
@@ -150,6 +160,16 @@
         <div class="rr-actions">
           <button v-if="canAgain" type="button" class="rr-btn" :disabled="busy" @click="again">
             🪬 Ouvrir encore
+          </button>
+          <button
+            v-if="canLot && !isLot"
+            type="button"
+            class="rr-btn"
+            data-test="reveal-lot"
+            :disabled="busy"
+            @click="lot"
+          >
+            🪬 Ouvrir ×10
           </button>
           <button type="button" class="rr-btn ghost" @click="close">Au stock</button>
         </div>
@@ -191,9 +211,11 @@ const props = defineProps<{
   /** Le stock après l'ouverture (pour dire « fusionnable »). */
   stock: readonly StockSkill[];
   canAgain: boolean;
+  /** De quoi ouvrir un lot de dix : proposé après une rune à l'unité. */
+  canLot?: boolean;
   busy: boolean;
 }>();
-const emit = defineEmits<{ close: []; again: [] }>();
+const emit = defineEmits<{ close: []; again: []; lot: [] }>();
 
 const sfx = useInvokeSfx();
 
@@ -523,6 +545,9 @@ function close() {
 }
 function again() {
   emit('again');
+}
+function lot() {
+  emit('lot');
 }
 </script>
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { autoEquipRunes, type RuneBank, type StockSkill } from '@/lib/runeBank';
+import { autoEquipRunes, fuseAndEquip, type RuneBank, type StockSkill } from '@/lib/runeBank';
 import type { ChampSkill } from '@/lib/skillRunes';
 
 const src = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8');
@@ -78,12 +78,50 @@ describe('⚙️ auto-équiper : le stock améliore les runes posées', () => {
   });
 });
 
+describe('🔗⚙️ fusionner et équiper d’un seul geste', () => {
+  it('équipe d’abord : la fusion ne fabrique pas un exemplaire trop gros pour le porteur', () => {
+    // Porté Nv 3, stock 1 + 1 + 1 : fusionnés d’abord (Nv 3), plus rien ne rentrerait.
+    const out = fuseAndEquip(bank([sk('a', 'speed'), sk('b', 'speed'), sk('c', 'speed')]), [
+      champ('c1', [worn('speed', 3)]),
+    ]);
+    expect(out.upgrades).toEqual([
+      { advId: 'c1', id: 'speed', from: 3, to: 5, copies: 2, rose: true },
+    ]);
+    expect(out.bank.skills.map((s) => s.level)).toEqual([1]);
+    expect(out.groups).toEqual([]);
+  });
+  it('ce qui ne va sur personne est fusionné', () => {
+    const out = fuseAndEquip(bank([sk('a', 'haul'), sk('b', 'haul'), sk('c', 'speed')]), [
+      champ('c1', [worn('speed', 1)]),
+    ]);
+    expect(out.upgrades.map((u) => [u.id, u.from, u.to])).toEqual([['speed', 1, 2]]);
+    expect(out.bank.skills.map((s) => [s.id, s.level])).toEqual([['haul', 2]]);
+    expect(out.groups.map((g) => g.id)).toEqual(['haul']);
+  });
+  it('une rune élevée par la fusion monte aussitôt celle qui est portée dans sa couleur', () => {
+    // Deux Nv 5 verts s’élèvent en bleu Nv 1, fusionnés en Nv 2, qui rejoint le porteur bleu.
+    const out = fuseAndEquip(bank([sk('a', 'speed', 5), sk('b', 'speed', 5)]), [
+      champ('c1', [worn('speed', 1, 1)]),
+    ]);
+    expect(out.upgrades.map((u) => [u.from, u.to])).toEqual([[1, 3]]);
+    expect(out.bank.skills).toEqual([]);
+    expect(out.rises.length).toBeGreaterThan(0);
+  });
+  it('rien à faire : rien ne bouge', () => {
+    const b = bank([sk('a', 'haul')]);
+    const out = fuseAndEquip(b, [champ('c1', [worn('speed', 1)])]);
+    expect([out.groups, out.rises, out.upgrades]).toEqual([[], [], []]);
+    expect(out.bank).toBe(b);
+  });
+});
+
 describe('🪬 l’écran des runes', () => {
   const sheet = src('src/components/RuneBankSheet.vue');
-  it('propose Auto-équiper, branché sur le même calcul que le geste', () => {
-    expect(sheet).toContain('data-test="auto-equip"');
-    expect(sheet).toContain('autoEquipRunes(');
-    expect(sheet).toContain('char.autoEquipRuneSkills(uid)');
+  it('un SEUL bouton fusionne et équipe, branché sur le même calcul que le geste', () => {
+    expect(sheet).toContain('data-test="fuse-equip"');
+    expect(sheet).not.toContain('data-test="auto-equip"');
+    expect(sheet).toContain('fuseAndEquip(');
+    expect(sheet).toContain('char.fuseAndEquipRunes(uid)');
   });
   it('n’affiche plus « Ouvertes à l’instant » : l’intérêt, c’est le stock', () => {
     expect(sheet).not.toContain('Ouvertes à l’instant');

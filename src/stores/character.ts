@@ -310,7 +310,7 @@ import {
   giveBlocker,
   giveKind,
   giveSkill,
-  autoEquipRunes,
+  fuseAndEquip,
   takeBackSkill,
   openBlocker,
   openRunes,
@@ -1294,25 +1294,30 @@ export const useCharacterStore = defineStore('character', () => {
     return { ok: true, kind, level, rose: out.rose, back: out.back };
   }
 
-  /** ⚙️ AUTO-ÉQUIPER : le stock de runes améliore celles que les champions portent
-   *  (`autoEquipRunes`). ⚠️ Stock et champions dans la MÊME écriture. Rien à faire = aucune écriture. */
-  async function autoEquipRuneSkills(userId: string) {
+  /** 🔗⚙️ FUSIONNER ET ÉQUIPER : le stock améliore les runes portées et ce qui reste fusionne
+   *  (`fuseAndEquip`). ⚠️ Stock et champions dans la MÊME écriture. Rien à faire = aucune écriture. */
+  async function fuseAndEquipRunes(userId: string) {
     await writesSettled();
     const cur = row.value;
     if (!cur) return { ok: false as const, reason: 'ton personnage n’est pas chargé' };
     const advs = cur.adventurers ?? [];
-    const out = autoEquipRunes(
+    const out = fuseAndEquip(
       cur.runes,
       advs.map((a) => ({ id: a.id, slots: advChampionSlots(a) })),
     );
-    if (!out.upgrades.length) return { ok: false as const, reason: 'rien à améliorer' };
+    if (!out.upgrades.length && !out.groups.length && !out.rises.length)
+      return { ok: false as const, reason: 'rien à faire' };
     await persist(userId, {
       runes: out.bank,
-      adventurers: advs.map((a) =>
-        out.skills.has(a.id) ? { ...a, skills: out.skills.get(a.id)! } : a,
-      ),
+      ...(out.upgrades.length
+        ? {
+            adventurers: advs.map((a) =>
+              out.skills.has(a.id) ? { ...a, skills: out.skills.get(a.id)! } : a,
+            ),
+          }
+        : {}),
     });
-    return { ok: true as const, upgrades: out.upgrades };
+    return { ok: true as const, upgrades: out.upgrades, groups: out.groups, rises: out.rises };
   }
 
   /** ↩️ RÉCUPÈRE une compétence d'un champion : elle revient au stock, niveaux et couleur
@@ -7680,7 +7685,7 @@ export const useCharacterStore = defineStore('character', () => {
     riseRuneSkill,
     riseChampionSkill,
     giveRuneSkill,
-    autoEquipRuneSkills,
+    fuseAndEquipRunes,
     takeBackRuneSkill,
     learnVocation,
     forgetVocation,

@@ -940,3 +940,48 @@ export function autoEquipRunes(
   }
   return { bank: cur, skills, upgrades };
 }
+
+/**
+ * 🔗⚙️ FUSIONNER ET ÉQUIPER D'UN SEUL GESTE (demandé : « un seul bouton »). ⚠️ L'ORDRE COMPTE : on
+ * équipe D'ABORD (fusionnés avant, trois Nv 1 feraient un Nv 3 qui ne rentre plus sur un porteur
+ * Nv 3), puis on fusionne ce qui reste (`fuseAllRising`), puis on rééquipe : une rune élevée par la
+ * fusion peut correspondre à la couleur d'une rune portée. PUR.
+ */
+export function fuseAndEquip(
+  bank: RuneBank,
+  champs: readonly { id: string; slots: ChampionSlots }[],
+): {
+  bank: RuneBank;
+  skills: Map<string, ChampSkill[]>;
+  upgrades: EquipUpgrade[];
+  groups: FuseGroup[];
+  rises: RiseLine[];
+} {
+  const first = autoEquipRunes(bank, champs);
+  const fused = fuseAllRising(first.bank);
+  const second = autoEquipRunes(
+    fused.bank,
+    champs.map((c) => ({
+      id: c.id,
+      slots: { ...c.slots, skills: first.skills.get(c.id) ?? c.slots.skills },
+    })),
+  );
+  // Une même rune montée aux deux passages ne fait qu'une ligne : d'où elle part, où elle arrive.
+  const upgrades = first.upgrades.map((u) => ({ ...u }));
+  for (const u of second.upgrades) {
+    const prev = upgrades.find((x) => x.advId === u.advId && x.id === u.id);
+    if (!prev) upgrades.push(u);
+    else {
+      prev.to = u.to;
+      prev.copies += u.copies;
+      prev.rose ||= u.rose;
+    }
+  }
+  return {
+    bank: second.bank,
+    skills: new Map([...first.skills, ...second.skills]),
+    upgrades,
+    groups: fused.groups,
+    rises: fused.rises,
+  };
+}

@@ -4277,7 +4277,7 @@ describe('🪬 RuneBankSheet', () => {
     expect(out.indexOf('Nv 2')).toBeLessThan(out.indexOf('Nv 1'));
   }, 30_000);
 
-  it('propose « Tout fusionner » dès que deux exemplaires d’une compétence attendent', async () => {
+  it('propose « Fusionner et équiper » dès que deux exemplaires d’une compétence attendent', async () => {
     const { default: RuneBankSheet } = await import('@/components/RuneBankSheet.vue');
     const skills = (ids: string[]) => ids.map((id, i) => ({ uid: 'sk' + i, id, level: 1 }));
     let out = '';
@@ -4295,8 +4295,8 @@ describe('🪬 RuneBankSheet', () => {
         (h) => (out = h),
       ),
     ).toBeNull();
-    expect(out).toContain('Tout fusionner');
-    expect(out).toContain('1 compétence');
+    expect(out).toContain('Fusionner et équiper');
+    expect(out).toContain('1 à fusionner');
     expect(
       await mountIt(
         RuneBankSheet,
@@ -4307,10 +4307,10 @@ describe('🪬 RuneBankSheet', () => {
         (h) => (out = h),
       ),
     ).toBeNull();
-    expect(out).toContain('rien à fusionner');
+    expect(out).toContain('rien à faire');
   }, 30_000);
 
-  it('« Tout fusionner » compte aussi un Nv 5 à élever, mais pas un doré (le sommet)', async () => {
+  it('« Fusionner et équiper » compte aussi un Nv 5 à élever, mais pas un doré (le sommet)', async () => {
     const { default: RuneBankSheet } = await import('@/components/RuneBankSheet.vue');
     const { maxRise } = await import('@/lib/skillRunes');
     let out = '';
@@ -4332,9 +4332,9 @@ describe('🪬 RuneBankSheet', () => {
         (h) => (out = h),
       ),
     ).toBeNull();
-    expect(out).toContain('Tout fusionner');
-    expect(out).toContain('1 compétence');
-    expect(out).not.toContain('rien à fusionner');
+    expect(out).toContain('Fusionner et équiper');
+    expect(out).toContain('1 à fusionner');
+    expect(out).not.toContain('rien à faire');
     // Le même Nv 5, mais DORÉ (au sommet) : plus rien à faire.
     expect(
       await mountIt(
@@ -4349,7 +4349,7 @@ describe('🪬 RuneBankSheet', () => {
         (h) => (out = h),
       ),
     ).toBeNull();
-    expect(out).toContain('rien à fusionner');
+    expect(out).toContain('rien à faire');
   }, 30_000);
 
   it('fiche d’une compétence : on choisit combien d’exemplaires fusionner, par niveau', async () => {
@@ -4607,6 +4607,34 @@ describe('🪬 RuneReveal', () => {
     expect(lot.match(/rr-cell-emo/g)?.length).toBe(10);
     expect(lot).toContain('rr-sum-pill');
     expect(lot).not.toContain('Ouvrir encore');
+  }, 30_000);
+
+  it('après une rune à l’unité, propose le tirage des 10 quand on a de quoi', async () => {
+    const { default: RuneReveal } = await import('@/components/RuneReveal.vue');
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: true, media: q })) as typeof window.matchMedia;
+    const page = async (opened: typeof opened1, canLot: boolean) => {
+      let out = '';
+      expect(
+        await mountIt(
+          RuneReveal,
+          { opened, stock: opened, canAgain: true, canLot, busy: false },
+          undefined,
+          undefined,
+          '/',
+          (h) => (out = h),
+        ),
+      ).toBeNull();
+      return out;
+    };
+    try {
+      expect(await page(opened1, true)).toContain('data-test="reveal-lot"');
+      expect(await page(opened1, false)).not.toContain('data-test="reveal-lot"');
+      // Après un lot, « Ouvrir encore » rouvre déjà un lot : pas de second bouton.
+      expect(await page(opened10, true)).not.toContain('data-test="reveal-lot"');
+    } finally {
+      window.matchMedia = mm;
+    }
   }, 30_000);
 });
 

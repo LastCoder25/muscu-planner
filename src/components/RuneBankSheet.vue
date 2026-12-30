@@ -239,29 +239,19 @@
             <span class="rb-t-sub">{{ RUNE_LOT.cost }} runes</span>
           </button>
           <button
-            v-if="bank.skills.length >= 2"
+            v-if="
+              bank.skills.length >= 2 ||
+              char.advList.some((a) => advChampionSlots(a).skills.length)
+            "
             type="button"
             class="rb-tile fuse"
-            :disabled="busy || !fuseCount"
-            @click="askFuseAll(null)"
+            data-test="fuse-equip"
+            :disabled="busy || !hasWork"
+            @click="askFuseEquip"
           >
             <span class="rb-t-ico">🔗</span>
-            <span class="rb-t-x font-display">Tout fusionner</span>
-            <span class="rb-t-sub">{{
-              fuseCount ? `${fuseCount} compétence${fuseCount > 1 ? 's' : ''}` : FUSE_ALL_NONE
-            }}</span>
-          </button>
-          <button
-            v-if="char.advList.some((a) => advChampionSlots(a).skills.length)"
-            type="button"
-            class="rb-tile fuse"
-            data-test="auto-equip"
-            :disabled="busy || !equipPlan.upgrades.length"
-            @click="doAutoEquip"
-          >
-            <span class="rb-t-ico">⚙️</span>
-            <span class="rb-t-x font-display">Auto-équiper</span>
-            <span class="rb-t-sub">{{ equipSub }}</span>
+            <span class="rb-t-x font-display">Fusionner et équiper</span>
+            <span class="rb-t-sub">{{ workSub }}</span>
           </button>
         </div>
         <p class="rb-note">
@@ -294,9 +284,11 @@
     :opened="revealing"
     :stock="bank.skills"
     :can-again="!busy && !openBlocker(bank, lastCount)"
+    :can-lot="!busy && !blockLot"
     :busy="busy"
     @close="revealing = null"
     @again="doOpen(lastCount)"
+    @lot="doOpen(RUNE_LOT.size)"
   />
   <RuneFuseFx :groups="fusing" :rises="fuseRises" @close="onFuseClose" />
 </template>
@@ -329,7 +321,6 @@ import {
   type SkillRef,
 } from '@/lib/skillRunes';
 import {
-  FUSE_ALL_NONE,
   FUSE_BLOCK_LABEL,
   GIVE_BLOCK_LABEL,
   OPEN_BLOCK_LABEL,
@@ -340,7 +331,7 @@ import {
   fuseGroupText,
   riseLineText,
   bestFusePick,
-  autoEquipRunes,
+  fuseAndEquip,
   fusePick,
   giveBlocker,
   giveKind,
@@ -496,74 +487,91 @@ function pickBest() {
   take.value = { ...best.value.take };
 }
 
-/** ⚙️ Ce que « Auto-équiper » ferait : la MÊME fonction que le geste (`autoEquipRunes`), sur le même
- *  vivier — l'aperçu ne peut pas promettre autre chose que ce que le bouton fait. */
-const equipPlan = computed(() =>
-  autoEquipRunes(
+/** 🔗⚙️ Ce que « Fusionner et équiper » ferait : la MÊME fonction que le geste (`fuseAndEquip`), sur
+ *  le même vivier — l'aperçu ne peut pas promettre autre chose que ce que le bouton fait. */
+const workPlan = computed(() =>
+  fuseAndEquip(
     bank.value,
     char.advList.map((a) => ({ id: a.id, slots: advChampionSlots(a) })),
   ),
 );
-const equipSub = computed(() => {
-  const u = equipPlan.value.upgrades;
-  if (!u.length) return 'rien à améliorer';
-  const copies = u.reduce((s, x) => s + x.copies, 0);
-  return `${u.length} rune${u.length > 1 ? 's' : ''} posée${u.length > 1 ? 's' : ''} · ${copies} du stock`;
+const hasWork = computed(
+  () => !!(workPlan.value.groups.length || workPlan.value.rises.length || workPlan.value.upgrades.length),
+);
+const workSub = computed(() => {
+  const p = workPlan.value;
+  if (!hasWork.value) return 'rien à faire';
+  const worn = p.upgrades.length;
+  const fused = new Set([...p.groups, ...p.rises].map((g) => g.id)).size;
+  return [
+    worn ? `${worn} posée${worn > 1 ? 's' : ''} à monter` : '',
+    fused ? `${fused} à fusionner` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 });
-function doAutoEquip() {
+type Upgrade = (typeof workPlan.value.upgrades)[number];
+function upgradeText(x: Upgrade): string {
+  const name = char.advList.find((a) => a.id === x.advId)?.name ?? 'champion';
+  return `${SKILLS[x.id].emoji} ${SKILLS[x.id].name} · ${name} : Nv ${x.from} → ${x.to}${x.rose ? ' 🌈' : ''}`;
+}
+function doFuseEquip() {
   void run(async (uid) => {
-    const r = await char.autoEquipRuneSkills(uid);
+    const r = await char.fuseAndEquipRunes(uid);
     if (!r.ok) throw new Error(r.reason);
-    const names = new Map(char.advList.map((a) => [a.id, a.name]));
-    $q.notify({
-      type: 'positive',
-      multiLine: true,
-      message: r.upgrades
-        .map(
-          (x) =>
-            `${SKILLS[x.id].emoji} ${SKILLS[x.id].name} · ${names.get(x.advId) ?? 'champion'} : Nv ${x.from} → ${x.to}${x.rose ? ' 🌈' : ''}`,
-        )
-        .join('<br>'),
-      html: true,
-    });
+    if (r.upgrades.length)
+      $q.notify({
+        type: 'positive',
+        multiLine: true,
+        message: r.upgrades.map(upgradeText).join('<br>'),
+        html: true,
+      });
+    if (r.groups.length || r.rises.length) showFuse(r.groups, r.rises);
   });
 }
+/** ⚠️ Une fusion ne se défait pas : on dit ce qui va se passer avant. Sans fusion, on équipe tout
+ *  de suite (une rune posée se récupère depuis la fiche du champion). */
+function askFuseEquip() {
+  const p = workPlan.value;
+  if (!p.groups.length && !p.rises.length) return doFuseEquip();
+  $q.dialog({
+    title: 'Fusionner et équiper ?',
+    message: [...p.upgrades.map(upgradeText), ...fuseLines(p.groups, p.rises)].join('\n'),
+    style: 'white-space: pre-line',
+    cancel: { label: 'Annuler', flat: true },
+    ok: { label: 'Fusionner et équiper', color: 'positive' },
+  }).onOk(doFuseEquip);
+}
 
-/** Ce que « Tout fusionner » ferait : fusions ET élévations des Nv 5, enchaînées. */
-const fusePlan = computed(() => fuseAllRising(bank.value));
-/** Ses fusions, compétence par compétence (vide = rien à fusionner). */
-const fusePreview = computed(() => fusePlan.value.groups);
-/** Combien de compétences il touche (fusionnées ou élevées) ; 0 = rien à faire. */
-const fuseCount = computed(
-  () =>
-    new Set([...fusePlan.value.groups.map((g) => g.id), ...fusePlan.value.rises.map((r) => r.id)])
-      .size,
-);
+/** Les fusions possibles de tout le stock, compétence par compétence. */
+const fusePreview = computed(() => fuseAllRising(bank.value).groups);
+function fuseLines(groups: FuseGroup[], rises: RiseLine[]): string[] {
+  return [
+    ...groups.map(
+      (g) => `${SKILLS[g.id].emoji} ${SKILLS[g.id].name} ${RUNE_INFO[skillTier(g)].emoji} : ${fuseGroupText(g)}`,
+    ),
+    ...rises.map((r) => `${SKILLS[r.id].emoji} ${SKILLS[r.id].name} : ${riseLineText(r)}`),
+  ];
+}
 /** Ce que la fusion de tous les exemplaires de la compétence choisie ferait. */
 const selGroup = computed(
   () => fusePreview.value.find((g) => sel.value && sameSkill(g, sel.value)) ?? null,
 );
 
-/** ⚠️ Une fusion ne se défait pas : on dit ce qui sera fusionné avant de le faire. `only` :
- *  une compétence DANS SA COULEUR (les autres couleurs n'y sont pas versées). */
-function askFuseAll(only: SkillRef | null) {
-  const plan = only ? fuseAllRising(bank.value, { id: only.id, up: riseOf(only) }) : fusePlan.value;
+/** La compétence choisie, tous ses exemplaires DANS SA COULEUR (les autres couleurs n'y sont pas
+ *  versées). ⚠️ Une fusion ne se défait pas : on dit ce qui sera fusionné avant de le faire. */
+function askFuseAll(only: SkillRef) {
+  const plan = fuseAllRising(bank.value, { id: only.id, up: riseOf(only) });
   if (!plan.groups.length && !plan.rises.length) return;
   $q.dialog({
-    title: only ? 'Fusionner tous les exemplaires ?' : 'Tout fusionner ?',
-    message: [
-      ...plan.groups.map(
-        (g) =>
-          `${SKILLS[g.id].emoji} ${SKILLS[g.id].name} ${RUNE_INFO[skillTier(g)].emoji} : ${fuseGroupText(g)}`,
-      ),
-      ...plan.rises.map((r) => `${SKILLS[r.id].emoji} ${SKILLS[r.id].name} : ${riseLineText(r)}`),
-    ].join('\n'),
+    title: 'Fusionner tous les exemplaires ?',
+    message: fuseLines(plan.groups, plan.rises).join('\n'),
     style: 'white-space: pre-line',
     cancel: { label: 'Annuler', flat: true },
     ok: { label: 'Fusionner', color: 'positive' },
   }).onOk(() => {
     void run(async (uid) => {
-      const r = await char.fuseAllRuneSkills(uid, only && { id: only.id, up: riseOf(only) });
+      const r = await char.fuseAllRuneSkills(uid, { id: only.id, up: riseOf(only) });
       if (!r.ok) throw new Error(r.reason);
       back();
       showFuse(r.groups, r.rises);
@@ -818,6 +826,7 @@ function confirmReplace(adv: Adventurer, index: number) {
   color: var(--text);
 }
 .rb-tile.fuse {
+  grid-column: 1 / -1;
   border-color: color-mix(in srgb, #7bc86c 55%, var(--line));
 }
 .rb-t-ico {
