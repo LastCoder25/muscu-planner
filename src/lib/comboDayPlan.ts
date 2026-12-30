@@ -15,6 +15,8 @@ import { comboSlot, comboSlotRank } from '@/data/combo';
 import {
   COMBO_QUOTA_MAX_SETS,
   comboGoals,
+  comboGroupSets,
+  comboSetsDue,
   comboMode,
   comboPace,
   legSets,
@@ -81,18 +83,19 @@ export function comboDayPlan(
     });
   const rows = all.filter((r) => r.ideal > EPS && r.room > 0);
 
-  // 2. LE TOTAL EST ARRONDI UNE SEULE FOIS (v1.414.0 ; signalé : « 16 séries conseillées pour 13 par jour
-  // + 2 de la veille »). Arrondir chaque groupe à l'entier supérieur ajoutait jusqu'à une série par
-  // groupe. Puis on le répartit : d'abord la partie entière de chaque groupe, et chaque série restante
-  // va au groupe qui a le plus de retard (plus grand reste), dans la limite de ce qu'il peut recevoir.
-  let left = Math.min(
-    rows.reduce((a, r) => a + r.room, 0),
-    Math.ceil(rows.reduce((a, r) => a + r.ideal, 0) - EPS),
+  // 2. LE RESTE DU JOUR EST CELUI DE LA BARRE (v1.453.6 ; signalé : « 19 à faire, alors que la barre
+  // dit 2 d'hier + 15 ») : le cumul attendu ce soir moins les séries faites avant aujourd'hui, borné
+  // par ce que les groupes peuvent recevoir ; puis CHAQUE série du jour en retire une, où qu'elle
+  // soit. L'avance d'un groupe compte donc aussi.
+  const sets = comboGroupSets(c);
+  const counted = all.reduce(
+    (a, r) => a + Math.max(0, Math.min(r.doneToday, r.g.target - (r.g.done - r.doneToday))),
+    0,
   );
-  for (const r of rows) {
-    r.need = Math.min(r.room, Math.floor(r.ideal + EPS));
-    left -= r.need;
-  }
+  const dueToday = comboSetsDue(sets.total, pace.day, pace.days) - (sets.done - counted);
+  let left = Math.max(0, Math.min(rows.reduce((a, r) => a + r.room, 0), dueToday) - counted);
+  // Puis on le répartit, série par série, au groupe qui a le plus de retard.
+  for (const r of rows) r.need = r.doneToday;
   while (left > 0) {
     const next = rows
       .filter((r) => r.need < r.room)
@@ -100,22 +103,6 @@ export function comboDayPlan(
     if (!next) break;
     next.need += 1;
     left -= 1;
-  }
-
-  // 2 bis. LES SÉRIES « EN PLUS » RÉDUISENT LE TOTAL DU JOUR (v1.421.0 ; demandé : « réduis aussi le
-  // total du jour »). Une série faite aujourd'hui dans un groupe qui n'avait aucune part (déjà en avance),
-  // ou au-delà de la part d'un groupe, vaut pour la journée : elle retire une série à celui des autres
-  // groupes qui en a le plus à faire (jamais sous ce qui y est déjà fait).
-  let credit =
-    all.filter((r) => !rows.includes(r)).reduce((a, r) => a + r.doneToday, 0) +
-    rows.reduce((a, r) => a + Math.max(0, r.doneToday - r.need), 0);
-  while (credit > 0) {
-    const next = rows
-      .filter((r) => r.need > r.doneToday)
-      .sort((a, b) => b.need - b.doneToday - (a.need - a.doneToday))[0];
-    if (!next) break;
-    next.need -= 1;
-    credit -= 1;
   }
 
   // 3. Les exos de chaque groupe.

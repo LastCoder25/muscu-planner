@@ -916,8 +916,31 @@ export const NO_PACE: ComboPace = {
   day: 0,
 };
 
+/**
+ * 🧮 MODE « PAR GROUPE » : TOUT CE QUI DIT « QUOI FAIRE » COMPTE EN SÉRIES. Le grand pourcentage
+ * reste la moyenne des groupes, mais une moyenne fait peser une série d'un petit groupe plus lourd
+ * qu'une série d'un grand : la barre annonçait 2 séries de retard quand il en manquait 4, et
+ * « Ma journée », qui comptait en séries, disait autre chose.
+ */
+export function comboGroupSets(c: ComboChallenge): { total: number; done: number } {
+  const goals = comboGoals(c);
+  return {
+    total: goals.reduce((a, g) => a + g.target, 0),
+    done: goals.reduce((a, g) => a + Math.min(g.target, g.done), 0),
+  };
+}
+
+/** Les séries attendues au soir du jour `day` (sur `days` jours actifs). */
+export function comboSetsDue(total: number, day: number, days: number): number {
+  return Math.round((total * Math.max(0, Math.min(days, day))) / Math.max(1, days));
+}
+
 export function comboPace(c: ComboChallenge, today: string): ComboPace {
-  const donePct = Math.max(0, Math.min(100, comboProgressPct(c)));
+  const sets = comboMode(c) === 'group' ? comboGroupSets(c) : null;
+  const donePct =
+    sets && sets.total > 0
+      ? (sets.done / sets.total) * 100
+      : Math.max(0, Math.min(100, comboProgressPct(c)));
   // 📅 Les jours indisponibles sortent du calendrier : on compte les jours ACTIFS (`comboOffDays`).
   const jours = activeDayCount(c);
   const ecoules = activeElapsed(c, today);
@@ -1036,9 +1059,20 @@ export interface ComboSlice {
  *  la partie VIDE de la barre : la somme des carrés vaut exactement `comboSetsLeft`, un carré
  *  rempli n'a rien à afficher, et le carré entamé annonce sa seule part vide (au moins 1). La
  *  barre étant une moyenne par objectif, ce n'est pas « telle série de tel exo » : c'est le
- *  volume qu'il reste, découpé comme la barre. Pur. */
+ *  volume qu'il reste, découpé comme la barre. Pur.
+ *
+ *  En mode « par groupe », la case d'un jour porte ce qu'il manque pour atteindre le cumul de ce
+ *  soir-là (`comboSetsDue`) : les cases jusqu'à aujourd'hui sont exactement ce que « Ma journée »
+ *  demande, et chaque série saisie en retire une. */
 export function comboSlices(c: ComboChallenge): ComboSlice[] {
   const n = activeDayCount(c);
+  if (comboMode(c) === 'group') {
+    const { total, done } = comboGroupSets(c);
+    return Array.from({ length: n }, (_, i) => {
+      const end = comboSetsDue(total, i + 1, n);
+      return { full: done >= end, left: Math.max(0, end - Math.max(done, comboSetsDue(total, i, n))) };
+    });
+  }
   const filled = (Math.max(0, Math.min(100, comboProgressPct(c))) / 100) * n;
   const empty = Array.from({ length: n }, (_, i) => Math.max(0, Math.min(1, i + 1 - filled)));
   const total = empty.reduce((a, e) => a + e, 0);

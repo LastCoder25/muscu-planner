@@ -135,15 +135,15 @@ describe('avancement, retard, clôture (mode groupe)', () => {
 
   it('retard : la barre unique garde sa forme, rose = attendu − fait', () => {
     const p = comboPace(groupe({}, [2, 1], 4), '2026-09-17'); // 4e jour : 57 % attendus
-    expect(p.donePct).toBe(75);
+    expect(p.donePct).toBeCloseTo(70, 0); // en séries : 7 sur 10, pas la moyenne des groupes
     expect(p.latePct).toBe(0);
     const p2 = comboPace(groupe({}, [1, 0], 0), '2026-09-17');
-    expect(p2.donePct).toBeCloseTo(8.3, 1);
-    expect(p2.latePct).toBeCloseTo(57 - 8.3, 1);
+    expect(p2.donePct).toBeCloseTo(10, 1);
+    expect(p2.latePct).toBeCloseTo(57 - 10, 1);
     expect(p2.state).toBe('behind');
     const b = comboBar(p2);
     expect(b.ticks).toHaveLength(6);
-    expect(b.fill).toBeCloseTo(8.3, 1);
+    expect(b.fill).toBeCloseTo(10, 1);
   });
 
   it('clôture et coffre : à l’objectif partout dans les temps', () => {

@@ -72,9 +72,9 @@ describe('stabilité pendant la journée', () => {
     expect(p.done).toBe(1);
     expect(p.items.find((i) => i.leg.exercise_id === 'a')!.done).toBe(1);
   });
-  it('les séries d’un exo hors plan comptent pour le groupe, plafonnées à la part', () => {
+  it('les séries d’un exo hors plan comptent pour le groupe, même au-delà de la part', () => {
     const c = combo([{ slot: 'triceps', target: 14 }], [leg('a', 'triceps', [D1, D1, D1, D1]), leg('b', 'triceps')]);
-    expect(comboDayPlan(c, D1)!.done).toBe(2);
+    expect(comboDayPlan(c, D1)!.done).toBe(4);
   });
 });
 
@@ -118,20 +118,20 @@ describe('le total est arrondi une seule fois (v1.414.0)', () => {
   it('3 séries dues = 3 conseillées, pas une par groupe', () => {
     expect(comboDayPlan(quatre, D1)!.total).toBe(3);
   });
-  it('la série en plus va au groupe qui a le plus de retard', () => {
+  it('la série d’arrondi va au groupe qui a le plus de retard', () => {
     const c = combo(
       [
         { slot: 'pull', target: 6 },
         { slot: 'hinge', target: 5 },
         { slot: 'biceps', target: 5 },
-        { slot: 'triceps', target: 1 },
+        { slot: 'triceps', target: 4 },
       ],
       ['pull', 'hinge', 'biceps', 'triceps'].map((slot) => leg('ex_' + slot, slot)),
     );
-    // 0,86 + 0,71 + 0,71 + 0,14 = 2,43 → 3 séries, aux trois plus gros restes.
+    // 20 séries sur 7 jours = 3 ce soir, aux trois plus gros restes (0,86 ; 0,71 ; 0,71 contre 0,57).
     expect(setsOf(c, D1)).toEqual({ ex_pull: 1, ex_hinge: 1, ex_biceps: 1 });
   });
-  it('un groupe en avance ne retire rien aux autres', () => {
+  it('l’avance d’un groupe compte : le total est celui de la barre', () => {
     const c = combo(
       [
         { slot: 'pull', target: 7 },
@@ -139,10 +139,10 @@ describe('le total est arrondi une seule fois (v1.414.0)', () => {
       ],
       [leg('ex_pull', 'pull', [D1, D1, D1]), leg('ex_hinge', 'hinge')],
     );
-    expect(setsOf(c, D2)).toEqual({ ex_hinge: 2 });
+    expect(setsOf(c, D2)).toEqual({ ex_hinge: 1 }); // 4 attendues, 3 faites
   });
   it('un groupe en avance à reste fractionnaire ne mange pas la série d’un autre', () => {
-    // pull : 5×2÷7 = 1,43 dû, 2 déjà faites → en avance de 0,57 ; hinge : 1,43 dû → 2 ce soir.
+    // pull : 5×2÷7 = 1,43 dû, 2 déjà faites → en avance ; 10 séries au total → 3 attendues ce soir.
     const c = combo(
       [
         { slot: 'pull', target: 5 },
@@ -150,7 +150,7 @@ describe('le total est arrondi une seule fois (v1.414.0)', () => {
       ],
       [leg('ex_pull', 'pull', [D1, D1]), leg('ex_hinge', 'hinge')],
     );
-    expect(setsOf(c, D2)).toEqual({ ex_hinge: 2 });
+    expect(setsOf(c, D2)).toEqual({ ex_hinge: 1 }); // 3 attendues, 2 faites
   });
   it('le retard de la veille s’ajoute au quota : 13 par jour + 2 de la veille = 15', () => {
     // 91 séries sur 7 jours = 13 par jour, réparties sur 7 groupes de 13. Jour 2, 11 séries faites
@@ -207,8 +207,8 @@ describe('les séries en plus réduisent le total du jour (v1.421.0)', () => {
       );
     const sans = comboDayPlan(base([]), D2)!;
     const avec = comboDayPlan(base([D2]), D2)!;
-    expect(sans.total).toBe(4);
-    expect(avec.total).toBe(3);
+    expect(sans.remaining).toBe(2); // 8 attendues au total, 6 faites
+    expect(avec.remaining).toBe(1);
     expect(avec.items.some((i) => i.leg.exercise_id === 't')).toBe(false);
   });
   it('sans rien de plus, le total ne bouge pas', () => {
@@ -258,15 +258,6 @@ describe('ce qu’il reste à faire', () => {
     expect(p.doneToday).toBe(n);
   });
   it('tout couvert par des séries hors liste : la journée est dite bouclée, pas effacée', () => {
-    const c = combo(
-      [
-        { slot: 'triceps', target: 7 },
-        { slot: 'core', target: 7 },
-      ],
-      [leg('a', 'triceps'), leg('core1', 'core', [D1, D1, D1, D1, D1, D1, D2])],
-    );
-    const p = comboDayPlan(c, D2)!;
-    expect(p.remaining).toBe(1);
     const fini = combo(
       [
         { slot: 'triceps', target: 7 },
