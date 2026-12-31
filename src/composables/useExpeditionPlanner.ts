@@ -26,6 +26,7 @@ import { mapOutpostLevel } from '@/lib/archipelago';
 import { buildDeploymentAsync } from '@/lib/deployPlan';
 import {
   parseModes,
+  missReason,
   planInPasses,
   planQuestTrips,
   plannedTripMin,
@@ -529,24 +530,21 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
       unreachable.value = res.unreachable;
       // 🔎 Les lieux qu'une PRIORITÉ choisie visait et que personne n'atteint : on dit pourquoi.
       const strongest = [...rest].sort((a, b) => b.power - a.power);
+      const taken = new Set(res.trips.flatMap((t) => t.units.map((u) => u.id)));
       fixedMiss.value = res.unreachable
         .filter((t) => t.type === 'control' || isWarbandPoi(t))
         .map((t) => {
           let best: number | null = null;
+          let busy = false;
           for (let k = Math.min(MAX_TEAM, strongest.length); k >= 1; k--) {
             const team = strongest.slice(0, k);
             if (!deps.fits(t, team)) continue;
             best = deps.win(t, team, []) ?? 1;
+            busy = team.some((u) => taken.has(u.id));
             break;
           }
           const name = `${poiEmo(t)} ${poiLabel(t)} (niv. ${t.level})`;
-          return {
-            id: t.id,
-            text:
-              best === null
-                ? `${name} : aucune équipe ne peut y partir`
-                : `${name} : ta meilleure équipe n'a que ${Math.round(best * 100)} % de chances`,
-          };
+          return { id: t.id, text: `${name} : ${missReason(best, threshold.value / 100, busy)}` };
         });
       progress.value = 1;
       if ((autoLaunch.value || launch) && built.length && !launching.value) auto = built;
@@ -561,9 +559,7 @@ export function useExpeditionPlanner(ctx: PlannerCtx) {
     if ((autoLaunch.value || launch) && me === run && fixedMiss.value.length)
       $q.notify({
         type: 'warning',
-        message: `Priorité sans départ — hors de portée à ${threshold.value} % : ${fixedMiss.value
-          .map((m) => m.text)
-          .join(' · ')}`,
+        message: `Priorité sans départ — ${fixedMiss.value.map((m) => m.text).join(' · ')}`,
         timeout: 9000,
       });
   }

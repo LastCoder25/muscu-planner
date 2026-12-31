@@ -243,7 +243,7 @@
       class="pl-note"
       data-test="fixed-miss"
     >
-      🔎 Hors de portée à {{ threshold }} % :
+      🔎 Priorité sans départ —
       <template v-for="(m, i) in fixedMiss" :key="m.id"
         ><template v-if="i"> · </template>{{ m.text }}</template
       >.

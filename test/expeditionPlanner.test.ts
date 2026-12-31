@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planExpeditions, type PlanDeps, type PlanUnit } from '@/lib/expeditionPlanner';
+import { missReason, planExpeditions, type PlanDeps, type PlanUnit } from '@/lib/expeditionPlanner';
 
 /** Un lieu de test : il faut `need` de puissance cumulée pour être sûr de gagner. */
 interface T {
@@ -532,5 +532,56 @@ describe('planificateur — le consommable pallie un manque d’effectif, au min
     expect(r.trips).toHaveLength(2);
     expect(r.trips.find((t) => t.target.id === 'facile')!.kit).toEqual([]);
     expect(r.trips.find((t) => t.target.id === 'dur')!.kit).toEqual(['potion']);
+  });
+});
+
+/** ⚔️ Signalé le 31/12 : « hors de portée à 95 % : ta meilleure équipe n'a que 100 % ». */
+describe('planificateur — les plus forts, dispersés entre plusieurs endroits', () => {
+  const near: Record<string, number> = { base: 30, A: 200, B: 210 };
+  const geo: PlanDeps<T> = {
+    ...deps,
+    tripMin: (_t, us) => Math.max(...us.map((x) => near[x.origin]!)),
+  };
+  // Deux places : les deux plus PROCHES sont faibles, les deux plus FORTS viennent de A et B.
+  const units = [u('w1', 1), u('w2', 1), u('s1', 6, 'A'), u('s2', 6, 'B')];
+  const run = (stock?: Record<string, number>, d: PlanDeps<T> = geo, need = 10) =>
+    planExpeditions([{ id: 'dur', need, min: 0, xp: 1 }], units, {
+      threshold: 0.95,
+      mode: 'events',
+      maxTeam: 2,
+      deps: d,
+      combined: true,
+      ...(stock ? { stock } : {}),
+    });
+
+  it('réunit les deux forts au lieu de déclarer le lieu hors de portée', async () => {
+    const r = (await run())!;
+    expect(r.unreachable).toEqual([]);
+    expect(r.trips[0]!.units.map((x) => x.id).sort()).toEqual(['s1', 's2']);
+  });
+
+  it('le consommable qui manque à ces deux forts est bien cherché sur eux', async () => {
+    const d: PlanDeps<T> = {
+      ...geo,
+      kit: (_t, _us, avail) => [...avail],
+      win: (t, us, kit) =>
+        Math.min(1, (us.reduce((s, x) => s + x.power, 0) + 2 * kit.length) / t.need),
+    };
+    const r = (await run({ potion: 1 }, d, 14))!;
+    expect(r.trips[0]?.kit).toEqual(['potion']);
+    expect(r.trips[0]!.units.map((x) => x.id).sort()).toEqual(['s1', 's2']);
+  });
+});
+
+describe('planificateur — la raison d’une priorité sans départ', () => {
+  it('au seuil ou au-dessus, ne dit jamais « n’a que »', () => {
+    expect(missReason(1, 0.95, true)).toContain('pris par tes autres départs');
+    expect(missReason(1, 0.95, false)).not.toContain("n'a que");
+  });
+  it('sous le seuil : arrondi vers le bas, seuil rappelé', () => {
+    expect(missReason(0.946, 0.95, false)).toBe(
+      "ta meilleure équipe n'a que 94 % de chances (il en faut 95)",
+    );
+    expect(missReason(null, 0.95, false)).toBe('aucune équipe ne peut y partir');
   });
 });

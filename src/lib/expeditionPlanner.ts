@@ -173,6 +173,21 @@ function score<T>(c: Candidate<T>, mode: PlanMode): number {
 }
 
 /**
+ * 🔎 POURQUOI UNE PRIORITÉ N'A PAS DE DÉPART. `best` = la chance de la plus forte équipe qui peut
+ * y aller (`null` = aucune ne peut), `busy` = elle compte des champions que d'autres départs du
+ * plan emploient déjà. ⚠️ Au seuil ou au-dessus, on ne dit JAMAIS « n'a que » : le chiffre
+ * contredirait le refus. Arrondi vers le BAS, sinon 94,6 % se lit « 95 % » pour un seuil de 95.
+ */
+export function missReason(best: number | null, threshold: number, busy: boolean): string {
+  if (best === null) return 'aucune équipe ne peut y partir';
+  if (best < threshold)
+    return `ta meilleure équipe n'a que ${Math.floor(best * 100)} % de chances (il en faut ${Math.round(threshold * 100)})`;
+  return busy
+    ? 'les champions qu’il faudrait sont pris par tes autres départs'
+    : 'aucune équipe retenue, ouvre le lieu pour la composer';
+}
+
+/**
  * ⚔️ LES PROPOSITIONS DONT LE LIEU EST DÉJÀ ATTAQUÉ S'EFFACENT (2026-10-16, demandé par
  * l'utilisateur : « ne pas proposer d'attaques sur des lieux en cours d'attaque »). Un plan
  * calculé reste affiché : si une équipe part entre-temps vers l'un de ses lieux (envoi manuel,
@@ -320,7 +335,56 @@ export async function planExpeditions<T extends { id: string }>(
         }
       }
     }
+    // 💪 DERNIER RECOURS : LES PLUS FORTS, D'OÙ QU'ILS VIENNENT (signalé : « hors de portée à 95 % :
+    // ta meilleure équipe n'a que 100 % »). Au-dessus, on essaie les forts d'UN endroit, puis les
+    // plus PROCHES : des forts dispersés n'étaient jamais réunis. Seulement si rien n'a passé, pour
+    // ne pas allonger les voyages d'un plan qui marche.
+    if (!best && opts.combined && origins.length > 1) {
+      for (const order of powerOrders(t, pool)) {
+        const kMax = Math.min(opts.maxTeam, order.length);
+        // La plus grande équipe admise d'abord : si elle ne passe pas, aucune plus petite.
+        let top = kMax;
+        while (top > 0 && !allowed(t, order.slice(0, top))) top--;
+        if (!top || !passes(await winOf(t, order.slice(0, top), kitFor(order.slice(0, top)))))
+          continue;
+        for (let k = 1; k <= top; k++) {
+          if (opts.cancelled?.()) return null;
+          let team = order.slice(0, k);
+          if (!allowed(t, team)) continue;
+          let w = await winOf(t, team, kitFor(team));
+          if (!passes(w)) continue;
+          // Et on raccourcit le voyage : un membre lointain dont on peut se passer reste chez lui.
+          if (mode !== 'xp') {
+            const q = await quicken(t, team, w, order, kitFor);
+            if (!q) return null;
+            team = q.team;
+            w = q.w;
+          }
+          const win = w ?? 1;
+          const kit = kitFor(team);
+          const c: Candidate<T> = {
+            target: t,
+            units: team,
+            win,
+            tripMin: deps.tripMin(t, team, kit),
+            xp: deps.xp(t, team) * win,
+            kit,
+          };
+          if (!best || score(c, mode) > score(best, mode)) best = c;
+          break;
+        }
+      }
+    }
     return best;
+  };
+
+  /** 💪 Les plus forts d'abord, tous endroits confondus, avec puis sans le héros. Un champion qui
+   *  ne peut pas y être à temps (armée en marche) n'y figure pas : il ferait refuser l'équipe. */
+  const powerOrders = (t: T, pool: PlanUnit[]): PlanUnit[][] => {
+    const strong = pool
+      .filter((u) => u.hero || deps.fits(t, [u]))
+      .sort((a, b) => b.power - a.power);
+    return strong.some((u) => u.hero) ? [strong, strong.filter((u) => !u.hero)] : [strong];
   };
 
   /**
@@ -406,8 +470,10 @@ export async function planExpeditions<T extends { id: string }>(
           1,
         );
     }
-    if (opts.combined && origins.length > 1)
+    if (opts.combined && origins.length > 1) {
       for (const order of combinedOrders(t, pool)) largest(order, 2);
+      for (const order of powerOrders(t, pool)) largest(order, 1);
+    }
     return out;
   };
 
