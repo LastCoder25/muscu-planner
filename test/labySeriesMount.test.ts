@@ -7,16 +7,17 @@ import { createRouter, createMemoryHistory } from 'vue-router';
 import ExpeditionPage from '@/pages/ExpeditionPage.vue';
 import { useCharacterStore } from '@/stores/character';
 import { useAuthStore } from '@/stores/auth';
-import { LABYRINTHS, labyKeyCost } from '@/data/labyrinths';
+import { LABYRINTHS, labyClearId, labyKeyCost } from '@/data/labyrinths';
 
 vi.mock('quasar', async (orig) => ({
   ...(await orig<typeof import('quasar')>()),
   useQuasar: () => ({ notify: () => undefined, dialog: () => ({ onOk: () => undefined }) }),
 }));
 
+const hero = vi.hoisted(() => ({ xp: 2000 }));
 vi.mock('@/composables/useProgress', async () => {
   const { ref } = await import('vue');
-  const n = () => ref(2000);
+  const n = () => ref(hero.xp);
   return {
     useProgress: () => ({
       ready: ref(true),
@@ -29,7 +30,12 @@ vi.mock('@/composables/useProgress', async () => {
 });
 
 describe('labyrinthe en série', () => {
-  it('lance 3 runs sans jamais montrer la carte, puis affiche le bilan', async () => {
+  it.each([
+    ['héros solide', 2000, 0],
+    ['héros trop faible, sur le palier le plus profond', 0, LABYRINTHS.length - 1],
+  ])('%s : 3 runs sans jamais montrer la carte, puis le bilan', async (_nom, xp, tier) => {
+    hero.xp = xp;
+    const laby = LABYRINTHS[tier]!;
     localStorage.clear();
     localStorage.setItem('muscu:laby:noanim', '0'); // même « avec animation », rien ne se joue
     const pinia = createPinia();
@@ -37,7 +43,7 @@ describe('labyrinthe en série', () => {
     const char = useCharacterStore();
     const auth = useAuthStore();
     (auth as unknown as { user: unknown }).user = { id: 'u' };
-    const cost = labyKeyCost(LABYRINTHS[0]!.id);
+    const cost = labyKeyCost(laby.id);
     (char as unknown as { row: unknown }).row = {
       pseudo: 'A',
       keys: cost * 3,
@@ -46,7 +52,7 @@ describe('labyrinthe en série', () => {
       equipped: {},
       talents: [],
       buildings: [{ id: 'b', typeId: 'labyrinth_gate', level: 1 }],
-      cleared_dungeons: [],
+      cleared_dungeons: LABYRINTHS.slice(0, tier).map((l) => labyClearId(l.id)),
       laby_stats: {},
       set_pieces_seen: {},
       base: {},
@@ -76,7 +82,7 @@ describe('labyrinthe en série', () => {
     const watch = setInterval(() => {
       if (host.querySelector('.map-wrap')) mapSeen = true;
     }, 1);
-    await page.startSeries(LABYRINTHS[0]!, 3);
+    await page.startSeries(laby, 3);
     await vi.waitFor(() => expect(page.seriesRecap).not.toBeNull(), { timeout: 4000 });
     await nextTick();
     clearInterval(watch);
@@ -85,6 +91,12 @@ describe('labyrinthe en série', () => {
     expect(host.querySelector('.map-wrap')).toBeNull();
     expect(page.seriesRecap).toMatchObject({ done: 3, total: 3 });
     expect((char as unknown as { row: { keys: number } }).row.keys).toBe(0);
+    const recap = page.seriesRecap as unknown as { cleared: number; dead: number; loot: unknown[] };
+    if (xp === 0) {
+      expect(recap.cleared).toBe(0);
+      if (recap.dead === 3) expect(recap.loot).toHaveLength(0);
+    } else expect(recap.cleared).toBe(3);
+    console.log('BILAN', xp, recap.cleared, recap.dead, recap.loot.length);
     app.unmount();
   });
 });
