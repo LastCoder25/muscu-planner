@@ -61,23 +61,25 @@
 
       <div class="br-loot">
         <div v-if="!groups.length" class="br-none">Aucun objet cette fois.</div>
-        <div
+        <!-- Une grosse rareté (un ×100 en rapporte des centaines) est repliée : on la déplie. -->
+        <details
           v-for="g in groups"
+          :open="g.items.length <= FOLD_OVER"
           :key="g.rarity"
           class="br-grp"
           :style="{ '--rk': RANK_COLOR[g.rarity] }"
         >
-          <div class="br-grp-head">
+          <summary class="br-grp-head">
             <span class="br-dot" />
             <span class="br-grp-name">{{ rarityRank(g.rarity).name }}</span>
             <span class="br-grp-n">×{{ g.items.length }}</span>
-          </div>
+          </summary>
           <div class="br-items">
             <span v-for="it in g.items" :key="it.id" class="br-item"
               >{{ it.emoji }} {{ it.name }}</span
             >
           </div>
-        </div>
+        </details>
       </div>
 
       <button class="br-ok" @click="emit('update:modelValue', false)">OK</button>
@@ -88,6 +90,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { batchTotalGold, dropsByRarity, type BatchSummary } from '@/lib/batchRun';
+
+/** Au-delà, une rareté est repliée à l'ouverture du récap. */
+const FOLD_OVER = 12;
 import { RANK_COLOR, RANK_ORDER, SLOT_LABEL, rarityRank } from '@/lib/items';
 
 const props = defineProps<{
@@ -208,7 +213,16 @@ const groups = computed(() => dropsByRarity(props.summary?.drops ?? [], RANK_ORD
   border-radius: 10px;
   padding: 8px 10px;
 }
+.br-grp-head::after {
+  content: '▸';
+  color: var(--dim);
+}
+.br-grp[open] > .br-grp-head::after {
+  content: '▾';
+}
 .br-grp-head {
+  min-height: 44px;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 8px;

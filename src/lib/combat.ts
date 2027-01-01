@@ -714,6 +714,13 @@ export function fmtPow(n: number): string {
   if (n > 9999) return (n / 1000).toFixed(1).replace('.', ',') + 'k';
   return String(Math.round(n));
 }
+/** Taille du texte (unités du viewBox 44) pour que la puissance tienne dans son rond : plus le
+ *  nombre est long (« 12,3k », « 1,23M »), plus il est petit. Mesuré à l'écran. */
+export function powFontSize(text: string): number {
+  if (text.length <= 3) return 15;
+  if (text.length === 4) return 13;
+  return text.length === 5 ? 11.5 : 10;
+}
 /** Delta signé PRÉCIS entre deux puissances (petit écart = valeur exacte, gros
  *  écart = compact) → visible même quand `fmtPow` arrondit les deux pareil. */
 export function fmtDelta(cur: number, next: number): string {

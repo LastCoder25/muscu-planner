@@ -282,6 +282,7 @@
                       y="22"
                       text-anchor="middle"
                       dominant-baseline="central"
+                      :style="{ fontSize: powFontSize(fmtPow(combatPowerVal)) + 'px' }"
                     >
                       {{ fmtPow(combatPowerVal) }}
                     </text>
@@ -293,8 +294,6 @@
                  porte déjà et ouvre la liste des rangs. -->
             </div>
 
-            <!-- 🔁 Récap d'une série de lancers (×5, ×10, Max). -->
-            <BatchRunReport v-model="batchReportOpen" :summary="batchReport" />
 
             <!-- Tous les rangs de prestige (clic sur le nom du rang). Cosmétique, dérivé du niveau. -->
             <q-dialog v-model="ranksOpen" position="bottom">
@@ -2415,6 +2414,10 @@
     </q-dialog>
 
     <!-- D'où vient une ressource (clic sur une puce du plateau). -->
+    <!-- 🔁 Récap d’une série (donjons ou boss). ⚠️ HORS de tout onglet : rangé dans l’onglet
+         Héros, il ne s’affichait jamais quand la série partait des Donjons. -->
+    <BatchRunReport v-model="batchReportOpen" :summary="batchReport" />
+
     <q-dialog
       :model-value="resInfo !== null"
       position="bottom"
@@ -3211,6 +3214,7 @@ import {
   mulberry32,
   combatPower,
   fmtPow,
+  powFontSize,
   fmtDelta,
   type CombatEvent,
   type Combatant,
@@ -5156,6 +5160,8 @@ let batchNotes: BatchSummary | null = null;
 const batchReport = ref<BatchSummary | null>(null);
 const batchReportOpen = ref(false);
 const batchRunning = ref(false);
+/** Au-delà, une série affiche son avancement. */
+const LONG_BATCH = 10;
 /** Joue `n` fois la même action (un vrai lancer à chaque fois : mêmes règles, mêmes écritures),
  *  puis ouvre UN récap. S'arrête dès qu'un lancer ne part pas (récompense en attente, stock
  *  épuisé, erreur) — jamais de lancer « à vide ». */
@@ -5176,9 +5182,15 @@ async function runBatch(
   char.beginDeferredWrites();
   try {
     for (let i = 0; i < n; i++) {
+      // Une longue série gèlerait l'écran : on dit où on en est et on le laisse peindre.
+      if (n > LONG_BATCH) {
+        $q.loading.show({ message: `Lancer ${i + 1} / ${n}` });
+        await new Promise((r) => setTimeout(r));
+      }
       if (!(await once())) break;
     }
   } finally {
+    if (n > LONG_BATCH) $q.loading.hide();
     batch = null;
     try {
       await char.endDeferredWrites();
@@ -8219,7 +8231,6 @@ button.pt-mini:active {
 }
 .pt-mini.pow .ptm-v {
   fill: var(--rank-c, var(--accent));
-  font-size: 15px;
 }
 /* Badge d'icône (LvL / ⚔️) CENTRÉ verticalement sur l'ÉPAISSEUR du trait de l'anneau
    (top en % du médaillon : viewBox y=4 sur 44 → 9 % de la hauteur → suit toute taille de

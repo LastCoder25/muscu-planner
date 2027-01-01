@@ -1,7 +1,7 @@
 /**
  * 🔁 LANCER UN DONJON OU UN BOSS PLUSIEURS FOIS D'AFFILÉE (demandé : « propose le lancement de x
  * fois le donjon selon l'énergie dispo, pareil pour les boss »). Pur : le choix des tuiles
- * (×5, ×10, Max) et le cumul des résultats. La page enchaîne les vrais lancers un par un
+ * (×5, ×10, ×25, Max) et le cumul des résultats. La page enchaîne les vrais lancers un par un
  * (mêmes règles, mêmes écritures), ceci ne fait que compter.
  *
  * Un donjon se paie en énergie ⚡, un boss de palier en pierres d'invocation 🔮 : `have` est le
@@ -11,13 +11,12 @@ import type { Item } from './items';
 import type { FiledPiece } from './setFiling';
 
 /** Paliers proposés avant « Max ». */
-const BATCH_STEPS = [5, 10] as const;
+const BATCH_STEPS = [5, 10, 25] as const;
 /**
- * ⚠️ « Max » est plafonné : chaque lancer est une écriture en base (le trafic sortant du compte
- * gratuit a déjà été dépassé, cf. CLAUDE.md « TRAFIC SORTANT ») et un récap de 60 combats ne se
- * lit plus.
+ * « Max » monte à 100 (demandé) : les écritures d'une série sont GROUPÉES (`deferredWrites`), donc
+ * cent lancers ne sont pas cent envois de la fiche, et le récap additionne au lieu de lister.
  */
-export const BATCH_CAP = 25;
+export const BATCH_CAP = 100;
 
 export interface BatchChoice {
   n: number;
@@ -32,7 +31,7 @@ export function batchMax(have: number, cost: number): number {
 }
 
 /**
- * Les tuiles à proposer, en plus du lancer simple : ×5 et ×10 s'ils sont payables, puis « Max ».
+ * Les tuiles à proposer, en plus du lancer simple : ×5, ×10 et ×25 s'ils sont payables, puis « Max ».
  * Rien quand le stock ne paie qu'un lancer (le bouton simple suffit). « Max » n'est ajouté que
  * s'il apporte un nombre que les paliers n'offrent pas.
  */

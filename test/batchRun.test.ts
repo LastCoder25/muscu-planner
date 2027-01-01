@@ -44,6 +44,15 @@ describe('🔁 batchRun', () => {
     ]);
   });
 
+  it('batchChoices : ×25 reste proposé et « Max » monte jusqu’à 100', () => {
+    expect(batchChoices(1e6, 10)).toEqual([
+      { n: 5, max: false },
+      { n: 10, max: false },
+      { n: 25, max: false },
+      { n: 100, max: true },
+    ]);
+  });
+
   it('addToBatch : cumule réussites, échecs, or, pierres, talents et butin', () => {
     const b = newBatch('Crypte', 'dungeon', 3);
     addToBatch(b, { cleared: true, gold: 10, drops: [item('rare')], summonStones: 2 });

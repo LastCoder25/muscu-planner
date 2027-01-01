@@ -278,11 +278,12 @@ export function pulseRoomOf(
   return floor.rooms[pulse.id] ?? null;
 }
 /**
- * ⏭️ Les animations du Labyrinthe sont-elles sautées ? Seulement pour un run en AUTO (donc tous
- * ceux d'une série) et si le joueur l'a demandé : à la main, on joue toujours les siennes.
+ * ⏭️ Les animations du Labyrinthe sont-elles sautées ? **Toujours en série** (⚡ Auto ×N : rien
+ * n'est joué à l'écran, seul le bilan compte) ; un run seul en AUTO si le joueur l'a demandé ;
+ * à la main, on joue toujours les siennes.
  */
 export function animationsSkipped(skip: boolean, auto: boolean, inSeries: boolean): boolean {
-  return skip && (auto || inSeries);
+  return inSeries || (skip && auto);
 }
 /**
  * 🎁 Les animations de COFFRES ET BUTIN d'un run (anneau du coffre, éclat « salle secrète » /

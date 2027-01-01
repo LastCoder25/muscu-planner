@@ -143,7 +143,7 @@
                   type="button"
                   class="lt-go auto"
                   :disabled="keys < labyKeyCost(t.laby.id)"
-                  title="Les runs se jouent tout seuls, en accéléré, à la suite"
+                  title="Les runs se jouent tout seuls ; à plusieurs, seul le bilan s’affiche"
                   @click="startSeries(t.laby, batchOf(t.laby).count)"
                 >
                   ⚡ Auto{{ batchOf(t.laby).count > 1 ? ` ×${batchOf(t.laby).count} runs` : '' }} ·
@@ -166,6 +166,22 @@
             : `Voir les ${hiddenTiers} paliers plus profonds`
         }}
       </button>
+    </div>
+
+    <!-- SÉRIE : rien n'est joué à l'écran, on attend le bilan. -->
+    <div v-else-if="series || seriesRecap" class="series-wait" data-test="series-wait">
+      <template v-if="series">
+        <div class="sw-emo">⚡</div>
+        <div class="sw-txt font-display">Run {{ series.done + 1 }} / {{ series.total }}</div>
+        <div
+          class="sw-bar"
+          role="progressbar"
+          :aria-valuenow="series.done"
+          :aria-valuemax="series.total"
+        >
+          <div class="sw-fill" :style="{ width: (series.done / series.total) * 100 + '%' }" />
+        </div>
+      </template>
     </div>
 
     <!-- RUNNING : exploration -->
@@ -217,15 +233,13 @@
       <Teleport to="body">
         <div v-if="phase === 'running' && !over" class="auto-float">
           <template v-if="autoMode">
-            <span class="af-txt"
-              >⚡ Auto · run {{ (series?.done ?? 0) + 1 }}/{{ series?.total ?? 1 }}</span
-            >
+            <span class="af-txt">⚡ Auto</span>
             <button
               type="button"
               class="af-speed af-skip"
               :class="{ on: skipAnim }"
               :aria-pressed="skipAnim"
-              title="Sans animation : saute les animations de tous les runs de la série"
+              title="Sans animation : saute les animations du run"
               @click="toggleSkipAnim"
             >
               ⏭️ Sans animation
@@ -533,7 +547,7 @@
     </template>
 
     <!-- Animation de salle : combat / coffre / piège -->
-    <q-dialog :model-value="!!roomFx" persistent>
+    <q-dialog :model-value="!!roomFx && !series" persistent>
       <q-card class="fx-card">
         <template v-if="roomFx?.kind === 'combat'">
           <!-- Animation sautée en AUTO rapide (combatSkipped) → résultat direct, on enchaîne. -->
@@ -574,24 +588,36 @@
     <!-- Fin de run (bêta) -->
     <q-dialog v-model="over" persistent>
       <q-card class="over-card">
-        <div class="over-emo">{{ run.status === 'cleared' ? '🏆' : '💀' }}</div>
-        <div class="over-title font-display">
-          {{ run.status === 'cleared' ? 'Labyrinthe nettoyé !' : 'Vous êtes tombé…' }}
-        </div>
-        <div class="over-haul">
-          🪙 {{ gold }} · 🎒 {{ run.status === 'dead' ? 0 : loot.length }} objet(s)
-        </div>
+        <!-- ⚠️ Une série parle de TOUS ses runs : ni titre ni gains du seul dernier run. -->
+        <template v-if="seriesRecap">
+          <div class="over-emo">🎒</div>
+          <div class="over-title font-display">Bilan de la série</div>
+        </template>
+        <template v-else>
+          <div class="over-emo">{{ run.status === 'cleared' ? '🏆' : '💀' }}</div>
+          <div class="over-title font-display">
+            {{ run.status === 'cleared' ? 'Labyrinthe nettoyé !' : 'Vous êtes tombé…' }}
+          </div>
+          <div class="over-haul">
+            🪙 {{ gold }} · 🎒 {{ run.status === 'dead' ? 0 : loot.length }} objet(s)
+          </div>
+        </template>
         <!-- Série de runs auto : le total de la série, pas seulement le dernier run. -->
         <div v-if="seriesRecap" class="over-series">
           <div class="os-title">
-            Série : {{ seriesRecap.done }} run{{ seriesRecap.done > 1 ? 's' : '' }} sur
-            {{ seriesRecap.total }}
+            {{ seriesRecap.done }} run{{ seriesRecap.done > 1 ? 's' : '' }} sur
+            {{ seriesRecap.total }} · 🗝️ {{ seriesRecap.done * replayCost }}
           </div>
           <div class="os-pills">
             <span class="good"
               >🏆 {{ seriesRecap.cleared }} nettoyé{{ seriesRecap.cleared > 1 ? 's' : '' }}</span
             >
             <span v-if="seriesRecap.dead" class="bad">💀 {{ seriesRecap.dead }}</span>
+            <span v-if="seriesRecap.done - seriesRecap.cleared - seriesRecap.dead"
+              >🚪 {{ seriesRecap.done - seriesRecap.cleared - seriesRecap.dead }} sorti{{
+                seriesRecap.done - seriesRecap.cleared - seriesRecap.dead > 1 ? 's' : ''
+              }}</span
+            >
             <span>🪙 {{ seriesRecap.gold }}</span>
             <span
               >🎒 {{ seriesRecap.loot.length }} objet{{
@@ -599,9 +625,14 @@
               }}</span
             >
           </div>
+          <div v-if="lootByRarity.length" class="os-pills os-rar">
+            <span v-for="g in lootByRarity" :key="g.rarity" :class="'r-' + g.rarity"
+              >{{ g.count }} × {{ g.name }}</span
+            >
+          </div>
           <div v-if="seriesRecap.stop" class="os-stop">{{ seriesRecap.stop }}</div>
         </div>
-        <div class="over-sub">
+        <div v-if="!seriesRecap" class="over-sub">
           <template v-if="run.status === 'cleared'"> Butin crédité (+ trésor final) 🎉 </template>
           <template v-else>
             Tu es tombé : l'or et les ressources sont gardés, les objets restent au donjon.
@@ -611,11 +642,11 @@
         <!-- Récap du butin ramené (pour juger la rentabilité du run sans fouiller le sac) -->
         <div v-if="shownLoot.length" class="over-loot">
           <div class="ol-title">
-            Objets rapportés{{ seriesRecap ? ' (toute la série)' : '' }}
+            {{ seriesRecap ? 'Meilleurs objets' : 'Objets rapportés' }}
             <span class="ol-hint">(tape pour le détail)</span>
           </div>
           <button
-            v-for="(it, i) in shownLoot"
+            v-for="(it, i) in listedLoot"
             :key="i"
             type="button"
             class="ol-item"
@@ -630,6 +661,15 @@
               >
             </div>
             <span class="ol-chevron">›</span>
+          </button>
+          <button
+            v-if="shownLoot.length > listedLoot.length || (seriesRecap && allLoot)"
+            type="button"
+            class="ol-more"
+            data-test="loot-more"
+            @click="allLoot = !allLoot"
+          >
+            {{ allLoot ? 'Replier' : `Voir les ${shownLoot.length - listedLoot.length} autres` }}
           </button>
         </div>
         <!-- Les clés restantes, là où l'on décide de rejouer : sans ça, il fallait revenir au
@@ -926,6 +966,23 @@ const shownLoot = computed(() =>
   seriesRecap.value ? seriesRecap.value.loot : run.value.status === 'dead' ? [] : loot.value,
 );
 let seriesTimer: ReturnType<typeof setTimeout> | undefined;
+// Bilan de série : les plus rares d'abord, les premiers seulement tant qu'on n'a pas déplié.
+const RECAP_ITEMS = 5;
+const allLoot = ref(false);
+watch(seriesRecap, () => (allLoot.value = false));
+const sortedLoot = computed(() =>
+  seriesRecap.value
+    ? [...shownLoot.value].sort((a, b) => RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity])
+    : shownLoot.value,
+);
+const listedLoot = computed(() =>
+  seriesRecap.value && !allLoot.value ? sortedLoot.value.slice(0, RECAP_ITEMS) : sortedLoot.value,
+);
+const lootByRarity = computed(() => {
+  const count = new Map<Item['rarity'], number>();
+  for (const it of sortedLoot.value) count.set(it.rarity, (count.get(it.rarity) ?? 0) + 1);
+  return [...count].map(([rarity, n]) => ({ rarity, count: n, name: rarityRank(rarity).name }));
+});
 
 // ── Ladder de paliers : chaque palier se débloque en nettoyant le précédent. ──
 const clearedSet = computed(() => char.row?.cleared_dungeons ?? []);
@@ -1447,7 +1504,10 @@ function springTrap(id: number) {
     lastEvent.value = { kind: 'bad', text: `${trap.emoji} ${trap.label} ! −${dmg} PV` };
     pulse(id, 'trap', `−${dmg} PV`);
     // Piège fatal : on laisse l'effet se voir, puis la fin de run.
-    if (run.value.status === 'dead') setTimeout(() => void endRun('dead'), pulseMs.value);
+    if (run.value.status === 'dead') {
+      if (series.value) void endRun('dead');
+      else setTimeout(() => void endRun('dead'), pulseMs.value);
+    }
   } else {
     const isGold = trap.kind === 'gold';
     const pool = isGold ? gold : dust;
@@ -1742,6 +1802,7 @@ function resumeAuto() {
   scheduleAuto(200);
 }
 function scheduleAuto(ms = AUTO_STEP_MS) {
+  if (series.value) return; // série : `playInstant` enchaîne les tours sans attendre
   if (autoTimer) clearTimeout(autoTimer);
   autoTimer = setTimeout(autoTick, Math.round(ms / speed.value)); // ÷ vitesse (x2 = 2× plus rapide)
 }
@@ -1860,13 +1921,22 @@ function autoTick() {
   }
   retreat(); // sécurité ultime : on sort avec le butin
 }
+// ⚡ SÉRIE : rien n'est montré, le run se joue d'un trait avec les MÊMES actions que l'auto.
+// ⚠️ On s'arrête sur `credited`, posé dès le début d'`endRun` ; `autoMode` ne retombe qu'après
+// son `await`, et la boucle gèlerait l'onglet.
+const INSTANT_MAX_TICKS = 5000;
+function playInstant() {
+  for (let i = 0; i < INSTANT_MAX_TICKS && !credited.value; i++) autoTick();
+  if (!credited.value) retreat();
+}
 // Lance un palier NETTOYÉ en mode auto (mêmes règles/coût qu'un run manuel).
 async function startAuto(tier: Labyrinth, inSeries = false): Promise<boolean> {
   // Vitesse : toujours la maximale en auto (`speed`), sans sélecteur.
   const ok = await start(tier, inSeries);
   if (ok && phase.value === 'running') {
     autoMode.value = true;
-    scheduleAuto(800);
+    if (series.value) playInstant();
+    else scheduleAuto(800);
   }
   return ok;
 }
@@ -1921,8 +1991,8 @@ async function nextSeriesRun() {
 }
 function closeSeries(stop: string) {
   const s = series.value;
-  // Un seul run joué (série coupée dès le premier) : la modale normale suffit.
-  if (s && s.done > 1) seriesRecap.value = { ...s, loot: [...s.loot], stop };
+  // Même coupée après un seul run, une série se termine sur son bilan (aucune carte à montrer).
+  if (s && s.done > 0) seriesRecap.value = { ...s, loot: [...s.loot], stop };
   series.value = null;
   over.value = true;
   void endSeriesWrites();
@@ -1998,7 +2068,7 @@ async function endRun(outcome: 'cleared' | 'dead' | 'retreat') {
     const cost = selectedLaby.value ? labyKeyCost(selectedLaby.value.id) : Infinity;
     if (keys.value >= cost) {
       clearSeriesTimer();
-      seriesTimer = setTimeout(() => void nextSeriesRun(), Math.round(1200 / speed.value));
+      seriesTimer = setTimeout(() => void nextSeriesRun(), 30); // le temps d'afficher l'avancement
       return;
     }
     return closeSeries(`Plus assez de clés pour les ${s.total - s.done} run(s) restant(s).`);
@@ -2365,6 +2435,44 @@ function returnToLobby() {
 .os-pills .bad {
   color: var(--d4);
   border-color: color-mix(in srgb, var(--d4) 50%, var(--line));
+}
+.os-rar {
+  margin-top: 6px;
+}
+.ol-more {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+.series-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 64px 0;
+}
+.sw-emo {
+  font-size: 44px;
+}
+.sw-txt {
+  font-size: 22px;
+  font-weight: 700;
+}
+.sw-bar {
+  width: min(260px, 80%);
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.sw-fill {
+  height: 100%;
+  background: var(--accent);
 }
 .os-stop {
   margin-top: 6px;

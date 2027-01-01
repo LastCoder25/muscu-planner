@@ -28,13 +28,14 @@ describe('🫧 pulseRoomOf — l’effet d’une salle ne survit pas à son éta
 });
 
 describe('⏭️ animationsSkipped', () => {
-  it('saute en auto ou en série quand demandé', () => {
+  it('saute en auto quand demandé, et TOUJOURS en série', () => {
     expect(animationsSkipped(true, true, false)).toBe(true);
     expect(animationsSkipped(true, false, true)).toBe(true);
+    expect(animationsSkipped(false, true, true)).toBe(true);
   });
   it('ne saute jamais à la main, ni si le joueur ne l’a pas demandé', () => {
     expect(animationsSkipped(true, false, false)).toBe(false);
-    expect(animationsSkipped(false, true, true)).toBe(false);
+    expect(animationsSkipped(false, true, false)).toBe(false);
   });
 });
 
