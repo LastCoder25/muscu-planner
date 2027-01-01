@@ -58,6 +58,8 @@ describe('le terme', () => {
     expect(isLapsedChallenge(lapsed())).toBe(true);
     expect(challengeXpBreakdown(lapsed()).bonus).toBe(0);
     expect(evaluateAchievements([lapsed()])).toEqual(evaluateAchievements([mk()]));
+    // Abandonné ensuite : ce n'est plus « arrivé à terme ».
+    expect(isLapsedChallenge(lapsed({ status: 'abandoned' }))).toBe(false);
     // Les jours rattrapés après coup atteignent le total : c'est une réussite.
     const caught = lapsed({ progress: full });
     expect(isLapsedChallenge(caught)).toBe(false);

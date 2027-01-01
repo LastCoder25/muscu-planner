@@ -527,7 +527,6 @@ import {
   scaleRemaining,
   extendChallenge,
   isLapsedChallenge,
-  challengeEndDate,
   addDaysIso,
   suggestSetFromHistory,
   challengeUnitLabel,
@@ -1274,7 +1273,7 @@ function editDay(d: number) {
       const nextStatus: 'done' | 'active' | undefined =
         complete && c.status !== 'done'
           ? 'done'
-          : !complete && c.status === 'done' && today <= challengeEndDate(c)
+          : !complete && c.status === 'done' && !c.config.lapsed
             ? 'active'
             : undefined;
       if (nextStatus) c.status = nextStatus;

@@ -1420,7 +1420,8 @@ export function challengeNextStatus(
 
 /** Arrivé à son terme SANS atteindre son total : « terminé », mais ni réussite ni prime. */
 export function isLapsedChallenge(ch: Challenge): boolean {
-  return ch.config.lapsed === true && !isChallengeComplete(ch);
+  // ⚠️ Le statut compte : un défi échu puis ABANDONNÉ garde la marque, mais c'est un abandon.
+  return ch.status === 'done' && ch.config.lapsed === true && !isChallengeComplete(ch);
 }
 
 /** Pendant combien de jours après le terme on propose de continuer. */
