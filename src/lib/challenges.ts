@@ -39,6 +39,8 @@ export interface ChallengeConfig {
   variation?: number; // pyramidal progressif : % d'amplitude alternée entre pyramides (anti-monotonie)
   rest_weekdays?: number[]; // 0=dim … 6=sam
   reminder_time?: string; // « HH:MM »
+  lapsed?: boolean; // clos à son terme sans avoir atteint le total
+  resume_declined?: boolean; // « laisser clôturé » : on ne repropose plus de continuer
   carry_over?: boolean; // report du surplus/déficit d'un jour sur les suivants
   adaptive?: boolean; // difficulté auto : s'ajuste au ressenti + résultat (calibration implicite)
   capacity?: number; // échelle courante (pic) pilotée par l'autorégulation
@@ -556,21 +558,31 @@ export function scaleRemaining(
 
 /** Prolonge un défi de `addDays` jours : le passé est intact, on ajoute des jours
  *  au niveau courant (respecte les jours de repos). Cumulé : total au prorata.
+ *  Terme déjà passé (`todayIso`) : les jours écoulés depuis sont à 0 (pas de dette) et les
+ *  `addDays` jours partent d'AUJOURD'HUI — sinon « +3 j » resterait expiré.
  *  La prime de complétion se recalcule d'elle-même sur la durée totale finale. */
 export function extendChallenge(
   ch: Challenge,
   addDays: number,
+  todayIso?: string,
 ): { duration_days: number; daily_targets: number[]; config: ChallengeConfig } {
   const add = Math.max(1, Math.round(addDays));
-  const newDuration = ch.duration_days + add;
+  const gap = todayIso ? Math.max(0, diffDays(ch.start_date, todayIso) - ch.duration_days) : 0;
+  const newDuration = ch.duration_days + gap + add;
+  const kept: ChallengeConfig = { ...ch.config };
+  delete kept.lapsed;
+  delete kept.resume_declined;
+  const idle: number[] = Array(gap).fill(0);
   if (ch.format === 'cumulative') {
-    const total = Math.round(((ch.config.total ?? 0) * newDuration) / (ch.duration_days || 1));
+    const total = Math.round(
+      ((ch.config.total ?? 0) * (ch.duration_days + add)) / (ch.duration_days || 1),
+    );
     return {
       duration_days: newDuration,
       // Le cumulatif a un daily_targets de zéros LONG de duration_days (pour le
       // calendrier) → on l'allonge aussi, sinon l'affichage des jours ne s'adapte pas.
-      daily_targets: [...ch.daily_targets, ...Array(add).fill(0)],
-      config: { ...ch.config, total },
+      daily_targets: [...ch.daily_targets, ...Array(gap + add).fill(0)],
+      config: { ...kept, total },
     };
   }
   // Niveau courant = dernier objectif non nul (ou capacité/départ).
@@ -581,14 +593,14 @@ export function extendChallenge(
     1;
   const rest = ch.config.rest_weekdays ?? [];
   const extra: number[] = [];
-  for (let d = ch.duration_days; d < newDuration; d++) {
+  for (let d = ch.duration_days + gap; d < newDuration; d++) {
     const isRest = rest.includes(dayFromIso(addDaysIso(ch.start_date, d)).getDay());
     extra.push(isRest ? 0 : Math.max(1, Math.round(lastTarget)));
   }
   return {
     duration_days: newDuration,
-    daily_targets: [...ch.daily_targets, ...extra],
-    config: { ...ch.config },
+    daily_targets: [...ch.daily_targets, ...idle, ...extra],
+    config: kept,
   };
 }
 
@@ -796,7 +808,7 @@ export function evaluateAchievements(challenges: Challenge[]): string[] {
   // de complétion (sinon on en lancerait un par semaine pour les badges). Ses reps comptent
   // quand même dans les paliers de reps ci-dessous.
   const scored = challenges.filter((c) => c.format !== 'open');
-  const done = scored.filter((c) => c.status === 'done');
+  const done = scored.filter((c) => c.status === 'done' && !isLapsedChallenge(c));
   const abandoned = scored.filter((c) => c.status === 'abandoned');
   // Seuls les défis en REPS comptent pour les paliers de reps : le temps (gainage)
   // ne doit pas gonfler les compteurs (anti-triche « laisser traîner le chrono »).
@@ -1057,6 +1069,8 @@ function completionBonusOf(ch: Challenge): number {
   // 🔁 Découverte : pas d'objectif à réussir, donc PAS de prime (sinon on en lancerait un par
   // semaine pour la prime). Les reps rapportent leur XP normale (`effortXpRaw`).
   if (ch.format === 'open') return 0;
+  // ⌛ Arrivé à terme sans son total : la clôture automatique ne verse rien de plus.
+  if (isLapsedChallenge(ch)) return 0;
   const total = plannedEffort(ch);
   if (total <= 0 || !(isChallengeComplete(ch) || ch.status === 'done')) return 0;
   // Prime adaptée au format. Le poids de rep pondère la magnitude (pas la complétion).
@@ -1101,7 +1115,15 @@ export function activeDaysOf(ch: Challenge): number {
 // Matériel qui ajoute une CHARGE externe (≠ structurel : pullup_bar, dip_station,
 // bench, rack ne portent pas de charge → poids du corps).
 // (`ez_bar` y manquait : un curl barre EZ était traité « poids du corps » — option « assisté » absurde, rep sans le facteur de charge.)
-const LOADED_EQUIPMENT = ['barbell', 'ez_bar', 'trap_bar', 'dumbbells', 'kettlebell', 'machine', 'cable'];
+const LOADED_EQUIPMENT = [
+  'barbell',
+  'ez_bar',
+  'trap_bar',
+  'dumbbells',
+  'kettlebell',
+  'machine',
+  'cable',
+];
 
 /** Exo INTRINSÈQUEMENT assisté (variante « (élastique) » : tractions/dips assistés).
  *  Détecté par le nom → sa rep vaut moins (comme une rep « assisté » cochée), et on
@@ -1386,10 +1408,37 @@ export function groupChallengeSets<T extends { reps: number; mini?: true; date?:
 export function challengeEndDate(ch: Pick<Challenge, 'start_date' | 'duration_days'>): string {
   return addDaysIso(ch.start_date, Math.max(1, ch.duration_days) - 1);
 }
-/** Un défi Découverte dont les 7 jours sont écoulés : il se CLÔT (statut « terminé », jamais
- *  « abandonné » : il n'y a pas de notion d'échec). */
-export function openChallengeExpired(ch: Challenge, todayIso: string): boolean {
-  return ch.format === 'open' && ch.status === 'active' && todayIso > challengeEndDate(ch);
+/** LE statut réel d'un défi — SOURCE UNIQUE : passé son dernier jour (inclus), un défi « actif »
+ *  est terminé. ⚠️ À LIRE chez un AMI au lieu du champ stocké : la clôture n'est écrite que quand
+ *  son propriétaire ouvre l'app (même piège que `comboNextStatus`). */
+export function challengeNextStatus(
+  ch: Pick<Challenge, 'status' | 'start_date' | 'duration_days'>,
+  todayIso: string,
+): ChallengeStatus {
+  return ch.status === 'active' && todayIso > challengeEndDate(ch) ? 'done' : ch.status;
+}
+
+/** Arrivé à son terme SANS atteindre son total : « terminé », mais ni réussite ni prime. */
+export function isLapsedChallenge(ch: Challenge): boolean {
+  return ch.config.lapsed === true && !isChallengeComplete(ch);
+}
+
+/** Pendant combien de jours après le terme on propose de continuer. */
+export const RESUME_WINDOW_DAYS = 7;
+/** Les rallonges proposées. */
+export const RESUME_CHOICES = [3, 7] as const;
+
+/** Peut-on encore proposer de continuer ce défi ? (jamais un Découverte : 7 jours, point) */
+export function canResumeChallenge(ch: Challenge, todayIso: string): boolean {
+  const since = diffDays(challengeEndDate(ch), todayIso);
+  return (
+    ch.format !== 'open' &&
+    ch.status === 'done' &&
+    isLapsedChallenge(ch) &&
+    !ch.config.resume_declined &&
+    since >= 1 &&
+    since <= RESUME_WINDOW_DAYS
+  );
 }
 
 /** Le bilan d'un défi Découverte. */

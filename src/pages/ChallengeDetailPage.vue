@@ -113,7 +113,7 @@
 
         <!-- Avance/retard — visible même les jours de repos -->
         <div
-          v-if="showBalance"
+          v-if="showBalance && !lapsed"
           class="carry-badge"
           :class="balDisplay > 0 ? 'ahead' : balDisplay < 0 ? 'behind' : 'even'"
         >
@@ -130,7 +130,8 @@
         </div>
 
         <!-- Exécution du jour -->
-        <div v-if="statusDone" class="done-banner">
+        <ChallengeResumeCard v-if="lapsed" :ch="ch" />
+        <div v-else-if="statusDone" class="done-banner">
           <q-icon name="emoji_events" size="20px" /> Challenge terminé — bravo !
           <button class="reopen-btn" @click="reopenChallenge">
             ↩ Rouvrir (corriger une erreur)
@@ -459,7 +460,7 @@
         <button v-if="canPropose" class="adjust" @click="proposeToFriend">
           <q-icon name="group_add" size="16px" /> Proposer à un ami
         </button>
-        <button v-if="ch.status !== 'abandoned'" class="adjust" @click="extendDialog">
+        <button v-if="ch.status !== 'abandoned' && !lapsed" class="adjust" @click="extendDialog">
           <q-icon name="add" size="16px" /> Prolonger le défi
         </button>
         <button
@@ -525,6 +526,8 @@ import {
   adaptiveDayAdjustment,
   scaleRemaining,
   extendChallenge,
+  isLapsedChallenge,
+  challengeEndDate,
   addDaysIso,
   suggestSetFromHistory,
   challengeUnitLabel,
@@ -546,6 +549,7 @@ import { useFriendsStore } from '@/stores/friends';
 import { mondayOffset, startLabel } from '@/lib/startDate';
 import ChallengeCelebration from '@/components/ChallengeCelebration.vue';
 import OpenChallengeView from '@/components/OpenChallengeView.vue';
+import ChallengeResumeCard from '@/components/ChallengeResumeCard.vue';
 import FractionRow from '@/components/FractionRow.vue';
 import { miniLineLabel } from '@/lib/combo';
 import SetLogDialog from '@/components/SetLogDialog.vue';
@@ -657,6 +661,7 @@ const stats = computed(() =>
 );
 const dayIndex = computed(() => stats.value.dayIndex);
 const statusDone = computed(() => ch.value?.status === 'done');
+const lapsed = computed(() => !!ch.value && isLapsedChallenge(ch.value));
 const inToday = computed(() => {
   if (!ch.value || statusDone.value) return false;
   const d = dayIndex.value;
@@ -1269,7 +1274,7 @@ function editDay(d: number) {
       const nextStatus: 'done' | 'active' | undefined =
         complete && c.status !== 'done'
           ? 'done'
-          : !complete && c.status === 'done'
+          : !complete && c.status === 'done' && today <= challengeEndDate(c)
             ? 'active'
             : undefined;
       if (nextStatus) c.status = nextStatus;
@@ -1407,7 +1412,7 @@ function editDifficulty() {
 async function applyExtend(add: number) {
   const c = ch.value;
   if (!c || add <= 0) return;
-  const { duration_days, daily_targets, config } = extendChallenge(c, add);
+  const { duration_days, daily_targets, config } = extendChallenge(c, add, today);
   $q.loading.show({ message: 'Prolongation…' });
   try {
     await store.updateDuration(id, duration_days, daily_targets, config);

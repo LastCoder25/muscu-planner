@@ -154,6 +154,9 @@ import { useAuthStore } from '@/stores/auth';
 import {
   challengeStats,
   challengeLiveBalance,
+  challengeNextStatus,
+  isChallengeComplete,
+  isLapsedChallenge,
   logicalToday,
   challengeValueUnit,
   type Challenge,
@@ -201,8 +204,18 @@ const questsWhen = computed(() =>
 );
 
 const pseudo = computed(() => friends.pseudos[friendId] ?? '');
-const activeChallenges = computed(() => challenges.value.filter((c) => c.status === 'active'));
-const doneCount = computed(() => challenges.value.filter((c) => c.status === 'done').length);
+// ⚠️ STATUT RECALCULÉ (cf. `challengeNextStatus`) : seuls les défis réellement en cours.
+const statusOf = (c: Challenge) => challengeNextStatus(c, logicalToday());
+const activeChallenges = computed(() => challenges.value.filter((c) => statusOf(c) === 'active'));
+// « Réussis » : un défi arrivé à terme sans son total n'en est pas un.
+const doneCount = computed(
+  () =>
+    challenges.value.filter(
+      (c) =>
+        statusOf(c) === 'done' &&
+        (c.status === 'done' ? !isLapsedChallenge(c) : isChallengeComplete(c)),
+    ).length,
+);
 // ⚠️ STATUT RECALCULÉ, pas le champ stocké : le balayage de fermeture ne tourne que chez le
 // propriétaire, donc un 360 d'ami périmé reste « actif » en base tant qu'il n'a pas rouvert
 // l'app. Même règle que son propre écran (`activeCombo`), sur une liste triée par la requête.

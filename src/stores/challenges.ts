@@ -9,7 +9,9 @@ import {
   isChallengeComplete,
   evaluateAchievements,
   logicalToday,
-  openChallengeExpired,
+  challengeNextStatus,
+  extendChallenge,
+  isLapsedChallenge,
   type Challenge,
   type ChallengeStatus,
   type DayProgress,
@@ -83,22 +85,27 @@ export const useChallengesStore = defineStore('challenges', () => {
       .eq('user_id', uid)
       .order('created_at', { ascending: false });
     if (error) throw error;
-    list.value = data ?? [];
-    loaded.value = true;
-    // 🔁 Un défi Découverte n'a ni objectif ni échec : à la fin de ses 7 jours il se CLÔT en
-    // « terminé » (jamais « abandonné »). Personne d'autre ne le ferait (aucune série n'arrive).
+    // ⌛ Un défi passé son terme se CLÔT (« terminé »). Personne d'autre ne le ferait : aucune
+    // série n'arrive plus. ⚠️ AVANT d'assigner la liste : l'XP ne doit pas bouger après coup.
+    const rows: Challenge[] = data ?? [];
     const today = logicalToday();
-    for (const c of list.value) {
-      if (!openChallengeExpired(c, today)) continue;
+    for (const c of rows) {
+      if (challengeNextStatus(c, today) === c.status) continue;
       c.status = 'done';
+      if (!isChallengeComplete(c)) c.config = { ...c.config, lapsed: true };
+      // ⚠️ Filtré sur le statut et la durée : ne pas refermer un défi prolongé ailleurs.
       void supabase
         .from('challenges')
-        .update({ status: 'done' })
+        .update({ status: 'done', config: c.config })
         .eq('id', c.id)
+        .eq('status', 'active')
+        .eq('duration_days', c.duration_days)
         .then(({ error }) => {
-          if (error) console.error('clôture Découverte', error);
+          if (error) console.error('clôture à terme', error);
         });
     }
+    list.value = rows;
+    loaded.value = true;
     return list.value;
   }
 
@@ -167,6 +174,36 @@ export const useChallengesStore = defineStore('challenges', () => {
   }
 
   // Prolongation : met à jour la durée + le plan.
+  /** « Continuer » un défi arrivé à terme : `days` jours à partir d'aujourd'hui. */
+  async function resume(id: string, days: number) {
+    const c = list.value.find((x) => x.id === id);
+    if (!c) return;
+    const lane = challengeLane(c);
+    const res = canAddChallenge(
+      list.value
+        .filter((o) => o.id !== id && o.status === 'active' && challengeLane(o) === lane)
+        .map((o) => ({
+          accessory: isAccessoryMuscle(o.muscle_primary),
+          durationDays: o.duration_days,
+        })),
+      { accessory: isAccessoryMuscle(c.muscle_primary), durationDays: days },
+    );
+    if (!res.ok) throw new ChallengeLimitError(lane, res.reason);
+    const next = extendChallenge(c, days, logicalToday());
+    await updateDuration(id, next.duration_days, next.daily_targets, next.config);
+    await setStatus(id, 'active');
+  }
+
+  /** « Laisser clôturé » : on ne repropose plus. */
+  async function declineResume(id: string) {
+    const c = list.value.find((x) => x.id === id);
+    if (!c) return;
+    const config = { ...c.config, resume_declined: true };
+    const { error } = await supabase.from('challenges').update({ config }).eq('id', id);
+    if (error) throw error;
+    c.config = config;
+  }
+
   async function updateDuration(
     id: string,
     duration_days: number,
@@ -206,7 +243,10 @@ export const useChallengesStore = defineStore('challenges', () => {
     const ids = challengeIdsForActivity(input.activity);
     const fed: string[] = [];
     for (const c of list.value) {
-      if (c.status !== 'active' || !ids.includes(c.exercise_id)) continue;
+      // Une sortie du dernier jour saisie le lendemain compte encore (`addContribution` borne
+      // à la période du défi).
+      if (!(c.status === 'active' || isLapsedChallenge(c)) || !ids.includes(c.exercise_id))
+        continue;
       // Défis cardio en temps = MINUTES (vélo/course/marche) → on ajoute les
       // minutes directement (plus de conversion en secondes).
       const amount =
@@ -271,7 +311,7 @@ export const useChallengesStore = defineStore('challenges', () => {
       const complete = isChallengeComplete(next);
       const status: ChallengeStatus | undefined = complete
         ? 'done'
-        : c.status === 'done'
+        : c.status === 'done' && !c.config.lapsed
           ? 'active'
           : undefined;
       try {
@@ -350,6 +390,8 @@ export const useChallengesStore = defineStore('challenges', () => {
     updateProgress,
     updatePlan,
     updateDuration,
+    resume,
+    declineResume,
     applyCardioLog,
     removeCardioLog,
     setStatus,

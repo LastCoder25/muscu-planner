@@ -16,7 +16,7 @@ import {
   fractionDay,
   groupChallengeSets,
   isChallengeComplete,
-  openChallengeExpired,
+  challengeNextStatus,
   openChallengeReport,
   recalibrationSuggestion,
   removeLastFractionTake,
@@ -255,10 +255,11 @@ describe('🔁 le format Découverte : rien ne divise par zéro, rien n’est «
   });
   it('se clôt à la fin des 7 jours, en « terminé » seulement', () => {
     expect(challengeEndDate(week)).toBe(D(6));
-    expect(openChallengeExpired(week, D(6))).toBe(false); // le dernier jour est encore le sien
-    expect(openChallengeExpired(week, D(7))).toBe(true);
-    expect(openChallengeExpired({ ...week, status: 'done' }, D(9))).toBe(false);
-    expect(openChallengeExpired({ ...week, format: 'fixed' }, D(9))).toBe(false);
+    expect(challengeNextStatus(week, D(6))).toBe('active'); // le dernier jour est encore le sien
+    expect(challengeNextStatus(week, D(7))).toBe('done');
+    expect(challengeNextStatus({ ...week, status: 'abandoned' }, D(9))).toBe('abandoned');
+    // Tous les formats se closent à leur terme, plus seulement la Découverte.
+    expect(challengeNextStatus({ ...week, format: 'fixed' }, D(9))).toBe('done');
   });
   it('est au catalogue des formats, et la base n’en limite aucun (aucune migration)', () => {
     expect(CHALLENGE_FORMATS.map((f) => f.id)).toContain('open');
@@ -308,7 +309,7 @@ describe('🔁 équilibre du corps, stats, agenda : 30 prises = 3 séries', () =
     };
     const card = friendCard(
       { userId: 'u', pseudo: 'Léa', challenges: [running], combos: [] } as never,
-      '2026-11-10',
+      '2026-11-08',
     );
     expect([card.pct, card.challenges]).toEqual([null, 1]);
   });

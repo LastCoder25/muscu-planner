@@ -6,7 +6,7 @@
 // lecture. Les tuiles de la page Amis ne sont qu'une LECTURE de ces lignes.
 //
 // Pur et testable : aucune horloge interne, `todayIso` est toujours passé.
-import { challengeStats, type Challenge } from './challenges';
+import { challengeNextStatus, challengeStats, type Challenge } from './challenges';
 import { activeCombo, comboNextStatus, comboProgressPct, type ComboChallenge } from './combo';
 import { addDaysUtcIso } from './startDate';
 
@@ -68,7 +68,8 @@ export function shownCombo<T extends ComboChallenge>(
 
 export function friendCard(f: FriendTraining, todayIso: string): FriendCard {
   const combo = shownCombo(f.combos, todayIso);
-  const running = f.challenges.filter((c) => c.status === 'active');
+  // ⚠️ STATUT RECALCULÉ : un ami qui n'a pas rouvert l'app a encore des défis « actifs » périmés.
+  const running = f.challenges.filter((c) => challengeNextStatus(c, todayIso) === 'active');
   // 🔁 Découverte : pas d'objectif, donc pas de pourcentage.
   const goals = running.filter((c) => c.format !== 'open');
   const pct = combo

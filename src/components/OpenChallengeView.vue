@@ -139,7 +139,7 @@ import {
   challengeDayXp,
   fractionDay,
   logicalToday,
-  openChallengeExpired,
+  challengeNextStatus,
   openChallengeReport,
   removeLastFractionTake,
   type Challenge,
@@ -253,7 +253,8 @@ function goFollowUp() {
 
 onMounted(() => {
   // Les 7 jours sont écoulés : le défi se clôt (statut « terminé », jamais « abandonné »).
-  if (openChallengeExpired(props.ch, today)) void store.setStatus(props.ch.id, 'done');
+  if (challengeNextStatus(props.ch, today) !== props.ch.status)
+    void store.setStatus(props.ch.id, 'done');
 });
 </script>
 

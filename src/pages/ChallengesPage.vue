@@ -89,6 +89,9 @@
           </div>
         </div>
 
+        <!-- ⌛ Arrivés à terme il y a peu : on propose de continuer. -->
+        <ChallengeResumeCard v-for="c in resumable" :key="c.id" :ch="c" named />
+
         <div v-if="shown.length === 0" class="empty-tile" data-test="empty-active">
           <span class="et-emo" aria-hidden="true">🔥</span>
           <span class="et-txt">Aucun challenge en cours.</span>
@@ -628,6 +631,7 @@
 </template>
 
 <script setup lang="ts">
+import ChallengeResumeCard from '@/components/ChallengeResumeCard.vue';
 defineProps<{ embedded?: boolean }>();
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
@@ -650,6 +654,8 @@ import ComboSwapSheet from '@/components/ComboSwapSheet.vue';
 import SetLogDialog from '@/components/SetLogDialog.vue';
 import {
   challengeStats,
+  canResumeChallenge,
+  isLapsedChallenge,
   challengeXpPoints,
   challengeXpBreakdown,
   effortPaidByOutings,
@@ -1205,6 +1211,7 @@ const tab = ref(ALL_TABS.includes(String(route.query.tab)) ? String(route.query.
 
 const LIST_TABS = ['active', 'done', 'abandoned'];
 const shown = computed(() => store.list.filter((c) => c.status === tab.value));
+const resumable = computed(() => store.list.filter((c) => canResumeChallenge(c, logicalToday())));
 const unlocked = computed(() => new Set(store.unlocked));
 const unlockedCount = computed(() => ACHIEVEMENTS.filter((a) => unlocked.value.has(a.code)).length);
 const xpInfo = computed(() => computeLevel(challengeXpPoints(store.list)));
@@ -1333,6 +1340,7 @@ function fmtName(f: string) {
   return formatOption(f)?.name ?? f;
 }
 function statusLabel(c: Challenge) {
+  if (isLapsedChallenge(c)) return 'arrivé à terme';
   return c.status === 'active' ? 'en cours' : c.status === 'done' ? 'terminé' : 'abandonné';
 }
 
