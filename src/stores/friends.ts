@@ -244,7 +244,7 @@ export const useFriendsStore = defineStore('friends', () => {
   /** Entraînement d'un ami — lecture autorisée par la RLS, pas par ce code. */
   /** Entraînement de TOUS les amis en 2 requêtes, pour le fil d'activité.
    *  Aucune table dédiée : on relit les défis que les policies `*_read_friends`
-   *  autorisent déjà, et `buildFriendFeed` en dérive les événements. */
+   *  autorisent déjà, et `friendCard` en dérive les tuiles. */
   async function fetchShared(userId: string) {
     me.value = userId;
     const { data, error } = await supabase
@@ -371,7 +371,7 @@ export const useFriendsStore = defineStore('friends', () => {
       .eq('user_id', friendId)
       .maybeSingle();
     if (error) throw error;
-    return (data) ?? null;
+    return data ?? null;
   }
 
   return {

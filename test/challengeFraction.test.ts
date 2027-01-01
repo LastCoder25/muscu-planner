@@ -28,7 +28,7 @@ import { CHALLENGE_FORMATS } from '@/data/challengeFormats';
 import { followUpTarget } from '@/lib/repsHabit';
 import { challengeLogEntries } from '@/lib/volume';
 import { doneVolume } from '@/lib/bodyBalance';
-import { buildFriendFeed } from '@/lib/friendFeed';
+import { friendCard } from '@/lib/friendFeed';
 import { REP_XP, XP_MULT } from '@/lib/athlete';
 
 const START = '2026-11-02'; // un lundi
@@ -300,19 +300,17 @@ describe('🔁 équilibre du corps, stats, agenda : 30 prises = 3 séries', () =
     );
     expect(v.totalSets).toBeCloseTo(3, 5);
   });
-  it('le fil des amis ne dit jamais qu’un défi Découverte est « bouclé » ni son pourcentage', () => {
-    const now = '2026-11-10T12:00:00.000Z';
-    const done = {
-      ...open(takes.progress, { status: 'done' }),
+  it('la tuile d’un ami ne donne aucun pourcentage à un défi Découverte', () => {
+    const running = {
+      ...open(takes.progress, { status: 'active' }),
       created_at: '2026-11-02T08:00:00.000Z',
       updated_at: '2026-11-09T08:00:00.000Z',
     };
-    const feed = buildFriendFeed(
-      [{ userId: 'u', pseudo: 'Léa', challenges: [done], combos: [] } as never],
-      now,
+    const card = friendCard(
+      { userId: 'u', pseudo: 'Léa', challenges: [running], combos: [] } as never,
       '2026-11-10',
     );
-    expect(feed.every((i) => !/bouclé|%/.test(i.text))).toBe(true);
+    expect([card.pct, card.challenges]).toEqual([null, 1]);
   });
 });
 

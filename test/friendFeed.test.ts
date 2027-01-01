@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildFriendFeed, feedWhen, FEED_RECENT_DAYS, type FriendTraining } from '@/lib/friendFeed';
+import { feedWhen, friendCard, sortFriendCards, type FriendTraining } from '@/lib/friendFeed';
 import type { Challenge } from '@/lib/challenges';
 import type { ComboChallenge } from '@/lib/combo';
 
@@ -41,99 +41,80 @@ function friend(o: Partial<FriendTraining> = {}): FriendTraining {
   return { userId: 'u1', pseudo: 'Marie', challenges: [], combos: [], ...o };
 }
 
-describe('buildFriendFeed', () => {
-  it('dérive « a lancé » et « en est à N % » sans rien ajouter en base', () => {
-    const feed = buildFriendFeed([friend({ challenges: [ch({ id: 'a' })] })], NOW, TODAY);
-    expect(feed.map((i) => i.kind)).toEqual(['progress', 'started']);
-    expect(feed[0]!.text).toMatch(/en est à \d+ % de « 100 pompes »/);
-    expect(feed[1]!.text).toBe('a lancé « 100 pompes »');
-    expect(feed[0]!.pseudo).toBe('Marie');
-  });
-
-  it('un défi bouclé donne UN seul événement, à 100 %', () => {
-    const feed = buildFriendFeed(
-      [friend({ challenges: [ch({ id: 'a', status: 'done' })] })],
-      NOW,
-      TODAY,
-    );
-    expect(feed).toHaveLength(1);
-    expect(feed[0]!.kind).toBe('done');
-    expect(feed[0]!.text).toBe('a bouclé « 100 pompes »');
-    expect(feed[0]!.pct).toBe(100);
-  });
-
-  it('pas de doublon « lancé » + « en cours » le jour même', () => {
-    const sameDay = ch({
-      id: 'a',
-      created_at: '2026-09-09T08:00:00.000Z',
-      updated_at: '2026-09-09T09:00:00.000Z',
+describe('friendCard', () => {
+  /** Un challenge dont les `days` premiers jours (sur 7) sont faits. */
+  const pushed = (days: number) =>
+    ch({
+      id: 'p' + days,
+      progress: Array.from({ length: days }, (_, i) => ({
+        day: i,
+        date: '2026-09-0' + (4 + i),
+        target: 20,
+        done: 20,
+        elapsed_sec: 0,
+        completed: true,
+      })),
     });
-    const feed = buildFriendFeed([friend({ challenges: [sameDay] })], NOW, TODAY);
-    expect(feed.map((i) => i.kind)).toEqual(['started']);
+  it('le Défi 360 en cours donne le pourcentage, même avec des challenges à côté', () => {
+    const card = friendCard(friend({ challenges: [pushed(1)], combos: [co({ id: 'c' })] }), TODAY);
+    expect([card.source, card.pct, card.challenges]).toEqual(['combo', 0, 1]);
   });
-
-  it("n'expose pas les abandons — le fil motive, il ne dénonce pas", () => {
-    const feed = buildFriendFeed(
-      [
-        friend({
-          challenges: [ch({ id: 'a', status: 'abandoned' })],
-          combos: [co({ id: 'b', status: 'abandoned' })],
-        }),
-      ],
-      NOW,
-      TODAY,
-    );
-    expect(feed).toEqual([]);
+  it('sans 360 : la moyenne des challenges en cours, le « Découverte » exclu', () => {
+    const open = ch({ id: 'o', format: 'open' });
+    const card = friendCard(friend({ challenges: [pushed(6), pushed(0), open] }), TODAY);
+    expect([card.source, card.pct, card.challenges]).toEqual(['challenges', 43, 3]);
   });
-
-  it('oublie ce qui est trop vieux', () => {
-    const old = ch({
-      id: 'a',
-      status: 'done',
-      updated_at: '2026-08-01T08:00:00.000Z',
-    });
-    expect(buildFriendFeed([friend({ challenges: [old] })], NOW, TODAY)).toEqual([]);
-    const fresh = ch({
-      id: 'b',
-      status: 'done',
-      updated_at: new Date(Date.parse(NOW) - (FEED_RECENT_DAYS - 1) * 86400000).toISOString(),
-    });
-    expect(buildFriendFeed([friend({ challenges: [fresh] })], NOW, TODAY)).toHaveLength(1);
+  it('rien en cours : pas de pourcentage, mais la dernière activité reste', () => {
+    const card = friendCard(friend({ challenges: [ch({ id: 'd', status: 'done' })] }), TODAY);
+    expect([card.source, card.pct, card.lastAt]).toEqual([null, null, '2026-09-09T18:00:00.000Z']);
   });
-
-  it('ignore un horodatage dans le futur (horloge client décalée)', () => {
-    const future = ch({ id: 'a', status: 'done', updated_at: '2026-12-01T08:00:00.000Z' });
-    expect(buildFriendFeed([friend({ challenges: [future] })], NOW, TODAY)).toEqual([]);
+  it('un défi abandonné ne compte pas comme activité', () => {
+    const card = friendCard(friend({ challenges: [ch({ id: 'a', status: 'abandoned' })] }), TODAY);
+    expect(card.lastAt).toBeNull();
   });
-
-  it('mélange les amis, le plus récent en tête, et borne la longueur', () => {
-    const a = friend({
-      userId: 'u1',
-      pseudo: 'Marie',
-      challenges: [ch({ id: 'a', status: 'done', updated_at: '2026-09-08T10:00:00.000Z' })],
+  it('le 360 lu est le plus RÉCENT, quel que soit l’ordre reçu', () => {
+    const old = co({
+      id: 'old',
+      created_at: '2026-09-04T07:00:00.000Z',
+      legs: [
+        {
+          slot: 'push',
+          exercise_id: 'ex',
+          target: 1,
+          count_mode: 'sets',
+          sets: [{ date: TODAY, reps: 5 }],
+        },
+      ] as never,
+      duration_days: 30,
     });
-    const b = friend({
-      userId: 'u2',
-      pseudo: 'Paul',
-      combos: [co({ id: 'b', status: 'done', updated_at: '2026-09-09T10:00:00.000Z' })],
-    });
-    const feed = buildFriendFeed([a, b], NOW, TODAY);
-    expect(feed.map((i) => i.pseudo)).toEqual(['Paul', 'Marie']);
-    for (let i = 1; i < feed.length; i++) expect(feed[i - 1]!.at >= feed[i]!.at).toBe(true);
-
-    const many = friend({
-      challenges: Array.from({ length: 30 }, (_, i) => ch({ id: 'c' + i })),
-    });
-    expect(buildFriendFeed([many], NOW, TODAY, 5)).toHaveLength(5);
+    const recent = co({ id: 'new', created_at: '2026-09-05T07:00:00.000Z' });
+    expect(friendCard(friend({ combos: [old, recent] }), TODAY).pct).toBe(0);
   });
-
-  it('donne des clés de rendu uniques', () => {
-    const feed = buildFriendFeed(
-      [friend({ challenges: [ch({ id: 'a' })], combos: [co({ id: 'b' })] })],
-      NOW,
-      TODAY,
-    );
-    expect(new Set(feed.map((i) => i.id)).size).toBe(feed.length);
+  it('un 360 bouclé reste à 100 % tant que sa période court, plus après', () => {
+    const done = co({
+      id: 'full',
+      legs: [
+        {
+          slot: 'push',
+          exercise_id: 'ex',
+          target: 1,
+          count_mode: 'sets',
+          sets: [{ date: TODAY, reps: 5 }],
+        },
+      ] as never,
+    });
+    expect(friendCard(friend({ combos: [done] }), TODAY).pct).toBe(100);
+    expect(friendCard(friend({ combos: [done] }), '2026-09-20').pct).toBeNull();
+  });
+  it('les amis récemment actifs d’abord, puis par pseudo', () => {
+    const card = (pseudo: string, lastAt: string | null) =>
+      ({ userId: pseudo, pseudo, pct: null, source: null, challenges: 0, lastAt }) as const;
+    const sorted = sortFriendCards([
+      card('Zoé', null),
+      card('Ana', null),
+      card('Bob', '2026-09-01T00:00:00Z'),
+    ]);
+    expect(sorted.map((c) => c.pseudo)).toEqual(['Bob', 'Ana', 'Zoé']);
   });
 });
 

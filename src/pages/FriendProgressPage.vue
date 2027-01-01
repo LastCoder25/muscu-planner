@@ -14,7 +14,9 @@
     <template v-else>
       <!-- Défi 360 en cours -->
       <section v-if="activeCombo" class="fp-sec">
-        <div class="fp-sec-t">🎯 Défi 360 en cours</div>
+        <div class="fp-sec-t">
+          🎯 Défi 360 {{ comboProgressPct(activeCombo) >= 100 ? 'bouclé' : 'en cours' }}
+        </div>
         <div class="fp-card">
           <div class="fp-c-top">
             <span class="fp-pct font-display">{{ fmtPct(comboProgressPct(activeCombo)) }} %</span>
@@ -160,9 +162,8 @@ import { dateRangeLabel } from '@/lib/startDate';
 import { comboSlot } from '@/data/combo';
 import { readQuestSnapshot, type FriendQuestView } from '@/lib/questSnapshot';
 import { weekStart } from '@/lib/weeklyQuests';
-import { feedWhen } from '@/lib/friendFeed';
+import { feedWhen, shownCombo } from '@/lib/friendFeed';
 import {
-  activeCombo as activeComboOf,
   comboNextStatus,
   comboProgressPct,
   comboGoals,
@@ -208,7 +209,7 @@ const doneCount = computed(() => challenges.value.filter((c) => c.status === 'do
 const doneCombos = computed(
   () => combos.value.filter((c) => comboNextStatus(c, logicalToday()) === 'done').length,
 );
-const activeCombo = computed(() => activeComboOf(combos.value, logicalToday()));
+const activeCombo = computed(() => shownCombo(combos.value, logicalToday()));
 
 const st = (c: Challenge) => challengeStats(c);
 const comboLegsDone = (c: ComboChallenge) => comboGoals(c).filter(goalComplete).length;
