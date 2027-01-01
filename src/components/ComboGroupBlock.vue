@@ -102,6 +102,17 @@
             ＋
           </button>
         </li>
+        <!-- ➕ Un exo de plus au menu de ce groupe (jamais sur un groupe bouclé). -->
+        <li v-if="editable && !g.complete" class="cgb-more">
+          <button
+            type="button"
+            class="cgb-more-b"
+            :data-test="'more-' + g.key"
+            @click="emit('add-exo', g.key)"
+          >
+            ＋ Ajouter un exercice
+          </button>
+        </li>
       </ul>
     </section>
   </div>
@@ -140,6 +151,8 @@ const emit = defineEmits<{
   (e: 'history', leg: ComboLeg): void;
   /** Une tenue chronométrée est terminée : `sec` secondes à enregistrer sur cet exo. */
   (e: 'hold', leg: ComboLeg, sec: number): void;
+  /** Ajouter un exo au menu du groupe `slot`. */
+  (e: 'add-exo', slot: string): void;
 }>();
 
 const objective = computed(() => {
@@ -411,6 +424,22 @@ const rows = computed(() => {
   background: var(--surface-2);
   color: var(--accent);
   font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cgb-more {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 6px;
+}
+.cgb-more-b {
+  width: 100%;
+  min-height: 44px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: none;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }

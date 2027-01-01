@@ -989,7 +989,11 @@ export function comboOffFlags(c: ComboChallenge): boolean[] {
 /** 🎨 `off` = le calendrier entier (`comboOffFlags`) : la barre garde TOUS les jours, les jours
  *  indisponibles y sont des cases rouges, et l'avancement (compté sur les jours actifs) est reporté
  *  sur les seules cases actives. Sans `off` (ou aucun jour indisponible) : la barre d'avant. */
-export function comboBar(pace: ComboPace, off?: readonly boolean[], todayOff = false): ComboBarState {
+export function comboBar(
+  pace: ComboPace,
+  off?: readonly boolean[],
+  todayOff = false,
+): ComboBarState {
   const fillA = Math.max(0, Math.min(100, pace.donePct));
   const lateA = Math.max(0, Math.min(100 - fillA, pace.latePct));
   const n = Math.max(1, Math.round(pace.days));
@@ -1000,7 +1004,14 @@ export function comboBar(pace: ComboPace, off?: readonly boolean[], todayOff = f
       n > 1 && pace.day >= 1 && pace.day <= n
         ? { from: ((pace.day - 1) / n) * 100, to: (pace.day / n) * 100 }
         : null;
-    return { fill: fillA, late: lateA, mark: pace.showMark ? pace.onTimePct : null, ticks, today, offCells: [] };
+    return {
+      fill: fillA,
+      late: lateA,
+      mark: pace.showMark ? pace.onTimePct : null,
+      ticks,
+      today,
+      offCells: [],
+    };
   }
   const N = off.length;
   const act: number[] = [];
@@ -1070,7 +1081,10 @@ export function comboSlices(c: ComboChallenge): ComboSlice[] {
     const { total, done } = comboGroupSets(c);
     return Array.from({ length: n }, (_, i) => {
       const end = comboSetsDue(total, i + 1, n);
-      return { full: done >= end, left: Math.max(0, end - Math.max(done, comboSetsDue(total, i, n))) };
+      return {
+        full: done >= end,
+        left: Math.max(0, end - Math.max(done, comboSetsDue(total, i, n))),
+      };
     });
   }
   const filled = (Math.max(0, Math.min(100, comboProgressPct(c))) / 100) * n;
@@ -2491,7 +2505,8 @@ export function comboTransferPlan(
   }
   if (scope === 'rest') {
     // En durée, N séries restantes deviennent N × 30 s (une bulle chacune).
-    if (asTime) return { sets: [], target: part * COMBO_HOLD_SEC, scope, moved: part, asTime: true };
+    if (asTime)
+      return { sets: [], target: part * COMBO_HOLD_SEC, scope, moved: part, asTime: true };
     return { sets: [], target, scope, moved: part };
   }
   return { sets: legSets(from).map(setPlan), target };
@@ -2543,7 +2558,13 @@ function transferRest(
 // deux lignes du même exo. On CONVERTIT donc l'unité de l'exo EN PLACE : ce qui reste à faire change
 // d'unité, ce qui est fait ne bouge pas (les séries gardent leurs valeurs, en secondes pour une
 // tenue). Une tenue : séries ↔ durée ; un autre exo : séries ↔ reps.
-type ComboUnitBlock = 'notActive' | 'noLeg' | 'groupMode' | 'sameUnit' | 'unsupported' | 'nothingLeft';
+type ComboUnitBlock =
+  | 'notActive'
+  | 'noLeg'
+  | 'groupMode'
+  | 'sameUnit'
+  | 'unsupported'
+  | 'nothingLeft';
 
 export const COMBO_UNIT_BLOCK_LABEL: Record<ComboUnitBlock, string> = {
   notActive: 'Le défi n’est plus en cours.',
@@ -2582,7 +2603,11 @@ export function comboUnitBlocker(
  *  `COMBO_HOLD_SEC` s, ajoutées aux secondes déjà tenues ; durée → séries : les secondes restantes
  *  en séries de `COMBO_HOLD_SEC` s ; séries ↔ reps : une série vaut le milieu de la fourchette de
  *  reps de l'exo. Ce qui est fait ne change pas. Lève si c'est refusé. */
-export function switchLegUnit(c: ComboChallenge, exerciseId: string, to: ComboCountMode): ComboLeg[] {
+export function switchLegUnit(
+  c: ComboChallenge,
+  exerciseId: string,
+  to: ComboCountMode,
+): ComboLeg[] {
   const block = comboUnitBlocker(c, exerciseId, to);
   if (block) throw new Error(COMBO_UNIT_BLOCK_LABEL[block]);
   const leg = c.legs.find((l) => l.exercise_id === exerciseId)!;
@@ -2773,4 +2798,34 @@ export function removeComboLeg(c: ComboChallenge, exerciseId: string): ComboLeg[
   const reason = comboLegRemoveReason(c, exerciseId);
   if (reason) throw new Error(reason);
   return c.legs.filter((l) => l.exercise_id !== exerciseId);
+}
+
+// ── ➕ AJOUTER UN EXO AU MENU (mode « par groupe ») ───────────────────────────────────
+// Le pendant du retrait : le menu d'un groupe s'enrichit en cours de défi (signalé : « j'ai mis les
+// pompes, je veux rajouter les pompes pieds surélevés »). L'objectif est celui du GROUPE : il ne
+// bouge pas, et l'exo neuf n'a ni cible ni série.
+
+/** Le menu avec cet exo dans le groupe `slot`. Pur (ne modifie pas `c`) ; lève si c'est refusé. */
+export function addComboLeg(c: ComboChallenge, slot: string, e: ComboNewExercise): ComboLeg[] {
+  if (c.status !== 'active') throw new Error('Le défi n’est plus en cours.');
+  if (comboMode(c) !== 'group' || !c.config?.groups?.some((g) => g.slot === slot))
+    throw new Error('Ce groupe ne fait pas partie du défi.');
+  if (c.legs.some((l) => l.exercise_id === e.exercise_id))
+    throw new Error('Cet exercice est déjà dans ton défi.');
+  const leg: ComboLeg = {
+    slot,
+    exercise_id: e.exercise_id,
+    exercise_name: e.exercise_name,
+    muscle_primary: e.muscle_primary ?? null,
+    rep_weight: e.rep_weight,
+    target: 0,
+    count_mode: 'sets',
+    ...(e.time ? { hold: true } : {}),
+    weight_kg: null,
+    assistable: e.assistable,
+    rep_min: e.rep_min,
+    rep_max: e.rep_max,
+    sets: [],
+  };
+  return [...c.legs, leg];
 }

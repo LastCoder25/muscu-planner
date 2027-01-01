@@ -75,6 +75,7 @@
         @add="(l: ComboLeg) => openSet(l, 1)"
         @hold="doAddSeconds"
         @history="openHistory"
+        @add-exo="openAdd"
       />
       <template v-else>
         <div
@@ -266,6 +267,7 @@
       v-model="swapOpen"
       :combo-id="c?.id ?? null"
       :exercise-id="swapId"
+      :add-slot="addSlot"
       @done="onSwapped"
     />
 
@@ -294,7 +296,6 @@
       :demanding="demandingOf"
       :prep="prepOf"
       @mute-demanding="demandingPref.enabled.value = false"
-
     />
   </q-page>
 </template>
@@ -429,7 +430,15 @@ const c = computed(() => combo.list.find((x) => x.id === id) ?? null);
 // ⇄ Changer d'exo en cours de défi (cf. ComboSwapSheet / transferComboLeg).
 const swapOpen = ref(false);
 const swapId = ref<string | null>(null);
+/** ➕ La même feuille, sans exo à quitter : elle ajoute au groupe. */
+const addSlot = ref<string | null>(null);
+function openAdd(slot: string) {
+  swapId.value = null;
+  addSlot.value = slot;
+  swapOpen.value = true;
+}
 function openSwap(leg: ComboLeg) {
+  addSlot.value = null;
   swapId.value = leg.exercise_id;
   swapOpen.value = true;
 }
@@ -568,7 +577,9 @@ const demandingOf = computed(
 );
 /** 🔥 Préparation au poids du corps proposée avec le rappel exigeant. */
 const prepOf = computed(() =>
-  demandingOf.value && setLeg.value ? warmupPrepText(warmupPrepFor(setLeg.value.exercise_id)) : undefined,
+  demandingOf.value && setLeg.value
+    ? warmupPrepText(warmupPrepFor(setLeg.value.exercise_id))
+    : undefined,
 );
 /** Case FAITE touchée : la fenêtre s’ouvre sur CETTE série, préremplie, pour la corriger
  *  ou la retirer (avant, on ne pouvait que la retirer). */
@@ -670,17 +681,7 @@ function addFromPlan(leg: ComboLeg) {
 function doAddSeconds(leg: ComboLeg, sec: number, lest = legHoldLest(leg)) {
   if (!auth.user?.id || !c.value) return;
   const before = comboCompleteInTime(c.value);
-  combo.addSet(
-    id,
-    leg.exercise_id,
-    logicalToday(),
-    sec,
-    null,
-    false,
-    null,
-    undefined,
-    lest,
-  );
+  combo.addSet(id, leg.exercise_id, logicalToday(), sec, null, false, null, undefined, lest);
   if (!before && comboCompleteInTime(c.value)) celebrateObjective(c.value);
 }
 /** Retire UNE série (par défaut la dernière) — celle dont on a touché la case.

@@ -398,7 +398,13 @@
               <button class="c3-stop" :title="comboStop.ok" @click="confirmStopCombo">🗑</button>
             </div>
             <!-- Barre de 0 à 100 % en deux zones (secondaire / objectif). -->
-            <ComboProgressBar :pace="pace" :slices="slices" :off="offFlags" :today-off="todayOff" thin />
+            <ComboProgressBar
+              :pace="pace"
+              :slices="slices"
+              :off="offFlags"
+              :today-off="todayOff"
+              thin
+            />
           </div>
           <div class="c3-cta-row q-mb-sm">
             <!-- La séance générée est calée sur des cibles PAR EXO : pas encore en mode groupe. -->
@@ -438,6 +444,7 @@
             @add="(l: ComboLeg) => openSet(l, 1)"
             @hold="doAddSeconds"
             @history="openHistory"
+            @add-exo="openAdd"
           />
           <template v-else>
             <div
@@ -567,6 +574,7 @@
       v-model="swapOpen"
       :combo-id="activeCombo?.id ?? null"
       :exercise-id="swapId"
+      :add-slot="addSlot"
       @done="onSwapped"
     />
     <SetLogDialog
@@ -597,7 +605,6 @@
       :demanding="demandingOf"
       :prep="prepOf"
       @mute-demanding="demandingPref.enabled.value = false"
-
     />
 
     <!-- Historique des séries d'un exo -->
@@ -838,7 +845,15 @@ async function relaunchCombo(startDate: string): Promise<void> {
 // ⇄ Changer d'exo en cours de défi (cf. ComboSwapSheet / transferComboLeg).
 const swapOpen = ref(false);
 const swapId = ref<string | null>(null);
+/** ➕ La même feuille, sans exo à quitter : elle ajoute au groupe. */
+const addSlot = ref<string | null>(null);
+function openAdd(slot: string) {
+  swapId.value = null;
+  addSlot.value = slot;
+  swapOpen.value = true;
+}
 function openSwap(leg: ComboLeg) {
+  addSlot.value = null;
   swapId.value = leg.exercise_id;
   swapOpen.value = true;
 }
@@ -940,7 +955,12 @@ const setRepOptions = computed(() => {
   const l = setLeg.value;
   if (!l) return undefined;
   const r = legRepRange(l, profileStore.profile?.objective);
-  return repHabitPicks(exerciseHistorySets(comboStore.list, l.exercise_id), r.min, r.max, legIsHold(l));
+  return repHabitPicks(
+    exerciseHistorySets(comboStore.list, l.exercise_id),
+    r.min,
+    r.max,
+    legIsHold(l),
+  );
 });
 /** Série en cours de CORRECTION (index), ou null quand on en ajoute une. */
 const editIndex = ref<number | null>(null);
@@ -964,7 +984,9 @@ const demandingOf = computed(
 );
 /** 🔥 Préparation au poids du corps proposée avec le rappel exigeant. */
 const prepOf = computed(() =>
-  demandingOf.value && setLeg.value ? warmupPrepText(warmupPrepFor(setLeg.value.exercise_id)) : undefined,
+  demandingOf.value && setLeg.value
+    ? warmupPrepText(warmupPrepFor(setLeg.value.exercise_id))
+    : undefined,
 );
 /** Case FAITE touchée : la fenêtre s’ouvre sur CETTE série, préremplie, pour la corriger
  *  ou la retirer (avant, on ne pouvait que la retirer). */

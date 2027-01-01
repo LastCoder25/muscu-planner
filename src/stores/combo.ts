@@ -12,6 +12,8 @@ import {
   updateSetAt,
   transferComboLeg,
   removeComboLeg,
+  addComboLeg,
+  type ComboNewExercise,
   switchLegUnit,
   type ComboCountMode,
   legHoldLoadable,
@@ -355,6 +357,14 @@ export const useComboStore = defineStore('combo', () => {
     await persistLegs(id, removeComboLeg(c, exerciseId));
   }
 
+  /** ➕ Ajoute un exo au menu d'un groupe (mode « par groupe »). Le refus vit dans la lib
+   *  (`addComboLeg`). Lève si c'est refusé ou si l'écriture échoue. */
+  async function addLeg(id: string, slot: string, exercise: ComboNewExercise) {
+    const c = list.value.find((x) => x.id === id);
+    if (!c) return;
+    await persistLegs(id, addComboLeg(c, slot, exercise));
+  }
+
   /** 🔁 Change l'unité de comptage d'UN exo en place (séries ↔ durée pour une tenue, séries ↔ reps
    *  sinon) : le reste est converti, le fait ne bouge pas. Le refus vit dans la lib
    *  (`comboUnitBlocker`) et se rejoue ici. Le statut se recalcule. Lève si c'est refusé. */
@@ -396,6 +406,7 @@ export const useComboStore = defineStore('combo', () => {
     updateSet,
     transferLeg,
     removeLeg,
+    addLeg,
     switchUnit,
     setHoldLest,
     updateHoldSet,

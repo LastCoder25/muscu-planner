@@ -4,14 +4,15 @@
        quitté disparaît, son objectif et ses séries passent sur la cible) ou SEULEMENT LE RESTE
        (l'exo reste avec ses séries faites, ce qui manquait passe sur la cible). -->
   <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
-    <q-card v-if="leg && c" class="sw-card">
+    <q-card v-if="c && (leg || adding)" class="sw-card">
       <div class="sw-head">
-        <div class="sw-title">⇄ Changer « {{ leg.exercise_name }} »</div>
+        <div v-if="leg" class="sw-title">⇄ Changer « {{ leg.exercise_name }} »</div>
+        <div v-else class="sw-title">➕ Ajouter · {{ adding?.emoji }} {{ adding?.label }}</div>
         <q-btn flat round dense icon="close" aria-label="Fermer" @click="close" />
       </div>
       <!-- 🔁 Correction des séries basculées : chacune prend des valeurs de l'exo cible
            (dernière série, sinon milieu de sa fourchette), corrigeables une par une. -->
-      <template v-if="pending && plan && plan.scope === 'rest'">
+      <template v-if="leg && pending && plan && plan.scope === 'rest'">
         <p class="sw-note">
           <b>{{ plan.moved ?? restCount }} {{ unitWord }} à faire</b> de
           {{ leg.exercise_name }} passent sur <b>{{ pending.name }}</b
@@ -85,7 +86,7 @@
           />
         </div>
       </template>
-      <template v-else-if="pending && plan">
+      <template v-else-if="leg && pending && plan">
         <p class="sw-note">
           Vers <b>{{ pending.name }}</b
           >. Chaque série prend des valeurs de cet exo : corrige-les si besoin. Ton XP reste celle
@@ -226,7 +227,7 @@
             <span>{{ o.preview }}</span>
           </button>
         </div>
-        <div v-if="canRest" class="sw-scope" role="radiogroup" aria-label="Ce qui bascule">
+        <div v-if="leg && canRest" class="sw-scope" role="radiogroup" aria-label="Ce qui bascule">
           <button
             type="button"
             class="sw-scope-b"
@@ -287,7 +288,10 @@
             Tout ({{ amountMax }})
           </button>
         </div>
-        <p v-if="scope === 'rest'" class="sw-note">
+        <p v-if="!leg" class="sw-note">
+          L’objectif du groupe ne change pas : tu répartis ses séries comme tu veux.
+        </p>
+        <p v-else-if="scope === 'rest'" class="sw-note">
           <template v-if="amountEff < restCount">
             {{ amountEff }} {{ unitWord }} sur {{ restCount }} passent sur l'exo choisi ;
             {{ leg.exercise_name }} garde les {{ restCount - amountEff }} autres, à répartir sur un
@@ -309,12 +313,8 @@
         </p>
 
         <div v-if="inCombo.length" class="sw-grp">Déjà dans ton défi</div>
-        <div v-if="inCombo.length" class="sw-grid">
-          <div
-            v-for="l in inCombo"
-            :key="l.exercise_id"
-            class="sw-cell"
-          >
+        <div v-if="leg && inCombo.length" class="sw-grid">
+          <div v-for="l in inCombo" :key="l.exercise_id" class="sw-cell">
             <button
               type="button"
               class="sw-tile"
@@ -360,7 +360,7 @@
           </div>
         </div>
 
-        <div class="sw-grp">
+        <div v-if="leg" class="sw-grp">
           {{ inCombo.length ? 'Ou un autre exo du groupe' : 'Un autre exo du groupe' }}
         </div>
         <p v-if="entryHidden > 0" class="sw-note" data-test="sw-entry-hint">
@@ -387,19 +387,21 @@
               @pick="pickById"
             />
             <!-- Un exo seul : `[b.item]` redonne son nom `e` à la tuile d'origine. -->
-            <div
-              v-for="e in b.kind === 'single' ? [b.item] : []"
-              :key="e.id"
-              class="sw-cell"
-            >
+            <div v-for="e in b.kind === 'single' ? [b.item] : []" :key="e.id" class="sw-cell">
               <button
                 type="button"
                 class="sw-tile"
                 :disabled="busy"
+                :data-test="'sw-new-' + e.id"
                 @click="pick({ exercise: newExercise(e) }, e.name)"
               >
                 <div class="sw-media">
-                  <ExerciseAnim v-if="hasAnim(e.id)" :exercise-id="e.id" :size="72" :title="e.name" />
+                  <ExerciseAnim
+                    v-if="hasAnim(e.id)"
+                    :exercise-id="e.id"
+                    :size="72"
+                    :title="e.name"
+                  />
                   <img v-else-if="exImg(e.id)" :src="exImg(e.id)" :alt="e.name" loading="lazy" />
                   <q-icon v-else name="fitness_center" size="24px" />
                   <span
@@ -478,6 +480,8 @@ const props = defineProps<{
   comboId: string | null;
   /** Exo à quitter (son id). */
   exerciseId: string | null;
+  /** ➕ Sans exo à quitter : le groupe auquel AJOUTER un exo (défi « par groupe »). */
+  addSlot?: string | null;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [v: boolean]; done: [message: string] }>();
 
@@ -553,6 +557,10 @@ watch(
   { immediate: true },
 );
 
+const adding = computed(() =>
+  !leg.value && props.addSlot ? (comboSlot(props.addSlot) ?? null) : null,
+);
+
 /** Un exo neuf : construit comme l'assistant de création le pose sur un exo. */
 function newExercise(e: ExerciseRow): ComboNewExercise {
   const time = e.unit === 'time';
@@ -615,7 +623,8 @@ const entryHidden = computed(() => {
 const fresh = computed(() => {
   const cc = c.value;
   const l = leg.value;
-  if (!cc || !l) return [];
+  const add = adding.value;
+  if (!cc || (!l && !add)) return [];
   // Un exo pris par un challenge actif n'est pas proposé — sauf un exo qui se fractionne occupé
   // par un challenge FRACTIONNÉ (exception de l'exclusivité, cf. `exoExclusivity`).
   const occ = occupantsOf(
@@ -628,13 +637,16 @@ const fresh = computed(() => {
       (e) =>
         !isTennisExercise(e) &&
         !exoAvailability(e.id, occ).classic &&
-        comboTransferBlocker(
-          cc,
-          l.exercise_id,
-          { exercise: newExercise(e) },
-          effScope.value,
-          moveAmount.value,
-        ) === null,
+        (l
+          ? comboTransferBlocker(
+              cc,
+              l.exercise_id,
+              { exercise: newExercise(e) },
+              effScope.value,
+              moveAmount.value,
+            ) === null
+          : add!.muscles.includes(e.muscle_primary ?? '') &&
+            !cc.legs.some((x) => x.exercise_id === e.id)),
     )
     .sort(
       (a, b) =>
@@ -688,7 +700,11 @@ function pickById(id: string) {
 function pick(to: ComboTransferTarget, name: string) {
   const cc = c.value;
   const l = leg.value;
-  if (!cc || !l) return;
+  if (!cc) return;
+  if (!l) {
+    if ('exercise' in to) void addExo(to.exercise);
+    return;
+  }
   const block = comboTransferBlocker(cc, l.exercise_id, to, effScope.value, moveAmount.value);
   if (block) {
     $q.notify({ type: 'warning', message: COMBO_TRANSFER_BLOCK_LABEL[block] });
@@ -712,6 +728,21 @@ function pick(to: ComboTransferTarget, name: string) {
     moveAmount.value,
   );
   pending.value = { to, name, warn };
+}
+
+async function addExo(e: ComboNewExercise) {
+  const cc = c.value;
+  if (!cc || !props.addSlot || busy.value) return;
+  busy.value = true;
+  try {
+    await combo.addLeg(cc.id, props.addSlot, e);
+    emit('done', `➕ ${e.exercise_name} ajouté à ton défi.`);
+    close();
+  } catch (err) {
+    $q.notify({ type: 'negative', message: err instanceof Error ? err.message : 'Échec.' });
+  } finally {
+    busy.value = false;
+  }
 }
 
 // ── Correction avant bascule ──────────────────────────────────────────────
